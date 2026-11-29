@@ -971,3 +971,13 @@ else { initNavDrawer(); initNavHandle(); }
     window.addEventListener('resize', () => { if (m === 0) { H = band.offsetHeight || H; } else { H = band.offsetHeight || H; apply(m >= H - 1 ? H : m); } });
   });
 })();
+
+// Anel de foco apenas no modo teclado: começa apagado e acende na primeira navegação por Tab/setas (ver .sem-teclado em paginas.css).
+(function () {
+  const raiz = document.documentElement;
+  raiz.classList.add('sem-teclado');
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab' || e.key.startsWith('Arrow')) raiz.classList.remove('sem-teclado');
+  }, true);
+  window.addEventListener('pointerdown', () => raiz.classList.add('sem-teclado'), true);
+})();

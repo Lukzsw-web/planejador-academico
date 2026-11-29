@@ -1125,3 +1125,33 @@ html.dark .sel-todos.is-on .sel-bolinha { background-image: url("data:image/svg+
 html.dark .sel-excluir { color: #ff8a80; }
 .sel-excluir:disabled { opacity: .35; cursor: default; }
 .sel-excluir.is-sure { background: #b3261e; color: #fff; }
+
+/* =========================================================
+   Polimento visual (auditoria unslop): só o que foi medido como defeito, sem mudar identidade, IDs ou classes
+   1) texto pequeno nunca abaixo de 11px (chips de créditos/horas, contagem de matérias, "C" de co-requisito)
+   2) números alinhados em colunas (tabular-nums) nos indicadores
+   3) dock: o ícone da FarmacIA alinha com os outros; "(beta)" não empurra o ícone
+   ========================================================= */
+html .subject-meta-text,
+html .unlock-chip,
+html .coreq-button,
+html .text-\[0\.65rem\] { font-size: .6875rem; }
+html #home-page .text-\[0\.65rem\].px-2 { line-height: 1.25; }
+
+html #total-creditos, html #total-horas, html #percent-total, html #percent-obrig, html #percent-cond,
+html #text-cond-progress, html #planner-selected-credits, html #planner-selected-hours,
+html .subject-meta-text, html .unlock-chip { font-variant-numeric: tabular-nums; }
+
+html .bottom-liquid-nav .bottom-nav-item { justify-content: flex-start; padding-top: 6px; }
+html .bottom-liquid-nav .bottom-nav-item .bottom-nav-text { min-height: 2.1em; }
+html #accordions-container .subject-card .unlock-chip, html #text-cond-meta { font-size: .6875rem; }
+html #home-page #text-cond-meta, html .coreq-button { font-size: .6875rem !important; }
+
+/* Dock: rótulos de 9,4px (antes 8,8px). O ativo é mais largo (negrito) e "Configurações" a 11px encosta na borda em 390px; 9,4px é o maior que cabe em 360px sem cortar. */
+html .bottom-liquid-nav { --dl: .59rem; }
+html .bottom-liquid-nav .bottom-nav-label { font-size: min(calc(var(--dl) * var(--dock-scale, 1)), 17cqw) !important; }
+html .bottom-liquid-nav .bottom-nav-beta { font-size: min(calc(.625rem * var(--dock-scale, 1)), 17cqw); }
+
+/* Anel de foco só para quem usa teclado: foco aberto por código (tutorial, menus) não acende o anel para quem toca ou clica */
+html.sem-teclado { --pa-focus: 0 0 0 0 transparent; }
+html.sem-teclado :focus-visible { outline-color: transparent !important; }
