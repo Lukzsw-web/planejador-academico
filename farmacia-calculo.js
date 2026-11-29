@@ -130,47 +130,46 @@
     return t;
   }
 
-  function avaliar(src, vars) {
+  // A mesma árvore (AST) alimenta o CÁLCULO e a EXPLICAÇÃO: o texto mostrado ao aluno é gerado a partir dos nós
+  // que foram realmente executados, nunca de um texto montado à parte.
+  //   nós: n {v,nome?,pct?} | neg | bin {o:+,-,*,/ ; imp?} | mod | pow | fat | pct | par | fn {f,args}
+  function analisar(src, vars) {
     var tk = tokenizar(src), p = 0, prof = 0;
     function ver() { return tk[p]; }
     function op(v) { var x = tk[p]; return x && x.k === "op" && x.v === v; }
     function consumir(v) { if (!op(v)) erro("SINTAXE", "Esperava '" + v + "'."); p++; }
     function expr() {
       var r = termo();
-      while (op("+") || op("-")) {
-        var o = tk[p++].v, d = termo();
-        if (d.pct && !r.pct) { r = { v: o === "+" ? r.v * (1 + d.v) : r.v * (1 - d.v) }; }  // 100 + 10% = 110
-        else r = { v: o === "+" ? r.v + d.v : r.v - d.v };
-      }
+      while (op("+") || op("-")) { var o = tk[p++].v; r = { t: "bin", o: o, a: r, b: termo() }; }
       return r;
     }
     function inicioPrimario() { var x = ver(); return x && (x.k === "n" || x.k === "id" || (x.k === "op" && (x.v === "(" || x.v === "√"))); }
     function termo() {
       var r = unario();
       for (;;) {
-        if (op("*")) { p++; r = { v: r.v * unario().v }; }
-        else if (op("/")) { p++; var d = unario().v; if (d === 0) erro("DIV0", "Divisão por zero não é definida."); r = { v: r.v / d }; }
-        else if (ver() && ver().k === "id" && ver().v === "mod") { p++; var d2 = unario().v; if (d2 === 0) erro("DIV0", "Módulo por zero não é definido."); r = { v: r.v - d2 * Math.floor(r.v / d2) }; }
-        else if (inicioPrimario()) { r = { v: r.v * unario().v }; }   // multiplicação implícita: 2(3+1), 2pi
+        if (op("*")) { p++; r = { t: "bin", o: "*", a: r, b: unario() }; }
+        else if (op("/")) { p++; r = { t: "bin", o: "/", a: r, b: unario() }; }
+        else if (ver() && ver().k === "id" && ver().v === "mod") { p++; r = { t: "mod", a: r, b: unario() }; }
+        else if (inicioPrimario()) { r = { t: "bin", o: "*", imp: true, a: r, b: unario() }; }   // multiplicação implícita: 2(3+1), 2pi
         else break;
       }
       return r;
     }
     function unario() {
-      if (op("-")) { p++; return { v: -unario().v }; }
+      if (op("-")) { p++; return { t: "neg", a: unario() }; }
       if (op("+")) { p++; return unario(); }
       return potencia();
     }
     function potencia() {
       var b = posfixo();
-      if (op("^")) { p++; var e = unario().v; var r = Math.pow(b.v, e); if (r !== r) erro("DOMINIO", "Potência indefinida nos reais."); if (b.v === 0 && e < 0) erro("DIV0", "Zero elevado a expoente negativo não é definido."); return { v: r }; }
+      if (op("^")) { p++; return { t: "pow", a: b, b: unario() }; }   // expoente por unario(): 2^-2 e 2^3^2 = 2^(3^2)
       return b;
     }
     function posfixo() {
       var r = primario();
       for (;;) {
-        if (op("!")) { p++; r = { v: fatorial(r.v) }; }
-        else if (op("%") && !inicioDepois()) { p++; r = { v: r.v / 100, pct: true }; }
+        if (op("!")) { p++; r = { t: "fat", a: r }; }
+        else if (op("%") && !inicioDepois()) { p++; r = { t: "pct", a: r }; }
         else break;
       }
       return r;
@@ -181,23 +180,20 @@
       var x = tk[p++];
       if (!x) erro("SINTAXE", "A expressão terminou antes do esperado.");
       var res;
-      if (x.k === "n") res = { v: x.v };
-      else if (x.k === "op" && x.v === "(") { res = expr(); consumir(")"); res = { v: res.v }; }
+      if (x.k === "n") res = { t: "n", v: x.v };
+      else if (x.k === "op" && x.v === "(") { res = { t: "par", a: expr() }; consumir(")"); }
       else if (x.k === "id") {
-        if (vars && Object.prototype.hasOwnProperty.call(vars, x.v)) res = { v: vars[x.v] };
-        else if (Object.prototype.hasOwnProperty.call(CONST, x.v) && !op("(")) res = { v: CONST[x.v] };
+        if (vars && Object.prototype.hasOwnProperty.call(vars, x.v)) res = { t: "n", v: vars[x.v], nome: x.v, variavel: true };
+        else if (Object.prototype.hasOwnProperty.call(CONST, x.v) && !op("(")) res = { t: "n", v: CONST[x.v], nome: x.v };
         else if (Object.prototype.hasOwnProperty.call(FUNCS, x.v)) {
           var args = [];
           if (op("(")) {
             p++;
-            if (!op(")")) { args.push(expr().v); while (op(",")) { p++; args.push(expr().v); } }
+            if (!op(")")) { args.push(expr()); while (op(",")) { p++; args.push(expr()); } }
             consumir(")");
-          } else args.push(unario().v);
-          var f = FUNCS[x.v];
+          } else args.push(unario());
           if (!args.length) erro("SINTAXE", "A função " + x.v + " precisa de argumento.");
-          var out = f.apply(null, args);
-          if (out !== out) erro("DOMINIO", "Resultado indefinido para " + x.v + ".");
-          res = { v: out };
+          res = { t: "fn", f: x.v, args: args };
         } else erro("SINTAXE", "Não reconheço '" + x.v + "' na expressão.");
       } else erro("SINTAXE", "Símbolo inesperado: " + x.v);
       prof--; return res;
@@ -205,9 +201,196 @@
     if (!tk.length) erro("SINTAXE", "Expressão vazia.");
     var out = expr();
     if (p < tk.length) erro("SINTAXE", "Sobrou algo no fim da expressão.");
-    if (!isFinite(out.v)) erro("DOMINIO", "O resultado ultrapassa a capacidade numérica.");
-    return out.v;
+    return out;
   }
+
+  // executa a árvore; devolve { v, pct }
+  function calcular(n) {
+    var a, b, r;
+    switch (n.t) {
+      case "n": return { v: n.v, pct: !!n.pct };
+      case "par": return { v: calcular(n.a).v };
+      case "neg": return { v: -calcular(n.a).v };
+      case "pct": return { v: calcular(n.a).v / 100, pct: true };
+      case "fat": return { v: fatorial(calcular(n.a).v) };
+      case "bin":
+        a = calcular(n.a); b = calcular(n.b);
+        if (n.o === "+" || n.o === "-") {
+          if (b.pct && !a.pct) return { v: n.o === "+" ? a.v * (1 + b.v) : a.v * (1 - b.v) };   // 100 + 10% = 110
+          return { v: n.o === "+" ? a.v + b.v : a.v - b.v };
+        }
+        if (n.o === "*") return { v: a.v * b.v };
+        if (b.v === 0) erro("DIV0", "Divisão por zero não é definida.");
+        return { v: a.v / b.v };
+      case "mod":
+        a = calcular(n.a); b = calcular(n.b);
+        if (b.v === 0) erro("DIV0", "Módulo por zero não é definido.");
+        return { v: a.v - b.v * Math.floor(a.v / b.v) };
+      case "pow":
+        a = calcular(n.a).v; b = calcular(n.b).v;
+        if (a === 0 && b === 0) erro("DOMINIO", "0⁰ é uma forma indeterminada.");
+        if (a === 0 && b < 0) erro("DIV0", "Zero elevado a expoente negativo não é definido.");
+        r = Math.pow(a, b);
+        if (r !== r) erro("DOMINIO", "Potência indefinida nos reais.");
+        return { v: r };
+      case "fn":
+        r = FUNCS[n.f].apply(null, n.args.map(function (x) { return calcular(x).v; }));
+        if (r !== r) erro("DOMINIO", "Resultado indefinido para " + n.f + ".");
+        return { v: r };
+    }
+    erro("SINTAXE", "Nó desconhecido.");
+  }
+  function valorFinal(ast) {
+    var v = calcular(ast).v;
+    if (!isFinite(v)) erro("DOMINIO", "O resultado ultrapassa a capacidade numérica.");
+    return v;
+  }
+  function avaliar(src, vars) { return valorFinal(analisar(src, vars)); }
+
+  // ---- escrita das expressões a partir da árvore ----
+  var SUP = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻" };
+  function sup(s) { return String(s).replace(/[0-9-]/g, function (c) { return SUP[c]; }); }
+  function num(v) { return fmtNum(v, { sig: 12 }); }
+  function igualSinal(v) { var s = num(v), i = s.indexOf(","); return (i >= 0 && s.length - i - 1 >= 10 && s.indexOf("×") < 0) ? " ≈ " : " = "; }
+  function neg0(n) { return (n.t === "n" && n.v < 0 && !n.pct) || n.t === "neg"; }
+  var NOMEFN = { sin: "sen", cos: "cos", tan: "tg", asin: "arcsen", acos: "arccos", atan: "arctg", raiz: "√" };
+  function radical(q, x) { return (q === 2 ? "√" : q === 3 ? "∛" : q === 4 ? "∜" : sup(q) + "√") + x; }
+  function escrever(n) {
+    switch (n.t) {
+      case "n":
+        if (n.pct) return num(n.v * 100) + "%";
+        if (n.nome === "pi") return "π";
+        return num(n.v);
+      case "par": return "(" + escrever(n.a) + ")";
+      case "neg": return "-" + (n.a.t === "bin" || n.a.t === "mod" ? "(" + escrever(n.a) + ")" : escrever(n.a));
+      case "pct": return escrever(n.a) + "%";
+      case "fat": return (n.a.t === "n" && n.a.v >= 0 || n.a.t === "par" ? escrever(n.a) : "(" + escrever(n.a) + ")") + "!";
+      case "bin": {
+        var r = neg0(n.b) ? "(" + escrever(n.b) + ")" : escrever(n.b);
+        return escrever(n.a) + " " + (n.o === "*" ? "×" : n.o === "/" ? "÷" : n.o) + " " + r;
+      }
+      case "mod": return escrever(n.a) + " mod " + escrever(n.b);
+      case "pow": {
+        var base = n.a, bs = (base.t === "n" && !(base.v < 0) && !base.pct) || base.t === "par" || base.t === "fn" ? escrever(base) : "(" + escrever(base) + ")";
+        var e = n.b, ev;
+        while (e.t === "par" && (e.a.t === "n" || (e.a.t === "neg" && e.a.a.t === "n"))) e = e.a;
+        if (e.t === "n" && Number.isInteger(e.v) && Math.abs(e.v) < 1000 && !e.pct) ev = sup(e.v);
+        else if (e.t === "neg" && e.a.t === "n" && Number.isInteger(e.a.v) && e.a.v < 1000 && !e.a.pct) ev = sup(-e.a.v);
+        else if (e.t === "n" && Number.isInteger(e.v) && !e.pct) ev = "^(" + e.v + ")";
+        else ev = e.t === "par" ? "^" + escrever(e) : "^(" + escrever(e) + ")";   // expoentes inteiros pequenos saem como sobrescrito
+        return bs + ev;
+      }
+      case "fn": {
+        var as = n.args.map(escrever), f = n.f;
+        if (f === "sqrt" || f === "raiz") return radical(2, n.args[0].t === "n" && n.args[0].v >= 0 ? as[0] : "(" + as[0] + ")");
+        if (f === "root" && n.args[0].t === "n" && Number.isInteger(n.args[0].v) && n.args[0].v > 0 && n.args.length === 2)
+          return radical(n.args[0].v, n.args[1].t === "n" && n.args[1].v >= 0 ? as[1] : "(" + as[1] + ")");
+        if (f === "fat") return as[0] + "!";
+        return (NOMEFN[f] || f) + "(" + as.join("; ") + ")";
+      }
+    }
+    return "?";
+  }
+
+  // ---- redução passo a passo: cada passo é um nó da própria árvore, calculado pelo mesmo executor ----
+  function copiar(n) {
+    var o = {}; for (var k in n) if (Object.prototype.hasOwnProperty.call(n, k)) o[k] = k === "a" || k === "b" ? copiar(n[k]) : k === "args" ? n[k].map(copiar) : n[k];
+    return o;
+  }
+  function lit(n) { return n.t === "n"; }
+  function silencioso(n) {   // reduções sem operação nova: (5) -> 5, -(3) -> -3, 10% -> 10%
+    if (n.t === "par" && lit(n.a)) return { t: "n", v: n.a.v, nome: n.a.nome };
+    if (n.t === "neg" && lit(n.a) && !n.a.pct) return { t: "n", v: -n.a.v };
+    if (n.t === "pct" && lit(n.a)) return { t: "n", v: n.a.v / 100, pct: true };
+    return null;
+  }
+  function filhos(n) { return n.t === "bin" || n.t === "mod" || n.t === "pow" ? [["a", n.a], ["b", n.b]] : n.t === "fn" ? n.args.map(function (x, i) { return [i, x]; }) : n.a ? [["a", n.a]] : []; }
+  function atribuir(pai, ch, novo) { if (ch === "a") pai.a = novo; else if (ch === "b") pai.b = novo; else pai.args[ch] = novo; }
+  function simplificar(n) {      // aplica as reduções silenciosas em toda a árvore
+    filhos(n).forEach(function (f) { var s = simplificar(f[1]); if (s !== f[1]) atribuir(n, f[0], s); });
+    return silencioso(n) || n;
+  }
+  function prox(n, anc) {        // primeiro nó (em ordem de execução) cujos operandos já são números
+    var f = filhos(n);
+    for (var i = 0; i < f.length; i++) if (!lit(f[i][1])) { anc.push(n); var r = prox(f[i][1], anc); if (r) return r; anc.pop(); return null; }
+    return lit(n) ? null : n;
+  }
+  var NIVEL = { "+": 1, "-": 1, "*": 2, "/": 2 };
+  function motivo(n, anc, raiz) {
+    var pai = anc[anc.length - 1], i, nivelN = n.t === "bin" ? NIVEL[n.o] : n.t === "mod" ? 2 : 0;
+    for (i = anc.length - 1; i >= 0; i--) if (anc[i].t === "par") { if (anc[i] !== raiz) return "o que está entre parênteses vem primeiro"; break; }
+    if (!pai) return "";
+    if (pai.t === "neg" && n.t === "pow") return "a potência vem antes do sinal de menos";
+    var pn = pai.t === "bin" ? NIVEL[pai.o] : pai.t === "mod" ? 2 : 0;
+    if ((n.t === "pow" || n.t === "fn" || n.t === "fat") && pn) return (n.t === "pow" ? "potência" : n.t === "fat" ? "fatorial" : "raiz/função") + " antes de " + (pn === 2 ? "× e ÷" : "+ e -");
+    if (nivelN === 2 && pn === 1) return "× e ÷ antes de + e -";
+    if (nivelN && nivelN === pn && pai.a === n) return "mesma prioridade: da esquerda para a direita";
+    return "";
+  }
+  function inteiroOuNada(x) { return Math.abs(x - Math.round(x)) < 1e-9; }
+  function racional(e) {
+    for (var q = 2; q <= 12; q++) { var p = Math.round(e * q); if (p !== 0 && Math.abs(e * q - p) < 1e-9 && mdc(Math.abs(p), q) === 1) return { p: p, q: q }; }
+    return null;
+  }
+  // descrição da potência: só mostra a expansão quando ela reproduz o valor calculado
+  function detalhePot(base, e, v) {
+    var bs = base < 0 ? "(" + num(base) + ")" : num(base), cab = bs + (Number.isInteger(e) && Math.abs(e) < 1000 ? sup(e) : "^(" + (Number.isInteger(e) ? String(e) : num(e)) + ")"), k, i, prod;
+    if (Number.isInteger(e)) {
+      k = Math.abs(e);
+      if (e === 0) return cab + " = 1  (todo número diferente de zero elevado a 0 vale 1)";
+      if (e === 1) return cab + " = " + num(base);
+      for (prod = 1, i = 0; i < k; i++) prod *= base;
+      var ok = Math.abs(prod - Math.pow(base, k)) <= 1e-9 * Math.max(1, Math.abs(prod));
+      if (!ok) return cab + igualSinal(v) + num(v);
+      var fat = k <= 6 ? new Array(k + 1).join(" × " + bs).slice(3) : bs + " × " + bs + " × … × " + bs + "  (" + k + " fatores)";
+      if (e > 0) return cab + " = " + fat + igualSinal(v) + num(v);
+      return cab + " = 1 ÷ " + bs + sup(k) + " = 1 ÷ " + (prod < 0 ? "(" + num(prod) + ")" : num(prod)) + igualSinal(v) + num(v);
+    }
+    var rq = racional(e);
+    if (rq && base > 0) {
+      var ap = Math.abs(rq.p), rad = radical(rq.q, num(base)), t = ap === 1 ? rad : "(" + rad + ")" + sup(ap), calc = Math.pow(Math.pow(base, 1 / rq.q), ap);
+      if (Math.abs((rq.p > 0 ? calc : 1 / calc) - v) <= 1e-9 * Math.max(1, Math.abs(v)))
+        { var r1 = num(Math.pow(base, 1 / rq.q)), pw = ap === 1 ? r1 : r1 + sup(ap);
+          return cab + " = " + num(base) + "^(" + rq.p + "/" + rq.q + ") = " + (rq.p > 0 ? t + (ap === 1 ? "" : " = " + pw) : "1 ÷ " + t + " = 1 ÷ " + pw) + igualSinal(v) + num(v); }
+    }
+    return cab + igualSinal(v) + num(v) + "  (calculado numericamente)";
+  }
+  function detalhe(n, v) {       // n: nó com operandos numéricos
+    var a = n.a && n.a.v, b = n.b && n.b.v;
+    if (n.t === "pow") return detalhePot(a, b, v);
+    if (n.t === "fat" && Number.isInteger(a) && a >= 2 && a <= 10) { var fs = []; for (var i = a; i >= 1; i--) fs.push(i); return escrever(n) + " = " + fs.join(" × ") + " = " + num(v); }
+    if (n.t === "bin" && (n.o === "+" || n.o === "-") && n.b.pct && !n.a.pct) return escrever(n) + " = " + num(a) + " × (1 " + n.o + " " + num(b) + ") = " + num(v);
+    if (n.t === "fn" && (n.f === "sqrt" || n.f === "raiz" || (n.f === "root" && n.args.length === 2))) {
+      var ind = n.f === "root" ? n.args[0].v : 2, x = n.f === "root" ? n.args[1].v : n.args[0].v;
+      if (Number.isInteger(ind) && ind > 0 && Math.abs(Math.pow(v, ind) - x) <= 1e-9 * Math.max(1, Math.abs(x)) && num(v).length < 12)
+        return escrever(n) + " = " + num(v) + "  (pois " + (v < 0 ? "(" + num(v) + ")" : num(v)) + sup(ind) + " = " + num(x) + ")";
+    }
+    return escrever(n) + igualSinal(v) + num(v);
+  }
+  // devolve { linha, passos:[{txt, motivo, resto}], valor } ou null se a verificação independente discordar do executor
+  function explicarAst(ast) {
+    var raiz = simplificar(copiar(ast)), passos = [], guarda = 0, anc, n, v, ctx = { raiz: raiz };
+    var holder = { a: raiz };
+    while (!lit(holder.a) && guarda++ < 200) {
+      anc = []; n = prox(holder.a, anc);
+      if (!n) break;
+      v = calcular(n).v;
+      if (!isFinite(v)) return null;
+      var m = motivo(n, anc, holder.a), pct = n.t === "bin" && (n.o === "+" || n.o === "-") && n.b.pct && !n.a.pct;
+      passos.push({ txt: detalhe(n, v), motivo: m });
+      var novo = { t: "n", v: v };
+      var pai = anc[anc.length - 1];
+      if (!pai) holder.a = novo; else { var f = filhos(pai); for (var i = 0; i < f.length; i++) if (f[i][1] === n) atribuir(pai, f[i][0], novo); }
+      holder.a = simplificar(holder.a);
+      passos[passos.length - 1].resto = lit(holder.a) ? "" : escrever(holder.a);
+      void pct;
+    }
+    if (!lit(holder.a)) return null;
+    var direto = calcular(ast).v;
+    if (Math.abs(holder.a.v - direto) > 1e-9 * Math.max(1, Math.abs(direto))) return null;   // a redução e o executor precisam concordar
+    return { linha: escrever(ast), passos: passos, valor: direto };
+  }
+  function explicar(src, vars) { return explicarAst(analisar(src, vars)); }
 
   // ======================= 3. LINGUAGEM NATURAL -> EXPRESSÃO =======================
   function lev(a, b) {
@@ -260,16 +443,28 @@
       function (_, a, b) { return String(NUMEROS_EXT[a] + (b ? NUMEROS_EXT[b] : 0)); });
   }
 
-  var RUIDO = /\b(quanto (e|da|vale|fica|sera|ser|eh|dá)|qual (e )?(o|a) (resultado|valor|conta|calculo)( de| da| do)?|resultado de|calcul\w*|faz(er)? (a |o )?(conta|calculo)( de| da| do)?|faca (a |o )?(conta|calculo)?|resolv\w*|me (ajuda|diz|fala|passa|da)( a)?|por favor|ola|oi|ei|vamos|a conta|o calculo|conta de|quero saber|sabe)\b/g;
+  var RUIDO = /\b(quanto (e|da|vale|fica|sera|ser|eh|dá)|qual (e )?(o|a) (resultado|valor|conta|calculo)( de| da| do)?|resultado de|qual (?:e )?(?:a |o )?(?=raiz|logaritmo|log |fatorial|seno|cosseno|tangente|potencia|\d)|calcul\w*|faz(er)? (a |o )?(conta|calculo)( de| da| do)?|faca (a |o )?(conta|calculo)?|resolv\w*|me (ajuda|diz|fala|passa|da)( a)?|por favor|ola|oi|ei|vamos|a conta|o calculo|conta de|quero saber|sabe)\b/g;
 
   // Converte uma frase em expressão aritmética; devolve null se não for uma conta pura.
+  var SUPNUM = { "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9", "⁻": "-" };
+  var ORDINAL = { segunda: 2, terceira: 3, quarta: 4, quinta: 5, sexta: 6, setima: 7, oitava: 8, nona: 9, decima: 10 };
   function paraExpressao(texto) {
+    // expoentes sobrescritos (3³, (2+3)², 10⁻³) viram "^ (n)" antes de qualquer outra leitura
+    texto = String(texto).replace(/([\d)])\s*([⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, function (_, b, e) { return b + " ^ " + e.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]/g, function (c) { return SUPNUM[c]; }) + " "; });
     var n = normalizar(texto);
     n = n.replace(/\?+|!+(?!\s*[\d(])/g, " ");
     n = numerosPorExtenso(n).replace(RUIDO, " ");
     // "x" entre números é multiplicação
     n = n.replace(/(\d)\s*x\s*(?=[\d(])/g, "$1 * ").replace(/(\d)\s*x\s*10\s*\^/g, "$1 * 10 ^");
+    // "soma 5 com 10", "divide 20 por 4", "subtrai 3 de 10": o verbo vira operador, na ordem certa
+    var NX = "(-?\\d+(?:[.,]\\d+)?|\\([^()]*\\))";
+    n = n.replace(new RegExp("\\b(?:some|soma|somar|adicione|adiciona|adicionar)\\s+" + NX + "\\s+(?:com|e|a|mais)\\s+" + NX, "g"), "$1 + $2")
+      .replace(new RegExp("\\b(?:subtraia|subtrai|subtrair|tire|tira|tirar)\\s+" + NX + "\\s+de\\s+" + NX, "g"), "$2 - $1")
+      .replace(new RegExp("\\b(?:multiplique|multiplica|multiplicar)\\s+" + NX + "\\s+(?:por|com|e)\\s+" + NX, "g"), "$1 * $2")
+      .replace(new RegExp("\\b(?:divida|divide|dividir)\\s+" + NX + "\\s+(?:por|entre|em)\\s+" + NX, "g"), "$1 / $2");
+    n = n.replace(/(\d+)\s+e\s+(\d+)\s*\/\s*(\d+)/g, "($1 + $2 / $3)");   // número misto "1 e 1/2" (senão "e" viraria a constante de Euler)
     // notação científica "1,5 x 10 ao -3" já cai no caso acima; "10 elevado a -3"
+    n = n.replace(/\belevad[oa]s? (a|ao|à|na|para) (-?\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)/g, "elevado a ($2 / $3)");   // "9 elevado a 1/2": em linguagem natural o expoente é a fração inteira
     var regras = [
       [/\braiz (quadrada|cubica|quarta|quinta|sexta) (de|do|da)\s+/g, function (_, k) { return " root(" + ({ quadrada: 2, cubica: 3, quarta: 4, quinta: 5, sexta: 6 })[k] + ", "; }, true],
       [/\braiz (de )?indice (\d+(?:[.,]\d+)?) (de|do|da)\s+/g, function (_, a, i) { return " root(" + i + ", "; }, true],
@@ -297,6 +492,8 @@
     n = n.replace(/\blogb\(/g, "log(").replace(/\b(\d+(?:[.,]\d+)?|\([^()]*\))\s*(graus?|°)/g, "$1");
     if (/\b(radianos?|rad)\b/.test(n)) return null;       // tratado como pedido trigonométrico em radianos pelo chamador
     var subs = [
+      [/\b(?:elevad[oa]s? )?(?:a |ao |à |na |para )?(?:a )?(segunda|terceira|quarta|quinta|sexta|setima|oitava|nona|decima) potencia\b/g, function (_, o) { return " ^ " + ORDINAL[o] + " "; }],
+      [/\belevad[oa]s? (?:ao|a|à) (quadrado|cubo)\b/g, function (_, k) { return k === "cubo" ? " ^ 3 " : " ^ 2 "; }],
       [/\b(ao )?quadrado\b/g, " ^ 2 "], [/\b(ao )?cubo\b/g, " ^ 3 "],
       [/\belevad[oa] (a|à|ao|na|para)( potencia( de)?)?\s*/g, " ^ "], [/\belevad[oa] (a|ao)\b/g, " ^ "],
       [/\b(a )?potencia (de )?(\d+(?:[.,]\d+)?)\s+(de|por)\s+(\d+(?:[.,]\d+)?)/g, " $3 ^ $5 "],
@@ -315,7 +512,7 @@
     var resto = n.replace(/\b(sqrt|ln|log|sin|cos|tan|fat|root|pi|exp|abs|mod|e)\b/g, "");
     if (/[a-z]/.test(resto)) return null;
     if (!/\d/.test(n)) return null;
-    if (!/[+\-*/^()!%]|sqrt|ln|log|sin|cos|tan|fat|root|mod/.test(n)) return null;
+    if (!/[+\-*/^()!%√]|sqrt|ln|log|sin|cos|tan|fat|root|mod/.test(n)) return null;
     // balanceia parênteses deixados por frases
     var ab = (n.match(/\(/g) || []).length, fe = (n.match(/\)/g) || []).length;
     while (fe < ab) { n += ")"; fe++; }
@@ -1044,15 +1241,30 @@
     if (ex == null && /\b(radianos?|rad)\b/.test(c.n)) { ex = paraExpressao(c.orig.replace(/\b(radianos?|rad)\b/gi, " ")); rad = ex != null; }
     if (ex == null) return null;
     var old = ANG; ANG = rad ? 1 : Math.PI / 180;
-    var v; try { v = avaliar(ex); } finally { ANG = old; }
+    var v, ast, expl = null;
+    try { ast = analisar(ex); v = valorFinal(ast); expl = explicarAst(ast); } finally { ANG = old; }
     var trig = /\b(sin|cos|tan)\(/.test(ex);
-    var nOps = (ex.match(/[+\-*/^]|\b(sqrt|root|log|ln|fat|sin|cos|tan|mod)\b|!/g) || []).length;
-    var lin = bonita(ex);
-    return res({ id: "expressao", simples: nOps <= 2, titulo: "Cálculo", dados: [], passos: nOps > 2 ? ["Interpretei como: " + lin] : [], resultado: lin + " = " + f(v, { sig: 12 }), nota: trig ? (rad ? "Ângulos em radianos." : "Ângulos em graus.") : "", valor: v });
+    var nota = trig ? (rad ? "Ângulos em radianos." : "Ângulos em graus.") : "";
+    if (!expl) return res({ id: "expressao", simples: true, titulo: "Cálculo", dados: [], passos: [], resultado: bonita(ex) + " = " + f(v, { sig: 12 }), nota: nota, valor: v });
+    memo.expr = { linha: expl.linha, passos: expl.passos, t: Date.now() };
+    var final = expl.linha + igualSinal(v) + f(v, { sig: 12 });
+    if (expl.passos.length <= 1) return res({ id: "expressao", simples: true, titulo: "Cálculo", dados: [], passos: [], resultado: expl.passos.length && expl.passos[0].txt.indexOf(expl.linha) === 0 ? expl.passos[0].txt : final, nota: nota, valor: v });
+    var lista = expl.passos.map(function (p, i) { return p.txt + (p.motivo ? "  [" + p.motivo + "]" : "") + (p.resto ? "  →  " + p.resto : ""); });
+    return res({ id: "expressao", titulo: "Cálculo passo a passo", dados: [], passos: lista, resultado: final, nota: nota, valor: v });
+  }
+  // "por que multiplicou primeiro?" logo depois de uma conta: responde com os motivos registrados nos próprios passos
+  function porQueOrdem(n) {
+    var e = memo.expr; if (!e || Date.now() - e.t > 30 * 60 * 1000) return null;
+    if (!/\b(por ?que|pq|porque|como assim|qual a ordem|por qual)\b/.test(n) || !/\b(multiplic\w*|dividi\w*|primeiro|antes|potencia|parenteses|soma\w*|ordem|raiz)\b/.test(n) || /\d/.test(n)) return null;
+    var ms = e.passos.filter(function (p) { return p.motivo; });
+    var h = "<p><strong>Ordem das operações</strong></p><p>Primeiro parênteses, depois potências e raízes, depois × e ÷ (da esquerda para a direita) e por último + e -.</p>";
+    if (ms.length) h += "<p>Nesta conta (" + esc(e.linha) + "):</p>" + li(ms.map(function (p) { return p.txt + " — " + p.motivo; }), "ul");
+    else h += "<p>Em " + esc(e.linha) + " todas as operações têm a mesma prioridade, então foram feitas da esquerda para a direita.</p>";
+    return { id: "ordem", html: h, chips: [] };
   }
 
   // ======================= 12. CONTEXTO E ACOMPANHAMENTO =======================
-  var memo = { ultimo: null, pend: null, t: 0 };
+  var memo = { ultimo: null, pend: null, t: 0, expr: null };
   function lembrar(r) {
     if (r && r.ctx) { memo.ultimo = r.ctx; memo.t = Date.now(); }
   }
@@ -1128,7 +1340,67 @@
     if (tot || pede) return res({ id: "problema", titulo: "Problema de enunciado", dados: [f(grupos) + " " + m[2] + " × " + f(por) + " " + m[4] + " cada"], passos: [f(grupos) + " × " + f(por) + " = " + f(total)], resultado: f(total) + " " + m[4] + " no total" });
     return null;
   }
-  var SOLUCIONADORES = [solProblemaTexto, solProporcaoVolume, solConversao, solMolar, solDiluicao, solPorcentagem, solPH, solConcentracao, solFarmacocinetica, solFarmacotecnica,
+
+  // ======================= 10b. REGRA DE TRÊS COM UNIDADES, AGENTES, PERCENTUAIS SUCESSIVOS, DECIMAL -> FRAÇÃO =======================
+  // "5 mL = 100 mg, 15 mL = ?": a grandeza do 1º e do 3º valor é a mesma; o resultado sai na unidade do 2º
+  function solRegraTresUnidades(c) {
+    var n = c.n;
+    if (!(/\bregra de (?:tres|3)\b/.test(n) || /=\s*\?/.test(c.orig))) return null;
+    var qs = c.qs.filter(function (q) { return q.un && q.un.dim !== "pct"; });
+    if (qs.length < 3) return null;
+    var a = qs[0], b = qs.filter(function (q) { return q.un.dim !== a.un.dim; })[0], cq = qs.filter(function (q, i) { return i > 0 && q !== b && q.un.dim === a.un.dim; })[0];
+    if (!b || !cq) return null;
+    var inv = /\binversamente|inversa\b/.test(n), cc = converter(cq.v, cq.un, a.un);
+    if (!inv && a.v === 0) erro("DIV0", "O primeiro valor não pode ser zero na proporção direta.");
+    if (inv && cc === 0) erro("DIV0", "O terceiro valor não pode ser zero na proporção inversa.");
+    var x = inv ? a.v * b.v / cc : b.v * cc / a.v, ps = [];
+    if (cq.un.rot !== a.un.rot) ps.push(fq(cq.v, cq.un) + " = " + fq(cc, a.un) + "  (mesma unidade do primeiro valor)");
+    ps.push(inv ? "x = " + fq(a.v, a.un) + " × " + fq(b.v, b.un) + " ÷ " + fq(cc, a.un) : "x = " + fq(b.v, b.un) + " × " + fq(cc, a.un) + " ÷ " + fq(a.v, a.un));
+    ps.push("Unidades: " + b.un.rot + " × " + a.un.rot + " ÷ " + a.un.rot + " = " + b.un.rot);
+    return res({ id: "regra3", titulo: "Regra de três " + (inv ? "inversa" : "direta"), formula: inv ? "a·b = c·x  →  x = a·b ÷ c" : "a/b = c/x  →  x = b·c ÷ a",
+      dados: [fq(a.v, a.un) + " ↔ " + fq(b.v, b.un), fq(cq.v, cq.un) + " ↔ x"], passos: ps, resultado: "x = " + fq(x, b.un) });
+  }
+  // "4 operários fazem em 12 horas; 8 operários fazem em quanto tempo?": mais agentes, menos tempo (inversa)
+  var AGENTES = "operarios|trabalhadores|pessoas|homens|funcionarios|maquinas|bombas|torneiras|canos|pedreiros|farmaceuticos|equipes";
+  function solRegraTresAgentes(c) {
+    var n = c.n, m = new RegExp("\\b(" + NUMRE + ") (" + AGENTES + ")\\b[^\\d]*?(" + NUMRE + ") (horas?|minutos?|dias?|semanas?|meses|segundos?)\\b[^\\d]*?(" + NUMRE + ") \\2\\b").exec(n);
+    if (!m || !/\b(quanto tempo|quantas? (?:horas|minutos|dias|semanas|meses|segundos)|em quanto)\b/.test(n)) return null;
+    var n1 = lerNumero(m[1]), t1 = lerNumero(m[3]), n2 = lerNumero(m[5]);
+    if (n2 === 0) erro("DIV0", "O número de " + m[2] + " não pode ser zero.");
+    var x = n1 * t1 / n2;
+    return res({ id: "regra3", titulo: "Regra de três inversa", formula: "mais " + m[2] + " → menos tempo:  n₁ · t₁ = n₂ · t₂  →  t₂ = n₁ · t₁ ÷ n₂",
+      dados: [f(n1) + " " + m[2] + " → " + f(t1) + " " + m[4], f(n2) + " " + m[2] + " → t₂"],
+      passos: ["Grandezas inversamente proporcionais (dobrando " + m[2] + ", o tempo cai pela metade)", "t₂ = " + f(n1) + " × " + f(t1) + " ÷ " + f(n2)], resultado: "t₂ = " + f(x, { sig: 10 }) + " " + m[4] });
+  }
+  // "aumento de 10% e depois desconto de 10% em 100": percentuais sucessivos incidem sobre o valor já alterado
+  function solPercSucessivas(c) {
+    var n = c.n, re = new RegExp("\\b(aument\\w*|acresc\\w*|valoriz\\w*|sobe\\w*|subiu|desconto|descont\\w*|diminu\\w*|reduz\\w*|queda|cai\\w*|baix\\w*)\\s+(?:de |em |do |a )?(" + NUMRE + ")\\s*(?:%|porcento)", "g"), ch = [], m;
+    while ((m = re.exec(n))) ch.push({ s: /^(aument|acresc|valoriz|sobe|subiu)/.test(m[1]) ? 1 : -1, p: lerNumero(m[2]) });
+    if (ch.length < 2) return null;
+    var resto = n.replace(re, " "), mb = new RegExp("(" + NUMRE + ")").exec(resto), base = mb ? lerNumero(mb[1]) : null;
+    var fator = 1, ps = [], v = base;
+    ch.forEach(function (x, i) {
+      var fi = 1 + x.s * x.p / 100; fator *= fi;
+      if (base != null) { var nv = v * fi; ps.push((i + 1) + "º: " + f(v, { sig: 10 }) + " × (1 " + (x.s > 0 ? "+" : "−") + " " + f(x.p / 100) + ") = " + f(nv, { sig: 10 })); v = nv; }
+      else ps.push((i + 1) + "º: fator 1 " + (x.s > 0 ? "+" : "−") + " " + f(x.p / 100) + " = " + f(fi, { sig: 10 }));
+    });
+    var tot = (fator - 1) * 100;
+    ps.push("Fator total = " + f(fator, { sig: 10 }) + "  →  variação total = " + f(tot, { sig: 8 }) + "%");
+    return res({ id: "percsucessivas", titulo: "Percentuais sucessivos", formula: "valor final = valor inicial × (1 ± p₁) × (1 ± p₂) × …",
+      dados: ch.map(function (x) { return (x.s > 0 ? "aumento de " : "redução de ") + f(x.p) + "%"; }).concat(base != null ? ["valor inicial = " + f(base)] : []), passos: ps,
+      resultado: base != null ? "Valor final = " + f(v, { sig: 10 }) + "  (variação total " + f(tot, { sig: 8 }) + "%)" : "Variação total = " + f(tot, { sig: 8 }) + "%",
+      nota: "Os percentuais não se somam nem se cancelam: cada um incide sobre o valor já alterado. Isso é diferente de pontos percentuais." });
+  }
+  // "transforma 0,25 em fração": exato, sem ponto flutuante (usa as casas decimais escritas)
+  function solDecimalFracao(c) {
+    var m = /(?:^|[^\d,.])(\d+)[,.](\d+)\s*(?:em|para|como|na forma de|virar)\s*(?:uma )?fracao\b/.exec(c.n);
+    if (!m) return null;
+    var casas = m[2].length, den = Math.pow(10, casas), nu = Number(m[1]) * den + Number(m[2]), g = mdc(nu, den);
+    return res({ id: "fracao", titulo: "Decimal em fração", formula: "o decimal vira fração com denominador 10, 100, 1000… (uma potência de 10 por casa decimal)",
+      dados: ["Decimal " + m[1] + "," + m[2] + " (" + casas + (casas > 1 ? " casas decimais)" : " casa decimal)")],
+      passos: [m[1] + "," + m[2] + " = " + nu + "/" + den, "MDC(" + nu + ", " + den + ") = " + g, nu + "/" + den + " = " + (nu / g) + "/" + (den / g)], resultado: m[1] + "," + m[2] + " = " + (nu / g) + "/" + (den / g) });
+  }
+  var SOLUCIONADORES = [solProblemaTexto, solRegraTresUnidades, solRegraTresAgentes, solPercSucessivas, solDecimalFracao, solProporcaoVolume, solConversao, solMolar, solDiluicao, solPorcentagem, solPH, solConcentracao, solFarmacocinetica, solFarmacotecnica,
     solRegraDeTres, solInteiros, solFracoes, solNotacao, solCombinatoria, solProbabilidade, solMatriz, solEquacao,
     solAcademico, solEstatistica, solExpressao];
 
@@ -1186,6 +1458,7 @@
 
   function tentar(texto) {
     var c = contexto(texto);
+    var po = porQueOrdem(c.n); if (po) return po;
     if (!c.n || !pareceCalculo(c)) return null;
     if (CONTEXTO_CLINICO.test(c.n) && !VERBO_CALCULO.test(c.n) && !/\b(concentracao|diluic\w*|mg\/ml|falt\w*|aulas?|frequencia|nota|notas|prova|provas|media)\b/.test(c.n)) return null;
     if (TEMPLATES_MATERIA.test(c.n) && !VERBO_CALCULO.test(c.n) && !/[+*/^=]/.test(c.n)) return null;
@@ -1200,11 +1473,11 @@
   function reconhecer(texto) {
     try { var c = contexto(texto); if (!c.n || !pareceCalculo(c)) return false; var saved = { u: memo.ultimo, p: memo.pend }; var r = rodar(c, false); memo.ultimo = saved.u; memo.pend = saved.p; return !!(r && (r.ok || r.pedido || r.erro)); } catch (_) { return false; }
   }
-  function limparContexto() { memo.ultimo = null; memo.pend = null; }
+  function limparContexto() { memo.ultimo = null; memo.pend = null; memo.expr = null; }
 
   root.FarmaCalculo = {
     versao: "1.0.0", tentar: tentar, reconhecer: reconhecer, limparContexto: limparContexto,
-    avaliar: avaliar, converter: converter, massaMolar: massaMolar, normalizar: normalizar, paraExpressao: paraExpressao,
+    avaliar: avaliar, analisar: analisar, explicar: explicar, converter: converter, massaMolar: massaMolar, normalizar: normalizar, paraExpressao: paraExpressao,
     _fmt: fmtNum, _lerNumero: lerNumero, ErroCalc: ErroCalc,
     // peças reutilizadas pelo resolvedor de enunciados completos (farmacia-problemas.js)
     _interno: { quantidades: quantidades, lerUnidade: lerUnidade, numerosPorExtenso: numerosPorExtenso, parseFormula: parseFormula, acharSubstancia: acharSubstancia, NOMES: NOMES, MA: MA, semAcento: semAcento, esc: esc }

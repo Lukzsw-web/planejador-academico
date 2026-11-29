@@ -45,7 +45,7 @@
   var CLASSES = [
     { id: 'comemora', re: /^(divou|divei|arrasou|arrasei|arrasa|mandou bem|show|show de bola|massa|top|tops|dahora|da hora|daora|toppp?|boa|boaa|lindo|perfeito|amei|adorei|gostei|maneiro|maneirissimo|irado|sinistro|brabo|monstro|insano|bacana|legal|fera|foi bem|mandou muito bem)( demais| muito| mesmo| hein)?$/,
       msg: 'Que bom!' },
-    { id: 'surpresa', re: /^(oxe|oxi|ox|eita|vish|vixe|nossa|nss|uai|oi?e|ue|eitaa?|pqp|putz|puts|caraca|caramba|poxa|credo|uau|wow|aff+|meu deus|que isso|ai meu deus|ish|ihh?)( (gente|mano|nossa|que isso|senhor|do ceu))?$/, msg: 'Oxe, o que foi?' },
+    { id: 'surpresa', re: /^(oxe|oxi|ox|eita|vish|vixe|nossa|nss|uai|oi?e|ue|eitaa?|pqp|putz|puts|caraca|caramba|poxa|credo|uau|wow|aff+|meu deus|que isso|ai meu deus|sem palavras|pelo amor de deus|nossa senhora|ish|ihh?)( (gente|mano|nossa|que isso|senhor|do ceu))?$/, msg: 'Oxe, o que foi?' },
     { id: 'presenca', re: /^(awui|aqui|aki|aq|to aqui|presente|ola\?|alo|alou|e ai\??|eai|tem alguem( ai)?)$/, msg: 'Tô por aqui!' },
     { id: 'risada', re: /^(risada|k{2,}|ha(ha)+|rs(rs)+|kkk+|ks+|he(he)+)$/, msg: 'Hehe.' },
     { id: 'hesita', re: /^(hum+|hmm+|ah+|ahn|aff+|ixi|sei la|nao sei|sla|talvez|tipo|ne|ne\?)$/, msg: 'Tudo bem, sem pressa.' }
@@ -91,6 +91,7 @@
   // devolve { resposta } | { canonico, prefixo } | null para frases informais; só age quando não há números (contas ficam com o motor)
   function giria(n, top) {
     if (/\d/.test(n)) return null;
+    if (CLASSES[1].re.test(n) && !/\b(pqp|porra|caralho|merda)\b/.test(n)) return null;                 // "meu deus", "slk", "nossa": reação isolada, tratada como surpresa
     var g = limparGiria(n);
     if (PEDIDO_DE_VIDA.test(n)) return { resposta: apoio(true, true) };
     if (SAUDACAO.test(g) && g) return { canonico: 'oi', prefixo: '' };
@@ -210,11 +211,23 @@
   /* ---------- 6. API principal ---------- */
   function preparar(txt) {
     var nz = normalizar(txt), n = nz.normalizado;
-    var out = { original: nz.original, normalizado: n, canonico: null, prefixo: '', intencao: null, resposta: null };
+    var out = { original: nz.original, normalizado: n, canonico: null, prefixo: '', intencao: null, resposta: null, corpo: null };
     if (!n) return out;
+    // "MDS quanto é 3 elevado a 3?", "quanto é 2^10? slk": a reação sai e o pedido (com números e símbolos intactos) segue para o motor
+    try {
+      var G = root.FarmaGirias, sp = G && G.separar ? G.separar(txt) : null;
+      if (sp && sp.reacoes.length && sp.corpo && /\d/.test(sp.corpo)) {
+        out.corpo = sp.corpo; nz = normalizar(sp.corpo); n = nz.normalizado; out.normalizado = n;
+        if (sp.reacoes.some(function (r) { return r.pos === 'ini' && r.tipo === 'interjeicao' && !/^(mano|mn|cara|gente|vei|veio|parceiro|brother|bro|ai)\W*$/i.test(r.texto); })) out.prefixo = 'Calma, vamos por partes.';
+        else if (sp.reacoes.some(function (r) { return r.pos === 'ini' && r.tipo === 'agradece' && /^(vlw|valeu|obg|obgd|obrigad[oa]|brigad[oa])/i.test(r.texto); })) out.prefixo = 'De nada!';
+      }
+    } catch (errS) { /* sem a separação de reações */ }
     var top = topicoAtual();
     ORIGINAL_ATUAL = nz.original;
 
+    // risada junto de outra frase ("mds kkkkk", "kkk como funciona X"): a risada é um sinal, não um obstáculo
+    var riu = false, nr = n.replace(/^(?:risada )+|(?: risada)+$/g, '').trim();
+    if (nr !== n && nr) { riu = true; n = nr; out.normalizado = n; }
     // gíria e linguagem informal (vocativos, "de boa", "tá osso", "me salva aí"...)
     try {
       var gr = giria(n, top);
@@ -223,12 +236,18 @@
       if (gr && gr.canonico) { n = gr.canonico; out.normalizado = n; out.canonico = gr.canonico; out.prefixo = gr.prefixo || ''; out.intencao = 'giria:reescrita'; }
     } catch (errG) { /* segue sem a camada de gírias */ }
 
+    // agradecimento + "entendi": reconhece o sentido da frase inteira
+    if (/\b(valeu|obrigad[oa]|brigad[oa]|agradeco)\b/.test(n) && /\b(entendi|compreendi|peguei|saquei|fez sentido|ficou claro|clareou|consegui)\b/.test(n) && !/\bnao (entendi|compreendi|peguei|consegui)\b/.test(n)) {
+      out.intencao = 'social:agradece-entendeu';
+      out.resposta = { html: p('De nada! Que bom que ficou claro.') + p('Quer treinar com outra conta ou ver outro assunto?'), chips: chipsGerais() };
+      return out;
+    }
     // conversa/gíria isolada
     for (var i = 0; i < CLASSES.length; i++) {
       if (CLASSES[i].re.test(n)) {
         var pr = perguntaDeRetorno(top);
         out.intencao = 'social:' + CLASSES[i].id;
-        out.resposta = { html: p(esc(CLASSES[i].msg)) + pr.html, chips: pr.chips };
+        out.resposta = { html: p(esc(riu && CLASSES[i].id === 'surpresa' ? 'Hehe, o que foi?' : CLASSES[i].msg)) + pr.html, chips: pr.chips };
         return out;
       }
     }

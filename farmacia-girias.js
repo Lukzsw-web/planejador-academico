@@ -120,8 +120,23 @@
     naum: "nao",
 
     // "Old" costuma significar "claro que sim".
-    old: "claro que sim"
+    old: "claro que sim",
+
+    // "slk": exclamação informal de espanto ("sem palavras"); o sentido final depende do contexto da frase.
+    slk: "sem palavras",
+    kd: "cade"
   };
+
+  /*
+   * Classe de cada expressão do cadastro. O cadastro (ABREV) continua sendo a fonte da tradução;
+   * a classe só diz que papel social ela tem, para separar "reação + pedido" ("MDS, quanto é 3^3?").
+   */
+  var INTERJ = { mds: 1, slk: 1, nss: 1, oxe: 1, ox: 1, oxi: 1, plmds: 1, plmdds: 1, pqp: 1, putz: 1, puts: 1, eita: 1, vish: 1, vixe: 1,
+    caraca: 1, caramba: 1, poxa: 1, uai: 1, nossa: 1, credo: 1, aff: 1, ixi: 1, uau: 1, ai: 1, gente: 1, mano: 1, mn: 1, cara: 1, vei: 1, veio: 1,
+    parceiro: 1, brother: 1, bro: 1 };
+  var AGRADECE = { vlw: 1, valeu: 1, obg: 1, obgd: 1, obrigado: 1, obrigada: 1, brigado: 1, brigada: 1, flw: 1, falou: 1, blz: 1, beleza: 1, ok: 1, okay: 1, certo: 1, pronto: 1 };
+  var LIGACAO = { agora: 1, entao: 1, bom: 1, tipo: 1, bora: 1, vamos: 1, ei: 1, oi: 1, ola: 1, opa: 1, e: 1 };
+  var FRASES_INTERJ = /^(ai )?(meu deus|nossa senhora|pelo amor de deus|que isso|sem palavras)\b/;
 
   /*
    * "smt" não é convertido em uma instrução literal.
@@ -225,8 +240,84 @@
     return s.replace(/\s+/g, " ").trim();
   }
 
+  function chaveCadastro(k) { return Object.prototype.hasOwnProperty.call(ABREV, k); }
+
+  /*
+   * Consulta o cadastro (ABREV) para um token já em minúsculas e sem acento:
+   * exato -> sem letras repetidas ("mdss", "blzzz") -> letras vizinhas trocadas ("vwl").
+   * Só aceita variações para chaves com 3+ letras, para não transformar palavras comuns.
+   */
+  function chaveDe(tok) {
+    if (chaveCadastro(tok)) return tok;
+    if (tok.length < 3 || tok.length > 8) return "";
+    var sem = tok.replace(/(.)\1+/g, "$1");
+    if (sem !== tok && sem.length >= 3 && chaveCadastro(sem)) return sem;
+    if (tok.length <= 4) {
+      for (var i = 0; i < tok.length - 1; i++) {
+        var t = tok.slice(0, i) + tok.charAt(i + 1) + tok.charAt(i) + tok.slice(i + 2);
+        if (t !== tok && t.length >= 3 && chaveCadastro(t)) return t;
+      }
+    }
+    return "";
+  }
+  function resolverToken(tok) { var k = chaveDe(tok); return k ? ABREV[k] : tok; }
+
+  // aplica o cadastro a todas as palavras do texto (mantém números, símbolos e pontuação)
+  function expandirCadastro(s) {
+    return s.replace(/[a-z]+/g, function (w) { return resolverToken(w); });
+  }
+
   function normalizar(texto) {
-    return normalizarFrases(reduzirRepeticoes(texto));
+    return expandirCadastro(normalizarFrases(reduzirRepeticoes(texto))).replace(/\s+/g, " ").trim();
+  }
+
+  function limparToken(w) { return semAcento(w).replace(/[^a-z]/g, ""); }
+  function ehReacao(w) {
+    var t = limparToken(w);
+    if (!t) return "";
+    if (/^(?:k{2,}|(?:ha)+h?|(?:he)+|(?:rs)+|(?:ks)+)$/.test(t) || t === "risada") return "risada";
+    var c = t.replace(/([a-z])\1{2,}/g, "$1"), k = chaveDe(c);
+    if (INTERJ[c] || (k && INTERJ[k])) return "interjeicao";
+    if (AGRADECE[c] || (k && AGRADECE[k])) return "agradece";
+    return "";
+  }
+
+  /*
+   * Separa reações iniciais/finais ("MDS,", "slk", "kkkk", "mano") do pedido que vem junto.
+   * Trabalha sobre o texto ORIGINAL: assim "MDS quanto é 3³?" entrega "quanto é 3³?" ao motor de cálculo,
+   * com símbolos e números intactos.  { corpo, reacoes:[{tipo,texto,pos}] }
+   */
+  function separar(texto) {
+    var orig = String(texto == null ? "" : texto), toks = [], re = /\S+/g, m;
+    while ((m = re.exec(orig))) toks.push({ t: m[0], i: m.index });
+    var ini = 0, fim = toks.length, reacoes = [];
+    for (;;) {
+      if (ini >= fim) break;
+      var rest = semAcento(toks.slice(ini, fim).map(function (x) { return x.t; }).join(" "));
+      var mf = FRASES_INTERJ.exec(rest.replace(/^[^a-z]+/, ""));
+      if (mf) { var nTok = mf[0].split(" ").length; reacoes.push({ tipo: "interjeicao", texto: toks.slice(ini, ini + nTok).map(function (x) { return x.t; }).join(" "), pos: "ini" }); ini += nTok; continue; }
+      var tp = ehReacao(toks[ini].t);
+      if (!tp && reacoes.length && LIGACAO[limparToken(toks[ini].t)] && ini + 1 < fim) tp = "ligacao";   // "vlw, agora quanto é…": só depois de uma reação
+      if (tp) { reacoes.push({ tipo: tp, texto: toks[ini].t, pos: "ini" }); ini++; continue; }
+      break;
+    }
+    while (fim > ini) {
+      var tf = ehReacao(toks[fim - 1].t);
+      if (!tf) break;
+      reacoes.push({ tipo: tf, texto: toks[fim - 1].t, pos: "fim" }); fim--;
+    }
+    var corpo = ini < fim ? orig.slice(toks[ini].i, toks[fim - 1].i + toks[fim - 1].t.length) : "";
+    corpo = corpo.replace(/^[\s,;:!.\-–—]+/, "").trim();
+    return { corpo: corpo, reacoes: reacoes };
+  }
+
+  // registro de novas expressões em tempo de execução (mesmo cadastro usado por todos os módulos)
+  function registrar(chave, valor, classe) {
+    chave = limparToken(chave); if (!chave || !valor) return false;
+    ABREV[chave] = semAcento(valor).trim();
+    if (classe === "interjeicao") INTERJ[chave] = 1;
+    try { if (M.norma && M.norma.ABREV) M.norma.ABREV[chave] = ABREV[chave]; } catch (_) { /* opcional */ }
+    return true;
   }
 
   // =========================================================
@@ -532,7 +623,8 @@
 
       // Pedido de cálculo (farmacia-calculo.js): o interpretador só sinaliza; quem resolve é o motor local.
       try {
-        if (root.FarmaCalculo && root.FarmaCalculo.reconhecer(raw)) {
+        var corpoCalc = separar(raw).corpo || raw;
+        if (root.FarmaCalculo && root.FarmaCalculo.reconhecer(corpoCalc)) {
           resultado.intencao = "calculo";
           resultado.modificadores.calculo = true;
           resultado.pedagogica = false;
@@ -575,6 +667,12 @@
 
     normalizar: normalizar,
 
+    ABREV: ABREV,
+    expandir: normalizar,
+    separar: separar,
+    registrar: registrar,
+    resolverToken: resolverToken,
+
     normalizarRepeticoes: reduzirRepeticoes,
 
     corrigirToken: corrigirToken,
@@ -596,5 +694,7 @@
 
   // A integração acontece automaticamente ao carregar o arquivo.
   integrar();
+
+  if (typeof module !== "undefined" && module.exports) module.exports = root.FarmaGirias;
 
 })(typeof window !== "undefined" ? window : globalThis);

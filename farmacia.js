@@ -1985,12 +1985,13 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
         finishNota(R(falaMidia(nMidias || 1), []));
         return;
       }
-      var res, calculado = null, qc = q, preFala = '';
+      var res, calculado = null, qc = q, qCalc = q, preFala = '';
       // Camada central de interpretação (farmacia-interpretacao.js): normaliza, entende conversa/gíria/pedido de ajuda e reescreve
       // frases com ruído ("n entendi oq é X") para a forma que os classificadores entendem. O texto original continua no balão.
       try {
         var it0 = (!viaIA && !awaiting && !tema && window.FarmaInterp) ? window.FarmaInterp.preparar(q) : null;
         if (it0 && it0.resposta) { finishNota(R(it0.resposta.html, it0.resposta.chips || [])); return; }
+        if (it0 && it0.corpo) { qc = it0.corpo; qCalc = it0.corpo; if (it0.prefixo) preFala = '<p>' + esc(it0.prefixo) + '</p>'; }
         if (it0 && it0.canonico) { qc = it0.canonico; if (it0.prefixo) preFala = '<p>' + esc(it0.prefixo) + '</p>'; }
       } catch (errI) { console.warn('FarmacIA interpretação:', errI); qc = q; preFala = ''; }
       ultimoOriginal = q; if (window.FarmaInterp) window.FarmaInterp._ultimo = q;
@@ -1999,10 +2000,10 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
       // frases curtas continuam no motor de cálculo, que cai no resolvedor quando pede dados que o enunciado completo já traz.
       try {
         if (!viaIA && !awaiting && !tema && window.FarmaCalculo) {
-          var longoQ = q.trim().split(/\s+/).length >= 14 || /\n/.test(q), probs = window.FarmaProblemas;
-          if (longoQ && probs) calculado = probs.tentar(q);
-          if (!calculado) calculado = window.FarmaCalculo.tentar(q);
-          if (probs && (!calculado || calculado.id === 'pedido')) { var pp = probs.tentar(q); if (pp) calculado = pp; }
+          var longoQ = qCalc.trim().split(/\s+/).length >= 14 || /\n/.test(qCalc), probs = window.FarmaProblemas;
+          if (longoQ && probs) calculado = probs.tentar(qCalc);
+          if (!calculado) calculado = window.FarmaCalculo.tentar(qCalc);
+          if (probs && (!calculado || calculado.id === 'pedido')) { var pp = probs.tentar(qCalc); if (pp) calculado = pp; }
         }
       } catch (errC) { console.warn('FarmacIA cálculo:', errC); calculado = null; }
       if (calculado) {
