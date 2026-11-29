@@ -69,6 +69,22 @@ eq("calcula a concentração dessa solução", /massa.*volume/s.test(resp("calcu
 eq("n entendi essa conta", /passo a passo/.test(resp("n entendi essa conta") || ""), true);
 eq("como faço uma conta?", /Me manda a conta/.test(resp("como faço uma conta?") || ""), true);
 
+// 7. gírias e linguagem informal (camada 3b)
+eq("gíria: e aí mano -> saudação", can("e aí mano"), "oi");
+eq("gíria: fala parceiro -> saudação", can("fala parceiro"), "oi");
+eq("gíria: suave? -> status", can("suave?"), "tudo bem?");
+eq("gíria: fechou -> confirma", /Fechado/.test(resp("fechou") || ""), true);
+eq("gíria: me salva aí -> pede o assunto", /pode falar/.test(resp("me salva aí") || ""), true);
+eq("gíria: mó difícil essa matéria -> acolhe", /por partes/.test(resp("mó difícil essa matéria") || ""), true);
+eq("gíria: tá osso X -> explica X", can("tá osso farmacocinética, me ajuda"), "o que e farmacocinetica");
+eq("gíria: de boa some", can("me explica de boa o que é meia vida"), "o que é meia vida");
+eq("gíria: cola aí o que é X", can("cola aí o que é biodisponibilidade"), "o que e biodisponibilidade");
+eq("gíria: palavrão sem eco", /respira/i.test(resp("pqp") || "") && !/pqp/.test(resp("pqp") || ""), true);
+eq("gíria: palavrão no meio da dúvida", can("essa porra de farmacocinética, me explica"), "farmacocinetica me explica");
+eq("gíria: sinal de risco -> CVV", /188/.test(resp("queria sumir") || ""), true);
+eq("gíria: número segue para o motor (vocativo some, conta intacta)", can("mano quanto é 20% de 500"), "quanto e 20% de 500");
+eq("gíria não mexe em 'tipo de'", can("qual o tipo de excipiente?"), null);
+
 // 6. coerência entre o pacote (tabela periódica) e o motor de cálculo (massas molares)
 (function () {
   var Calc = require("./farmacia-calculo.js"), K = global.FarmaConhecimento.dados.elementos;

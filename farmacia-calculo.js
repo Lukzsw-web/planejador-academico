@@ -1205,7 +1205,9 @@
   root.FarmaCalculo = {
     versao: "1.0.0", tentar: tentar, reconhecer: reconhecer, limparContexto: limparContexto,
     avaliar: avaliar, converter: converter, massaMolar: massaMolar, normalizar: normalizar, paraExpressao: paraExpressao,
-    _fmt: fmtNum, _lerNumero: lerNumero, ErroCalc: ErroCalc
+    _fmt: fmtNum, _lerNumero: lerNumero, ErroCalc: ErroCalc,
+    // peças reutilizadas pelo resolvedor de enunciados completos (farmacia-problemas.js)
+    _interno: { quantidades: quantidades, lerUnidade: lerUnidade, numerosPorExtenso: numerosPorExtenso, parseFormula: parseFormula, acharSubstancia: acharSubstancia, NOMES: NOMES, MA: MA, semAcento: semAcento, esc: esc }
   };
   if (typeof module !== "undefined" && module.exports) module.exports = root.FarmaCalculo;
 })(typeof window !== "undefined" ? window : globalThis);

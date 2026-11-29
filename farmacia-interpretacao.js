@@ -43,13 +43,83 @@
 
   /* ---------- 3. conversa e gírias que sozinhas não são pergunta ---------- */
   var CLASSES = [
-    { id: 'comemora', re: /^(divou|divei|arrasou|arrasei|arrasa|mandou bem|show|massa|top|dahora|da hora|toppp?|boa|boaa|lindo|perfeito|amei|adorei|gostei)( demais| muito)?$/,
+    { id: 'comemora', re: /^(divou|divei|arrasou|arrasei|arrasa|mandou bem|show|show de bola|massa|top|tops|dahora|da hora|daora|toppp?|boa|boaa|lindo|perfeito|amei|adorei|gostei|maneiro|maneirissimo|irado|sinistro|brabo|monstro|insano|bacana|legal|fera|foi bem|mandou muito bem)( demais| muito| mesmo| hein)?$/,
       msg: 'Que bom!' },
-    { id: 'surpresa', re: /^(oxe|oxi|ox|eita|vish|nossa|nss|uai|oi?e|ue|eitaa?)( (gente|mano|nossa|que isso))?$/, msg: 'Oxe, o que foi?' },
+    { id: 'surpresa', re: /^(oxe|oxi|ox|eita|vish|vixe|nossa|nss|uai|oi?e|ue|eitaa?|pqp|putz|puts|caraca|caramba|poxa|credo|uau|wow|aff+|meu deus|que isso|ai meu deus|ish|ihh?)( (gente|mano|nossa|que isso|senhor|do ceu))?$/, msg: 'Oxe, o que foi?' },
     { id: 'presenca', re: /^(awui|aqui|aki|aq|to aqui|presente|ola\?|alo|alou|e ai\??|eai|tem alguem( ai)?)$/, msg: 'Tô por aqui!' },
     { id: 'risada', re: /^(risada|k{2,}|ha(ha)+|rs(rs)+|kkk+|ks+|he(he)+)$/, msg: 'Hehe.' },
     { id: 'hesita', re: /^(hum+|hmm+|ah+|ahn|aff+|ixi|sei la|nao sei|sla|talvez|tipo|ne|ne\?)$/, msg: 'Tudo bem, sem pressa.' }
   ];
+
+  /* ---------- 3b. gírias, vocativos e linguagem informal ---------- */
+  // Tudo aqui trabalha sobre o texto já normalizado (sem acento, minúsculo). O balão do aluno continua com o texto original.
+  var VOCATIVO = /\b(mano|mana|manos|parceiro|parceira|parca|brother|bro|irmao|irma|veio|vei|bicho|chefe|galera|truta|amigao|amigo|amiga|colega|campeao|mestre|doutor|doutora|slc|mlk|mlq|pae|man|meu chapa|cara)\b/g;
+  var PALAVRAO = /\b(porra|caralho|caraio|merda|bosta|cacete|fodendo|foder|fodeu|foda se|fodase|vsf|fdp|puta que pariu|puta merda|desgraca|inferno|droga|pqp|fds)\b/g;
+  var DIFICULDADE = /\b(osso|ossudo|ossuda|dificil|dificeis|complicad[oa]s?|pesad[oa]|puxad[oa]|punk|tenso|tensa|zoad[oa]|treta|sufoco|caos|bagulho doido|nao (to|estou|tou) (aguentando|conseguindo|dando conta|entendendo nada)|(to|tou|estou) (perdid[oa]|ferrad[oa]|lascad[oa]|travad[oa]|boiando|no desespero|desesperad[oa]|sem saber|sem entender|bugad[oa])|vou (bombar|reprovar|tomar bomba)|bombei|reprovei|tomei bomba|nao (entendo|entendi|sei) nada|cansad[oa] de estudar|desanimad[oa]|sem (animo|vontade)|preguica( de estudar)?)\b/;
+  var FORTE = /\b(nao aguento mais|queria sumir|quero desistir|vou desistir|nao vale a pena|desesperad[oa]|no desespero)\b/;
+  var PEDIDO_DE_VIDA = /\b(queria sumir|nao quero mais viver|quero morrer|nao vale a pena viver)\b/;
+  var PALAVRAS_DE_LIGACAO = /\b(mds|deus|me|ajuda|ajude|ajudar|socorro|salva|salve|por favor|pf|ai|aqui|essa|esse|isso|esta|este|ta|to|tou|estou|esta|e|eh|muito|demais|mesmo|bem|bastante|super|que|de|do|da|dos|das|em|no|na|nos|nas|com|para|pra|por|eu|voce|a|o|as|os|um|uma|uns|umas|ne|so|tambem|mais|tao|ja|hoje|agora|meu|minha|nossa|nem|nao|sim|mas|porque|pois|entao|tipo|assim|sabe|ainda|sempre|toda|todo|vou|vai|fui|foi|ser|sou|estar|materia|prova|provas|aula|aulas|trabalho|trampo|conteudo|assunto|coisa|negocio|treta|bagulho|parada|troço|tudo|nada|nenhum|nenhuma|desse|dessa|disso|nisso|nessa|nesse|dificil|osso|puxado|pesado|complicado|tenso|dura|duro|ruim|chato|chata|chatice|difícil|perdido|perdida|travado|travada|boiando|ferrado|ferrada|lascado|lascada|desesperado|desesperada|preguica|estudar|estudo|estudando|ficar|fica|ficou|fiquei|meio|sendo|ta osso|nao entendo|nao entendi|sei|entendo|entendi|aguentando|conseguindo|dando|conta|cansado|cansada|desanimado|desanimada|animo|vontade|reprovar|bombar|bomba|tomar|tomei|bombei|reprovei|sem|saber|entender|bugado|bugada|punk|zoado|zoada|caos|sufoco|ossudo|ossuda|fo|dessa|pega|pegou|pegando)\b/g;
+  var MARCAS = [
+    [/\b(de boa|de bom|na boa|tranquilamente|sem estresse|sem enrolacao)\b/g, ' '],
+    [/\b(cola|manda|solta|passa|joga|bota|desembucha|diz|fala|conta|me da|da)( ai| aqui| pra mim| pro meu lado)*\s+(?=(o que|oque|como|por que|porque|qual|quais|quando|onde|quem|quanto|quantos|a diferenca)\b)/g, ' '],
+    [/\b(passa|manda|cola) (ai )?a letra (sobre|de|do|da)\b/g, ' me fala sobre '],
+    [/\bmo (?=(dificil|facil|osso|complicad\w+|legal|bom|ruim|chato|longo|pesad\w+))/g, 'muito '],
+    [/\bbora\b/g, 'vamos'],
+    [/\b(ta|esta) ligado\b/g, ' '],
+    [/\b(sacou|entendeu|ne|sabe|saca)\s*$/g, ' '],
+    [/^\s*(po|poxa|puts|putz|vixe|vish|eita|oxe|uai|ixi|aff|caramba|caraca|meu deus|tipo|ai|entao)\b[ ,]*/g, ''],
+    [/\b(ai|aee?)\b(?! (nao|sim))/g, ' ']
+  ];
+  function limparGiria(n) {
+    var t = ' ' + n.replace(/\be ai\b/g, 'eai') + ' ';
+    t = t.replace(new RegExp('\\b(?:essa|esse|esta|este|aquela|aquele|uma|um|a|o)?\\s*(?:' + PALAVRAO.source.slice(3, -3) + ')\\s+de\\b', 'g'), ' ').replace(PALAVRAO, ' ').replace(VOCATIVO, ' ');
+    MARCAS.forEach(function (m) { t = t.replace(m[0], m[1]); });
+    return t.replace(/\s+/g, ' ').trim();
+  }
+  var SAUDACAO = /^(e ai|eai|eae|iae|iai|fala|fala ai|fala tu|opa|coe|salve|alo|oie+|qual e|quale|bom dia|boa tarde|boa noite|bom diaa)( (tudo )?(bem|certo|joia|em cima|beleza|blz|tranquilo))?( e voce)?$/;
+  var STATUS = /^(suave|sussa|tranquilo|tranquila|firmeza|firme|joia|tudo (certo|bem|tranquilo|joia|suave|em cima|beleza|ligado)|esta (tranquilo|suave|bom)|tudo ligado|(como )?(vai|esta)( tudo| voce)?|como (vai|esta) voce)$/;
+  var AFIRMA = /^(fechou|fechado|demorou|pode crer|pdc|firmeza|joia|tranquilo|suave|sussa|de boa|belezinha|bele|combinado|certinho|dboa|ta bom|esta bom|show de bola|beleza entao|fechou entao)$/;
+  var PEDIDO_AJUDA = /^(me )?(ajuda|ajude|ajudar|salva|socorre|socorro|help|da uma forca|da uma mao|quebra (essa|um galho)|da uma luz|da um help|da uma ajuda|preciso de (ajuda|uma ajuda|uma forca|um help|uma luz)|queria (ajuda|uma ajuda)|pode me ajudar|consegue me ajudar|manda a real|cola|bora estudar|vamos estudar|vamos|vamos la)$/;
+  var QUAL_A_BOA = /^qual (e )?a (boa|braba|dica|vibe)( pra| para| de)?( hoje| estudar| agora)?$/;
+  var RECOMENDA = { html: p('A <strong>boa</strong> é escolher um assunto só e ir direto nele. Me diz o que você quer ver agora:') , chips: null };
+  function apoio(forte, vida) {
+    var h = p(vida ? 'Sinto muito que esteja assim. Você não precisa passar por isso sozinho(a): fale agora com alguém de confiança. Se sentir que pode se machucar, ligue para o <strong>CVV, 188</strong> (24 horas, gratuito), ou procure o serviço de emergência.'
+      : forte ? 'Parece que está pesado mesmo. Respira: dá para ir por partes. Se for mais do que a matéria, vale conversar com alguém de confiança ou com o apoio da sua unidade.'
+      : 'Entendo, dá para ficar pesado mesmo. Vamos por partes: me diz qual <strong>assunto</strong> está mais travado que eu explico de forma simples, com exemplo.');
+    return { html: h + (vida ? '' : p('Quer começar por um conceito, por uma conta ou pela grade?')), chips: chipsGerais() };
+  }
+  // devolve { resposta } | { canonico, prefixo } | null para frases informais; só age quando não há números (contas ficam com o motor)
+  function giria(n, top) {
+    if (/\d/.test(n)) return null;
+    var g = limparGiria(n);
+    if (PEDIDO_DE_VIDA.test(n)) return { resposta: apoio(true, true) };
+    if (SAUDACAO.test(g) && g) return { canonico: 'oi', prefixo: '' };
+    if (/^continuacao depois$/.test(g) && (!top || VOCATIVO.test(' ' + n + ' '))) { VOCATIVO.lastIndex = 0; return { canonico: 'oi', prefixo: '' }; }
+    VOCATIVO.lastIndex = 0;
+    if (STATUS.test(g) && /\?/.test(this_original())) return { canonico: 'tudo bem?', prefixo: '' };
+    if (AFIRMA.test(g)) { var pr = perguntaDeRetorno(top); return { resposta: { html: p('Fechado!') + pr.html, chips: pr.chips } }; }
+    if (QUAL_A_BOA.test(g)) return { resposta: { html: RECOMENDA.html, chips: chipsGerais() } };
+    if (PEDIDO_AJUDA.test(g)) return { resposta: { html: p('Claro, pode falar! Sobre o que você precisa de ajuda: um <strong>conceito</strong> de Farmácia, uma <strong>conta</strong> ou a sua <strong>grade</strong>?'), chips: chipsGerais() } };
+    var teveBaixaria = PALAVRAO.test(' ' + n + ' '); PALAVRAO.lastIndex = 0;
+    var perguntaConteudo = /\b(qual|quais|quanto|quantos|quando|onde|quem|por que|o que|como)\b/.test(n);
+    if (DIFICULDADE.test(n) && !perguntaConteudo || FORTE.test(n) && !perguntaConteudo) {
+      var forte = FORTE.test(n);
+      var resto = g.replace(DIFICULDADE, ' ').replace(FORTE, ' ').replace(PALAVRAS_DE_LIGACAO, ' ').replace(/\s+/g, ' ').trim();
+      if (resto && resto.split(' ').length <= 5 && !ACADEMICO.test(resto)) return { canonico: 'o que e ' + resto, prefixo: 'Calma, vamos por partes.' };
+      return { resposta: apoio(forte, false) };
+    }
+    if (teveBaixaria) {
+      var rest2 = g.replace(PALAVRAS_DE_LIGACAO, ' ').replace(/\s+/g, ' ').trim();
+      if (!rest2) return { resposta: { html: p('Tá puxado, né? Respira. Me diz o que está travando que eu ajudo.'), chips: chipsGerais() } };
+      return { canonico: g, prefixo: '' };
+    }
+    if (!g && n) { var pr2 = perguntaDeRetorno(top); return { resposta: { html: p('Tô por aqui!') + pr2.html, chips: pr2.chips } }; }
+    if (g !== n && g) return { canonico: g, prefixo: '' };
+    return null;
+  }
+  var ORIGINAL_ATUAL = '';
+  function this_original() { return ORIGINAL_ATUAL; }
+
   function chipsGerais() {
     return [{ label: 'Explicar um conceito', q: 'O que é farmacocinética?' }, { label: 'Fazer uma conta', q: 'Quanto é 20% de 500?' },
       { label: 'O que posso puxar?', q: 'O que posso puxar?' }, { label: 'O que você pode fazer?', q: 'O que você pode fazer?' }];
@@ -143,6 +213,15 @@
     var out = { original: nz.original, normalizado: n, canonico: null, prefixo: '', intencao: null, resposta: null };
     if (!n) return out;
     var top = topicoAtual();
+    ORIGINAL_ATUAL = nz.original;
+
+    // gíria e linguagem informal (vocativos, "de boa", "tá osso", "me salva aí"...)
+    try {
+      var gr = giria(n, top);
+      if (gr && gr.resposta) { out.intencao = 'giria'; out.resposta = gr.resposta; return out; }
+      if (gr && gr.canonico && /^(oi|tudo bem\?)$/.test(gr.canonico)) { out.canonico = gr.canonico; out.prefixo = ''; out.intencao = 'giria:social'; return out; }
+      if (gr && gr.canonico) { n = gr.canonico; out.normalizado = n; out.canonico = gr.canonico; out.prefixo = gr.prefixo || ''; out.intencao = 'giria:reescrita'; }
+    } catch (errG) { /* segue sem a camada de gírias */ }
 
     // conversa/gíria isolada
     for (var i = 0; i < CLASSES.length; i++) {
@@ -192,7 +271,7 @@
           { label: 'Só o resumo', q: 'Resumo de ' + top }, { label: 'Outro assunto', q: 'O que você pode fazer?' }] };
       return out;
     }
-    if (rw.canonico) { out.canonico = rw.canonico; out.prefixo = rw.prefixo; out.intencao = rw.reformular ? 'reformular' : 'conteudo'; }
+    if (rw.canonico) { out.canonico = rw.canonico; out.prefixo = rw.prefixo || out.prefixo; out.intencao = rw.reformular ? 'reformular' : 'conteudo'; }
     return out;
   }
 

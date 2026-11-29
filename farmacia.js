@@ -1995,7 +1995,16 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
       } catch (errI) { console.warn('FarmacIA interpretação:', errI); qc = q; preFala = ''; }
       ultimoOriginal = q; if (window.FarmaInterp) window.FarmaInterp._ultimo = q;
       // Motor de cálculo offline (farmacia-calculo.js): contas, conversões, farmácia e notas; só assume o que é conta.
-      try { if (!viaIA && !awaiting && !tema && window.FarmaCalculo) calculado = window.FarmaCalculo.tentar(q); } catch (errC) { console.warn('FarmacIA cálculo:', errC); calculado = null; }
+      // Enunciados longos (várias linhas, dados + pergunta) vão primeiro para o resolvedor de problemas (farmacia-problemas.js);
+      // frases curtas continuam no motor de cálculo, que cai no resolvedor quando pede dados que o enunciado completo já traz.
+      try {
+        if (!viaIA && !awaiting && !tema && window.FarmaCalculo) {
+          var longoQ = q.trim().split(/\s+/).length >= 14 || /\n/.test(q), probs = window.FarmaProblemas;
+          if (longoQ && probs) calculado = probs.tentar(q);
+          if (!calculado) calculado = window.FarmaCalculo.tentar(q);
+          if (probs && (!calculado || calculado.id === 'pedido')) { var pp = probs.tentar(q); if (pp) calculado = pp; }
+        }
+      } catch (errC) { console.warn('FarmacIA cálculo:', errC); calculado = null; }
       if (calculado) {
         var chipsC = calculado.chips || [];
         finishNota(R(calculado.html, chipsC));
