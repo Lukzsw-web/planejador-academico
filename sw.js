@@ -3,6 +3,9 @@
  *   tempo, e cache como reserva offline. Assim uma correção publicada chega na próxima abertura, sem depender de
  *   número de versão nos nomes dos arquivos.
  * Fontes, imagens e ícones (não mudam): cache primeiro.
+ * Motor químico (RDKit_minimal.js / RDKit_minimal.wasm, ~7,4 MB): fora da instalação, para não pesar no primeiro acesso.
+ *   Entra no cache na primeira vez que a FarmácIA precisa desenhar uma molécula e, dali em diante, é cache primeiro
+ *   (arquivos versionados e imutáveis: baixar de novo a cada abertura seria desperdício de dados no celular).
  * A versão oficial do site mora SÓ em app.js (APP_VERSION); nada aqui precisa ser editado a cada publicação.
  */
 'use strict';
@@ -117,7 +120,8 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  const isStatic = /\.(woff2?|ttf|png|jpg|jpeg|svg|ico|webp)$/i.test(url.pathname);
+  const isStatic = /\.(woff2?|ttf|png|jpg|jpeg|svg|ico|webp)$/i.test(url.pathname)
+    || /\/RDKit_minimal\.(js|wasm)$/.test(url.pathname);
   event.respondWith((isStatic ? cacheFirst(request) : networkFirst(request))
     .catch(() => new Response('', { status: 504, statusText: 'Offline' })));
 });

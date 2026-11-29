@@ -1905,6 +1905,7 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
     syncEmpty();
     if (extraClass === 'is-typing') { scrollDown(); return div; }
     if (window.FarmaVisual) { try { window.FarmaVisual.aprimorar(div); } catch (errV) { console.warn('FarmacIA visual:', errV); } }
+    if (window.FarmaQuimica) { try { window.FarmaQuimica.hidratar(div); } catch (errQ) { console.warn('FarmacIA química:', errQ); } }
     scrollToMessage(div);
     return div;
   }
@@ -2011,6 +2012,18 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
         finishNota(R(calculado.html, chipsC));
         return;
       }
+      // Camada química (farmacia-quimica.js): pedidos de estrutura/SMILES. O RDKit é carregado só aqui, sob demanda;
+      // a resposta é uma Promise (carregar o motor leva tempo) e o desenho é feito depois, em hidratar().
+      try {
+        var quim = (!viaIA && !awaiting && !tema && window.FarmaQuimica) ? (window.FarmaQuimica.tentar(q) || (qCalc !== q ? window.FarmaQuimica.tentar(qCalc) : null)) : null;
+        if (quim) {
+          if (quim.promessa && typeof quim.promessa.then === 'function') {
+            quim.promessa.then(function (rq) { finishNota(R(rq.html, rq.chips || [])); },
+              function (errQ2) { console.warn('FarmacIA química:', errQ2); finishNota(R(p('Não consegui montar a estrutura agora. Tente de novo em instantes.'), [])); });
+          } else finishNota(R(quim.html, quim.chips || []));
+          return;
+        }
+      } catch (errQ) { console.warn('FarmacIA química:', errQ); }
       try { res = viaIA ? iaIndisponivel() : respond(qc); if (tema && res) res.forcarIA = true; } catch (err) {
         console.warn('FarmacIA:', err);
         res = R(p('Tive um problema para responder essa. Tente reformular a pergunta, por favor.'));
@@ -2079,6 +2092,7 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
       div.style.animation = 'none';
       el.appendChild(div);
       if (VZ && m.r !== 'u') { try { VZ.aprimorar(div); } catch (e1) { /* segue sem o componente */ } }
+      if (window.FarmaQuimica && m.r !== 'u') { try { window.FarmaQuimica.hidratar(div); } catch (e2) { /* a figura fica só com a legenda */ } }
     });
     setChips(conv.chips || []);
     syncEmpty();

@@ -1222,3 +1222,26 @@ html.dark .fmn-nova-ico { color: #08130d; }
 #settings-view-profile .pf-link-hint { font-size: .8rem; color: var(--pa-muted); }
 #settings-view-profile .pf-link-val { flex: 0 0 auto; font-size: .9rem; font-weight: 700; color: var(--pa-primary); }
 #settings-view-profile .pf-link svg { flex: 0 0 auto; width: 18px; height: 18px; color: var(--pa-muted); }
+
+/* ---- FarmácIA · estrutura química (farmacia-quimica.js) ----
+   A molécula é desenhada sobre uma "lâmina" clara fixa, como numa prancha de química impressa: as cores de
+   elemento do RDKit (N azul, O vermelho, S âmbar, Cl verde) só têm contraste certo sobre fundo claro, então a
+   lâmina não acompanha o tema escuro. Usa os tokens --fm-* já existentes. */
+.farma-quim { display: grid; gap: .4rem; }
+.farma-quim p { margin: 0; }
+.farma-mol { margin: .15rem 0 0; padding: 0; max-width: 28rem; }
+.farma-mol-quadro {
+  display: grid; place-items: center; min-height: 9rem; padding: .35rem;
+  background: var(--fm-paper, #FBFAF5); color: var(--fm-ink, #1c2b24);
+  border: 1px solid var(--fm-line, #d7e0d1); border-radius: 12px;
+}
+.farma-mol-quadro svg { display: block; width: 100%; height: auto; max-height: 17rem; }
+.farma-mol-carregando, .farma-mol-aviso { font-size: .8rem; line-height: 1.4; color: var(--fm-soft, #55685c); text-align: center; padding: .6rem; }
+.farma-mol.is-erro .farma-mol-quadro { border-style: dashed; }
+.farma-mol-legenda { margin-top: .3rem; font-size: .78rem; font-weight: 600; letter-spacing: .01em; color: var(--fm-soft, #55685c); }
+.farma-bubble .farma-quim p + p { margin-top: 0; }
+.farma-mol-meta { font-size: .82rem; line-height: 1.45; overflow-wrap: anywhere; }
+.farma-mol-meta code { font-size: .78rem; overflow-wrap: anywhere; word-break: break-all; }
+.farma-mol-nota { font-size: .78rem; line-height: 1.45; color: var(--fm-soft, #55685c); border-left: 2px solid var(--fm-rule, #b7d2a8); padding-left: .55rem; }
+@media (prefers-reduced-motion: no-preference) { .farma-mol.is-pronta .farma-mol-quadro svg { animation: farma-mol-in .22s ease-out both; } }
+@keyframes farma-mol-in { from { opacity: 0; } to { opacity: 1; } }
