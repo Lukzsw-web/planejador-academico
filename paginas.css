@@ -994,7 +994,7 @@ html #modal-planner .planner-page-subtitle { text-align: center; margin: 0 auto 
 .agenda-favfilter.is-on svg { fill: currentColor; }
 .agenda-favfilter:focus-visible { outline: none; box-shadow: var(--pa-focus); }
 .ag-item { position: relative; }
-.ag-item .ag-bubble { padding-right: 5.6rem; }
+.ag-item .ag-bubble { padding-right: 3.6rem; }
 .ag-acts { position: absolute; top: .3rem; right: .3rem; display: flex; align-items: center; }
 .ag-star, .ag-del { min-width: 40px; height: 40px; padding: 0 .45rem; display: inline-grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--pa-muted); font: inherit; font-size: .74rem; font-weight: 800; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ag-star svg, .ag-del svg { width: 18px; height: 18px; }
@@ -1155,3 +1155,39 @@ html .bottom-liquid-nav .bottom-nav-beta { font-size: min(calc(.625rem * var(--d
 /* Anel de foco só para quem usa teclado: foco aberto por código (tutorial, menus) não acende o anel para quem toca ou clica */
 html.sem-teclado { --pa-focus: 0 0 0 0 transparent; }
 html.sem-teclado :focus-visible { outline-color: transparent !important; }
+
+
+/* ===== Agenda central: seleção sem piscar (v. Selecao) ===== */
+/* O balão é o alvo do toque longo: sem seleção de texto nem menu do sistema, que no Android piscam por cima da marcação. */
+.ag-item, .ag-bubble { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.ag-item { border-radius: 12px; }
+/* Em modo de seleção, tocar não deve "apertar" nem clarear o balão (era isso que piscava a cada marca/desmarca). */
+.sel-on .ag-bubble, .sel-on .ag-bubble:active { transform: none; transition: none; background: var(--pa-surface-soft); }
+/* O texto desliza para dar lugar à bolinha em vez de reflui de uma vez. */
+.sel-on .sel-pad { transition: padding-left .16s ease; }
+.sel-on .sel-item.is-sel { outline-offset: -2px; border-radius: 12px; }
+
+/* ===== Botão flutuante da agenda: sem sombra e sem desfoque ===== */
+.agenda-fab, html.dark .agenda-fab, .agenda-fab:focus-visible, .agenda-fab.is-moving {
+  box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; filter: none !important;
+}
+.agenda-fab:focus-visible { box-shadow: var(--pa-focus) !important; }
+
+/* ===== Editor da anotação (aberto pela Agenda central): aba completa, como a agenda do relógio ===== */
+#modal-notas {
+  padding: 0 !important; justify-content: center; align-items: stretch;
+  background: var(--pa-bg) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+#modal-notas > .notas-sheet {
+  width: min(100%, 640px); height: 100%; max-height: none; border: 0; border-radius: 0; box-shadow: none; background: transparent;
+  transform: translateY(18px); transition: transform .26s cubic-bezier(.22, 1, .36, 1);
+}
+#modal-notas.active > .notas-sheet { transform: none; }
+#modal-notas .notas-head { justify-content: flex-start; gap: .75rem; padding: max(.8rem, env(safe-area-inset-top)) 1rem .4rem .7rem; }
+#modal-notas .notas-close { order: -1; width: 44px; height: 44px; border-radius: 50%; background: var(--pa-surface-soft); color: var(--pa-ink); }
+#modal-notas .notas-heading { font-size: 1.05rem; font-weight: 800; letter-spacing: -.02em; }
+#modal-notas .notas-page { padding: .6rem 1.2rem 0; }
+#modal-notas .notas-title-input { font-size: 1.6rem; font-weight: 800; letter-spacing: -.025em; }
+#modal-notas .notas-page > .rt { flex: 1 1 auto; min-height: 0; }
+#modal-notas .notas-foot { padding: .6rem 1.2rem calc(.8rem + env(safe-area-inset-bottom)); }
+@media (prefers-reduced-motion: reduce) { #modal-notas > .notas-sheet { transition: none; transform: none; } }

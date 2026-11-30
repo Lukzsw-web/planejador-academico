@@ -414,7 +414,6 @@
     return n.code ? base + ' · ' + n.code : base;
   }
   const ICO_STAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.55 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.2-4.1 5.8-.8z"></path></svg>';
-  const ICO_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M19 6l-1 14H6L5 6"></path></svg>';
   const agq = { q: '', fav: false };
   const fold = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const noteName = n => n.title.trim() || (n.code ? (discName(n.code) || n.code) : tr('Sem título'));
@@ -433,9 +432,7 @@
     const star = document.createElement('button'); star.type = 'button'; star.className = 'ag-star' + (n.fav ? ' is-fav' : ''); star.dataset.id = n.id;
     star.setAttribute('aria-pressed', n.fav ? 'true' : 'false');
     star.setAttribute('aria-label', (n.fav ? tr('Tirar dos favoritos') : tr('Favoritar')) + ': ' + noteName(n)); star.innerHTML = ICO_STAR;
-    const del = document.createElement('button'); del.type = 'button'; del.className = 'ag-del'; del.dataset.id = n.id;
-    del.setAttribute('aria-label', tr('Excluir anotação') + ': ' + noteName(n)); del.innerHTML = ICO_TRASH;
-    acts.append(star, del); item.append(b, acts);
+    acts.append(star); item.append(b, acts); // excluir: toque longo no balão (seleção) ou dentro da anotação
     return item;
   }
   function renderAgenda() {
@@ -472,13 +469,6 @@
   function agendaClick(e) {
     const star = e.target.closest('.ag-star');
     if (star) { const n = st.notes.find(x => x.id === star.dataset.id); if (n) { n.fav = !n.fav; save(); renderAgenda(); const again = $('agenda-list').querySelector('.ag-star[data-id="' + n.id + '"]'); if (again) again.focus({ preventScroll: true }); } return; }
-    const del = e.target.closest('.ag-del');
-    if (del) {
-      if (del.dataset.sure) { agendaDelete(del.dataset.id); return; }
-      del.dataset.sure = '1'; del.classList.add('is-sure'); del.textContent = tr('Excluir?'); del.setAttribute('aria-label', tr('Confirmar exclusão'));
-      setTimeout(() => { if (del.isConnected && del.dataset.sure) { delete del.dataset.sure; del.classList.remove('is-sure'); del.innerHTML = ICO_TRASH; del.setAttribute('aria-label', tr('Excluir anotação')); } }, 3200);
-      return;
-    }
     const b = e.target.closest('.ag-bubble'); if (b) edit(b.dataset.id);
   }
   const agendaOpen = () => !!$('modal-agenda')?.classList.contains('active');

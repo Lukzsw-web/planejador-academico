@@ -2942,3 +2942,11 @@ html.dark #home-page .dashboard-panel .text-gray-400 { color: var(--home-sub) !i
 /* menu lateral: sem a barra de rolagem amarela (a rolagem continua funcionando) */
 #nav-drawer, #nav-drawer * { scrollbar-width: none; }
 #nav-drawer::-webkit-scrollbar, #nav-drawer *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* Seta das sanfonas: sempre derivada do estado real do <details> (fechada ⌵ / aberta ⌃), sem depender
+   de classes auxiliares de animação. Só durante o fechamento animado (.is-closing) ela já volta para baixo. */
+#accordions-container details:not([open]) > summary .accordion-chevron,
+#accordions-container details.is-closing > summary .accordion-chevron,
+#modal-planner details.planner-group:not([open]) > summary .planner-group-end > svg { transform: rotate(0deg) !important; }
+#accordions-container details[open]:not(.is-closing) > summary .accordion-chevron,
+#modal-planner details.planner-group[open] > summary .planner-group-end > svg { transform: rotate(180deg) !important; }

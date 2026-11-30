@@ -929,3 +929,6 @@ html #modal-planner .planner-group-ico svg { width: 19px; height: 19px; }
 html #modal-planner .planner-group-title { font-size: .92rem !important; }
 html #modal-planner .planner-group-count { font-size: .72rem; }
 html #modal-planner .planner-group { margin-top: .5rem; }
+
+/* Bolinha de marcar alinhada ao cadeado (valor calculado em logica.js; .3rem é só o ponto de partida) */
+#modal-planner .planner-card > .flex > .flex.items-center:last-child { align-self: flex-start; margin-top: var(--pa-cb-mt, .3rem); }

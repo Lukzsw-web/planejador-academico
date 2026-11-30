@@ -176,6 +176,16 @@
     ocupado = !!(win.FarmacIA && win.FarmacIA.ocupado && win.FarmacIA.ocupado());
 
     plus.addEventListener('click', function () { if (sheet.hidden) abrirFolha(); else fecharFolha(); });
+    // a taça do campo faz o mesmo que o "+": abre a folha "Selecionar opção"
+    var taca = box.querySelector('.farma-composer-mark');
+    if (taca) {
+      taca.setAttribute('role', 'button'); taca.setAttribute('tabindex', '0');
+      taca.setAttribute('aria-haspopup', 'dialog'); taca.setAttribute('aria-controls', 'farma-sheet');
+      taca.setAttribute('aria-label', T('Adicionar')); taca.classList.add('is-acao');
+      taca.addEventListener('pointerdown', function (e) { e.preventDefault(); });   // não tira nem dá foco ao campo (a barra não se mexe sob o dedo)
+      taca.addEventListener('click', function (e) { e.preventDefault(); plus.click(); });
+      taca.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); plus.click(); } });
+    }
     chip.addEventListener('click', function () { estado.opcao = null; sync(); input.focus({ preventScroll: true }); });
     sheet.addEventListener('click', function (e) {
       var t = e.target; if (!t.closest) return;

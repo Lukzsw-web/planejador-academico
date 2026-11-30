@@ -1188,7 +1188,11 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
     grade: '<rect x="4.5" y="4.5" width="6" height="6" rx="1.5"></rect><rect x="13.5" y="4.5" width="6" height="6" rx="1.5"></rect><rect x="4.5" y="13.5" width="6" height="6" rx="1.5"></rect><rect x="13.5" y="13.5" width="6" height="6" rx="1.5"></rect>',
     rules: '<path d="M7 3.5h7.5L19 8v12.5H7z"></path><path d="M14.5 3.5V8H19M10 12.5h6M10 16h6"></path>',
     life: '<path d="M3.5 9.5L12 4.5l8.5 5M5.5 10.5v7.5M10 10.5v7.5M14 10.5v7.5M18.5 10.5v7.5M3.5 20h17"></path>',
-    ai: '<path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"></path>'
+    ai: '<path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"></path>',
+    calc: '<rect x="5" y="3.5" width="14" height="17" rx="2.2"></rect><path d="M8.5 8h7M8.5 12.2h.01M12 12.2h.01M15.5 12.2h.01M8.5 16h.01M12 16h.01M15.5 16h.01"></path>',
+    pharma: '<path d="M9.5 3.5h5M10.5 3.5v6L5.2 18.2A2 2 0 0 0 7 21h10a2 2 0 0 0 1.8-2.8L13.5 9.5v-6"></path><path d="M7.6 15.5h8.8"></path>',
+    chem: '<circle cx="12" cy="12" r="2.2"></circle><ellipse cx="12" cy="12" rx="9" ry="3.6"></ellipse><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"></ellipse><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(120 12 12)"></ellipse>',
+    day: '<path d="M7 3.5v7M5 3.5v3.2a2 2 0 0 0 4 0V3.5M7 10.5v10M16.5 3.5c-2 1.4-3 3.6-3 6.2 0 1.4.8 2.3 2 2.3h1V20.5"></path>'
   };
   var IA_EXERCISES = 'Crie questões de múltipla escolha sobre o assunto solicitado, com dificuldade progressiva, alternativas e gabarito comentado ao final. Pergunte o tema ao usuário caso ele ainda não tenha especificado.';
   var IA_DRUGS = 'Atue como assistente de estudos farmacêuticos e ajude o usuário a consultar e compreender informações sobre medicamentos, incluindo mecanismos de ação, indicações, contraindicações e efeitos adversos, respeitando os limites de segurança e as fontes disponíveis. Pergunte qual medicamento o usuário quer estudar caso ele ainda não tenha dito.';
@@ -1198,12 +1202,16 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
     return [
       { ico: 'plan', t: 'Seu planejamento', open: true, items: [
         ['O que posso puxar', 'Disciplinas liberadas para você agora', 'O que posso puxar?'],
+        ['Condicionadas', 'As de Escolha Condicionada que você já pode puxar', 'Quais condicionadas posso puxar?'],
         ['Montar a grade', 'Uma sugestão pronta para o próximo período', 'Monte uma grade para o próximo período'],
         ['O que mais destrava', 'Matérias que abrem mais caminho', 'O que mais destrava?'],
         ['Quanto falta', 'Créditos e disciplinas que restam', 'Quantos créditos faltam?']
       ] },
       { ico: 'grade', t: 'Sua grade', items: [
         ['Pré-requisitos', 'O que ela exige e o que ela tranca', 'Quais os pré-requisitos de uma disciplina?'],
+        ['Co-requisitos', 'O que precisa ser cursado junto', 'Quais os co-requisitos de uma disciplina?'],
+        ['Posso cursar?', 'Se uma disciplina já está liberada para você', 'Posso cursar Cuidado Integrado em Farmácia I?'],
+        ['Comparar disciplinas', 'Créditos, pré-requisitos e o que cada uma destrava', 'Compare Química Geral I e Bioquímica I'],
         ['E se eu reprovar?', 'O efeito nas matérias seguintes', 'E se eu reprovar em uma disciplina?'],
         ['Ementa', 'O conteúdo de uma disciplina', 'Qual a ementa?'],
         ['Fluxograma do curso', 'PDF do currículo novo', 'Fluxograma do curso']
@@ -1212,15 +1220,41 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
         ['Trancamento', 'Como trancar a matrícula', 'Como trancar a matrícula?'],
         ['Frequência', 'Faltas e aprovação', 'Qual a frequência mínima?'],
         ['CR e CRA', 'Como são calculados', 'Como é calculado o CR?'],
+        ['Limite de créditos no SIGA', 'Mínimo e máximo por período', 'Qual o limite de créditos no SIGA?'],
+        ['Carga horária do curso', 'Total de horas exigidas', 'Qual a carga horária total do curso?'],
         ['TCC', 'Regras do trabalho de conclusão', 'Regras do TCC'],
         ['Bolsas', 'Requisitos e modalidades', 'Quais os requisitos das bolsas?'],
+        ['Dignidade Acadêmica', 'O que é e como se conquista', 'O que é Dignidade Acadêmica?'],
         ['Prazo para se formar', 'Tempo máximo do curso', 'Qual o prazo máximo para me formar?']
       ] },
       { ico: 'life', t: 'Vida acadêmica', items: [
         ['Contatos', 'Coordenação, secretaria e professores', 'Contatos da coordenação'],
         ['CRID', 'O comprovante de inscrição', 'O que é o CRID?'],
         ['Atividades complementares', 'Horas exigidas', 'O que são atividades complementares?'],
-        ['Extensão', 'Como funciona no curso', 'Como funciona a extensão?']
+        ['Extensão', 'Como funciona no curso', 'Como funciona a extensão?'],
+        ['Cardápio do bandejão', 'O que tem hoje, por restaurante', 'Cardápio do bandeco hoje']
+      ] },
+      { ico: 'calc', t: 'Contas do dia a dia', note: 'passo a passo, sem IA', items: [
+        ['Notas e frequência', 'Média, nota necessária e limite de faltas', 'Tirei 5 na P1 e 8 na P2, qual a média?'],
+        ['Porcentagem e regra de três', 'Descontos, variações e proporções', 'Quanto é 15% de 240?'],
+        ['Conversão de unidades', 'Temperatura, massa, volume e pressão', 'Converta 100 °F para °C'],
+        ['Potências e notação científica', 'Expoentes, raízes e contas com 10ⁿ', 'Calcule 2^10 e 3,5 x 10^4'],
+        ['Frações, equações e estatística', 'Frações, 1º e 2º graus, sistemas, média e desvio', 'Resolva x² − 5x + 6 = 0'],
+        ['Probabilidade e combinatória', 'Fatorial, arranjos, permutações e chances', 'Probabilidade de sair 6 em um dado honesto']
+      ] },
+      { ico: 'pharma', t: 'Cálculos de Farmácia', note: 'passo a passo, sem IA', items: [
+        ['Soluções e diluições', 'Preparo, % m/v, diluição e ppm', 'Preparar 500 mL de solução 0,9% m/v'],
+        ['Concentração e pH', 'Molaridade, molalidade, pH, pOH e tampão', 'Qual o pH de uma solução 0,01 mol/L de HCl?'],
+        ['Massa molar e mols', 'Mols, massa, rendimento e pureza', 'Quanto é 0,5 mol de NaCl em gramas?'],
+        ['Farmacocinética', 'Meia-vida, clearance, AUC e biodisponibilidade', 'Meia-vida de 6 h, qual a constante de eliminação?'],
+        ['Dose e infusão', 'Dose por peso, cápsulas e osmolaridade', 'Calcule a dose para 70 kg com 10 mg/kg'],
+        ['Problemas de enunciado', 'Estequiometria, gases, calorimetria e juros: cole o texto', 'Quero resolver um problema de enunciado']
+      ] },
+      { ico: 'chem', t: 'Química', note: 'estruturas e elementos', items: [
+        ['Estrutura de uma molécula', 'Desenho 2D, fórmula, massa molar e composição', 'Desenhe a estrutura da cafeína'],
+        ['Elementos da tabela periódica', 'Os 118, por nome, símbolo ou número', 'Elemento 26'],
+        ['Substâncias simples', 'O₂, O₃, N₂, Cl₂, P₄, S₈ e outras', 'Desenhe o ozônio'],
+        ['Íons e sais', 'Fórmula, carga, prótons e elétrons', 'Estrutura do íon sulfato']
       ] },
       { ico: 'ai', t: 'Estudar Farmácia', note: 'IA online · opcional', items: [
         ['Explicar um conceito', 'Com linguagem clara e exemplo', IA_CONCEPT, 'Explicar um conceito'],
@@ -1244,7 +1278,7 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
   }
   function answerAbout() {
     var html = p((userName() ? nameHTML() + ', e' : 'E') + 'scolha o que quer fazer e eu já começo:') + featuresHTML() +
-      '<p class="fd-foot">Ainda estou em <strong>beta</strong>. Não sei horários de aula, salas nem notas.</p>';
+      '<p class="fd-foot">Pelo <strong>+</strong> (ou tocando na taça), você anexa foto, câmera ou arquivo e usa o <strong>Conversor para PDF</strong>. Pode escrever do seu jeito, com gírias e erros de digitação. Ainda estou em <strong>beta</strong>: não sei horários de aula, salas nem notas.</p>';
     return R(html, []);
   }
   function answerMyName() {
