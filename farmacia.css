@@ -1232,11 +1232,11 @@ html.dark .fmn-nova-ico { color: #08130d; }
 .farma-mol { margin: .15rem 0 0; padding: 0; max-width: 28rem; }
 .farma-mol-quadro {
   display: grid; place-items: center; min-height: 9rem; padding: .35rem;
-  background: var(--fm-paper, #FBFAF5); color: var(--fm-ink, #1c2b24);
+  background: #FBFAF5; color: #1c2b24;   /* lâmina clara FIXA: o RDKit desenha ligações em preto, que sumiriam sobre o fundo escuro */
   border: 1px solid var(--fm-line, #d7e0d1); border-radius: 12px;
 }
-.farma-mol-quadro svg { display: block; width: 100%; height: auto; max-height: 17rem; }
-.farma-mol-carregando, .farma-mol-aviso { font-size: .8rem; line-height: 1.4; color: var(--fm-soft, #55685c); text-align: center; padding: .6rem; }
+.farma-mol-quadro svg { display: block; width: 100%; height: auto; max-height: 13.5rem; }
+.farma-mol-carregando, .farma-mol-aviso { font-size: .8rem; line-height: 1.4; color: #55685c; text-align: center; padding: .6rem; }
 .farma-mol.is-erro .farma-mol-quadro { border-style: dashed; }
 .farma-mol-legenda { margin-top: .3rem; font-size: .78rem; font-weight: 600; letter-spacing: .01em; color: var(--fm-soft, #55685c); }
 .farma-bubble .farma-quim p + p { margin-top: 0; }
@@ -1245,3 +1245,70 @@ html.dark .fmn-nova-ico { color: #08130d; }
 .farma-mol-nota { font-size: .78rem; line-height: 1.45; color: var(--fm-soft, #55685c); border-left: 2px solid var(--fm-rule, #b7d2a8); padding-left: .55rem; }
 @media (prefers-reduced-motion: no-preference) { .farma-mol.is-pronta .farma-mol-quadro svg { animation: farma-mol-in .22s ease-out both; } }
 @keyframes farma-mol-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---- FarmácIA · cartões e fichas (farmacia-cartoes.js, farmacia-quimica.js) ----
+   Mensagem de chat organizada, não painel: fundo suave, borda discreta, raio moderado, um único bloco escuro
+   (o número/resultado que importa). Tudo com as variáveis --fm-* (claro/escuro); nada de sombra pesada ou gradiente. */
+.fc-ficha, .fc-grupo { display: grid; gap: .55rem; min-width: 0; }
+.fc-ficha > *, .fc-grupo > * { min-width: 0; }
+.fc-cab { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .6rem; }
+.fc-nome { margin: 0; font-size: 1.12rem; font-weight: 700; line-height: 1.2; letter-spacing: -.005em; }
+.fc-tag { font-size: .7rem; line-height: 1.2; padding: .14rem .5rem; border-radius: 999px; color: var(--fm-deep, #21625c); background: var(--fm-chip, #e8f1e6); border: 1px solid var(--fm-line, #d7e0d1); }
+.fc-card { background: var(--fm-chip, #eef4ec); border: 1px solid var(--fm-line, #d7e0d1); border-radius: 10px; padding: .5rem .7rem; }
+.fc-rot { display: block; font-size: .66rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--fm-soft, #55685c); }
+.fc-tit { font-size: .72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--fm-soft, #55685c); margin-bottom: .3rem; }
+.fc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.4rem, 1fr)); gap: .45rem; }
+.fc-stat { display: grid; gap: .12rem; align-content: start; }
+.fc-num { font-size: 1.14rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.fc-num small { font-size: .72rem; font-weight: 600; color: var(--fm-soft, #55685c); }
+.fc-sim { font-size: 1.5rem; font-weight: 700; line-height: 1.1; }
+.fc-apoio { font-size: .72rem; line-height: 1.3; color: var(--fm-soft, #55685c); }
+.fc-comp-itens { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.4rem, 5.6rem)); gap: .4rem; }
+.fc-el { display: grid; justify-items: center; gap: .05rem; padding: .4rem .3rem; text-align: center; }
+.fc-el-s { font-size: 1.02rem; font-weight: 700; }
+.fc-el-q { font-size: 1.12rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--fm-deep, #21625c); }
+.fc-el-n { font-size: .68rem; color: var(--fm-soft, #55685c); }
+.fc-destaque, .fc-resultado { background: var(--fm-res-bg, #215732); color: var(--fm-res-fg, #e9f3e4); border-radius: 10px; padding: .6rem .8rem; line-height: 1.4; overflow-wrap: anywhere; }
+.fc-destaque strong { font-size: 1.08rem; font-variant-numeric: tabular-nums; }
+.fc-resultado { display: grid; gap: .1rem; }
+.fc-resultado .fc-num { font-size: 1.3rem; }
+.fc-resultado .fc-apoio { color: inherit; opacity: .8; }
+.fc-expl { border-left: 2px solid var(--fm-rule, #b7d2a8); padding: .05rem 0 .05rem .7rem; }
+.fc-expl p, .fc-aviso p { margin: 0; line-height: 1.5; }
+.fc-aviso { background: var(--fm-ate-bg, #f4ecd6); border: 1px solid var(--fm-ate-ln, #dccb98); color: var(--fm-ate-fg, #6e5415); border-radius: 8px; padding: .45rem .7rem; font-size: .84rem; }
+.fc-formula { text-align: center; padding: .5rem .7rem; border: 1px dashed var(--fm-line, #c9d6c3); border-radius: 10px; }
+.fc-formula-txt { font-family: var(--fm-serif, inherit); font-size: 1.08rem; font-style: italic; overflow-wrap: anywhere; }
+.fc-lista, .fc-passos { margin: 0; padding-left: 1.3rem; display: grid; gap: .25rem; }
+.fc-lista { list-style: disc; }
+.fc-passos { list-style: decimal; }
+.fc-lista li::marker, .fc-passos li::marker { color: var(--fm-soft, #55685c); font-size: .85em; }
+.fc-passos li { padding-left: .15rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.fc-tabela { min-width: 0; }
+.fc-tabela table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .82rem; }
+.fc-tabela th, .fc-tabela td { padding: .32rem .4rem; border-bottom: 1px solid var(--fm-line, #d7e0d1); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.fc-tabela thead th { font-size: .72rem; color: var(--fm-soft, #55685c); }
+.fc-tabela tbody th { font-weight: 600; color: var(--fm-soft, #55685c); width: 28%; }
+.fc-par { grid-template-columns: 1fr 1fr; gap: .45rem; }
+.fc-par .farma-mol-quadro { min-height: 6.5rem; padding: .2rem; }
+.fc-par .farma-mol-legenda { text-align: center; }
+.fc-diagrama { margin: 0; }
+.fc-diagrama-quadro { background: var(--fm-paper, #FBFAF5); border: 1px solid var(--fm-line, #d7e0d1); border-radius: 12px; padding: .35rem; display: grid; place-items: center; }
+.fc-diagrama svg { width: 100%; max-width: 15rem; height: auto; }
+.fc-diagrama figcaption { margin-top: .25rem; font-size: .72rem; color: var(--fm-soft, #55685c); text-align: center; }
+.fc-orb { fill: none; stroke: var(--fm-c0, #4f9a72); stroke-opacity: .55; stroke-width: 1.4; }
+.fc-nuc { fill: var(--fm-res-bg, #215732); }
+.fc-nuc-z { font-size: 9px; font-weight: 600; text-anchor: middle; fill: #cfe6d6; }
+.fc-nuc-s { font-size: 21px; font-weight: 700; text-anchor: middle; fill: #fff; }
+.farma-mol-quadro { position: relative; }
+.farma-mol.is-pronta .farma-mol-quadro svg { cursor: zoom-in; }
+.farma-mol-zoom { position: absolute; right: .35rem; bottom: .35rem; font: inherit; font-size: .7rem; font-weight: 600; color: #21625c; background: rgba(255,255,255,.92); border: 1px solid #c9d6c3; border-radius: 999px; padding: .2rem .6rem; min-height: 1.7rem; cursor: pointer; }
+.farma-mol-zoom::before { content: 'Ampliar'; }
+.farma-mol-zoom:focus-visible, .fc-zoom-x:focus-visible { outline: 2px solid var(--fm-c0, #2f7d5b); outline-offset: 2px; }
+.fc-zoom { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; align-content: center; gap: .6rem; padding: 1rem; background: rgba(12, 22, 17, .84); }
+.fc-zoom-q { width: min(94vw, 42rem); background: #FBFAF5; border-radius: 14px; padding: .8rem; }
+.fc-zoom-q svg { display: block; width: 100%; height: auto; max-height: 72vh; }
+.fc-zoom-leg { color: #e9f3e4; font-weight: 600; font-size: .9rem; }
+.fc-zoom-x { position: absolute; top: .6rem; right: .6rem; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 0; font-size: 1.6rem; line-height: 1; color: #fff; background: rgba(255,255,255,.16); cursor: pointer; }
+.farma-bubble sub, .farma-bubble sup { font-size: .72em; line-height: 0; }
+@media (prefers-reduced-motion: no-preference) { .fc-ficha > *, .fc-calc > * { animation: fc-in .2s ease-out both; } }
+@keyframes fc-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }

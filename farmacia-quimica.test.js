@@ -36,14 +36,15 @@ const perto = (a, b, tol) => Math.abs(a - b) <= tol;
     if (!m || !m.is_valid()) { invalidos.push(e.id); if (m) m.delete(); continue; }
     const inchi = m.get_inchi(), key = R.get_inchikey_for_inchi(inchi);
     if (key !== e.inchikey) keyErr.push(e.id);
-    if (!e.smiles.includes('.') && !mesmaFormula(inchi.split('/')[1], e.formula)) formErr.push([e.id, inchi.split('/')[1], e.formula]);
+    const carga = JSON.parse(m.get_json()).molecules[0].atoms.reduce((t, x) => t + (x.chg || 0), 0);
+    if (!e.smiles.includes('.') && carga === 0 && !mesmaFormula(inchi.split('/')[1], e.formula)) formErr.push([e.id, inchi.split('/')[1], e.formula]);
     m.delete();
   }
   t('base: ids únicos', dup === 0);
   t('base: todos os SMILES válidos no RDKit', invalidos.length === 0, invalidos);
   t('base: InChIKey gravado = recalculado pelo RDKit', keyErr.length === 0, keyErr);
   t('base: fórmula = fórmula do InChI (compostos não iônicos)', formErr.length === 0, formErr);
-  t('base: ≥ 70 compostos', BASE.entradas.length >= 70, BASE.entradas.length);
+  t('base: ≥ 70 compostos', BASE.entradas.length >= 84, BASE.entradas.length);
   ['organica', 'inorganica', 'bioquimica', 'farmacia'].forEach(c =>
     t('base: categoria ' + c + ' presente', BASE.entradas.filter(e => e.cat.includes(c)).length >= 8));
   t('base: nenhum CID do PubChem inventado', BASE.entradas.every(e => !('cid' in e) && !('pubchem' in e)));
@@ -130,7 +131,7 @@ const perto = (a, b, tol) => Math.abs(a - b) <= tol;
   for (const [txt, id] of casos) {
     const r = await smilesDe(txt);
     t('chat: "' + txt + '" → ' + id, r.smiles === E(id), r.smiles || r.nulo);
-    if (r.html) t('chat: legenda/nota coerente em "' + txt + '"', /farma-mol/.test(r.html) && /RDKit/.test(r.html));
+    if (r.html) t('chat: ficha visual sem metadados técnicos em "' + txt + '"', /fc-ficha/.test(r.html) && /fc-stats/.test(r.html) && !/RDKit|OPSIN|InChI|SMILES|cache|Service Worker|PubChem/i.test(r.html.replace(/data-smiles="[^"]*"/g, '')), r.html.slice(0, 200));
   }
   // não sequestra conversas que não são pedido químico
   ['qual a estrutura curricular do curso', 'estrutura de dados', 'o que é etanol', 'quanto é 2 + 2', 'desenhe um gato', 'oi tudo bem', 'qual a estrutura da grade', 'me mostra a nota']
@@ -150,9 +151,9 @@ const perto = (a, b, tol) => Math.abs(a - b) <= tol;
   t('fórmula ambígua: lista opções sem desenhar', amb.smiles === null && amb.chips.length >= 2, amb.html);
   // SMILES do usuário
   const sOk = await smilesDe('desenhe o SMILES c1ccccc1');
-  t('SMILES válido do usuário é desenhado', sOk.smiles === 'c1ccccc1' && /corresponde a <strong>Benzeno/.test(sOk.html), sOk.html);
+  t('SMILES válido do usuário é desenhado', sOk.smiles === 'c1ccccc1' && /<h4 class="fc-nome">Benzeno/.test(sOk.html), sOk.html);
   const sBad = await smilesDe('desenhe o SMILES C(C');
-  t('SMILES inválido: sem figura e com explicação', sBad.smiles === null && /não é uma estrutura válida/.test(sBad.html) && !/<figure/.test(sBad.html), sBad.html);
+  t('SMILES inválido: sem figura e com explicação', sBad.smiles === null && /não é uma estrutura química válida/.test(sBad.html) && !/<figure/.test(sBad.html), sBad.html);
   const sBad2 = await smilesDe('desenhe o smiles CC(C)(C)(C)(C)C');
   t('valência impossível: sem figura', sBad2.smiles === null && !/<figure/.test(sBad2.html));
   const sNovo = await smilesDe('estrutura do SMILES CCCCCCCCCCCCCCCCCCCCCCCC');

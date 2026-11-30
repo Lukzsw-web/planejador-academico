@@ -54,7 +54,7 @@ const t = (n, c, x) => { if (c) ok++; else { falhas++; console.log('FALHOU: ' + 
 
   // inválido / desconhecido / sugestão
   let r = await perguntar('desenhe o SMILES C(C', false);
-  t('SMILES inválido: sem desenho', !r.figura && !r.svg && /não é uma estrutura válida/.test(r.texto), r.texto.slice(0, 200));
+  t('SMILES inválido: sem desenho', !r.figura && !r.svg && /não é uma estrutura química válida/.test(r.texto), r.texto.slice(0, 200));
   await tela('invalido');
   r = await perguntar('desenhe a molécula de xyzzonina', false);
   t('desconhecida: não identificada e sem desenho', !r.figura && /Não consegui identificar/.test(r.texto), r.texto.slice(0, 200));

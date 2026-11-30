@@ -2279,7 +2279,7 @@
     atual.atualizado = Date.now(); salvarHist();
   };
   var PURIFY_RESTAURAR = {
-    ALLOWED_TAGS: ['p', 'br', 'hr', 'h1', 'h2', 'h3', 'h4', 'strong', 'b', 'em', 'i', 'small', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'span', 'a', 'div', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'button', 'img', 'svg', 'path', 'rect', 'circle', 'line', 'polyline', 'g', 'text', 'figure', 'figcaption', 'aside', 'section'],
+    ALLOWED_TAGS: ['p', 'br', 'hr', 'h1', 'h2', 'h3', 'h4', 'strong', 'b', 'em', 'i', 'small', 'sub', 'sup', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'span', 'a', 'div', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'button', 'img', 'svg', 'path', 'rect', 'circle', 'line', 'polyline', 'g', 'text', 'figure', 'figcaption', 'aside', 'section'],
     ALLOWED_ATTR: ['class', 'href', 'target', 'rel', 'title', 'type', 'aria-label', 'role', 'start', 'src', 'alt', 'viewbox', 'viewBox', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'd', 'x', 'y', 'width', 'height', 'rx', 'cx', 'cy', 'r', 'x1', 'x2', 'y1', 'y2', 'points', 'aria-hidden', 'focusable'],
     ALLOW_DATA_ATTR: true, ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i
   };

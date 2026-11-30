@@ -6,11 +6,18 @@
 |---|---|
 | `RDKit_minimal.js` / `RDKit_minimal.wasm` | Motor RDKit.js 2026.09.2 (102 KB + 7,4 MB; ~27 KB + ~2,4 MB comprimidos pelo GitHub Pages). Carregado **sob demanda**. |
 | `farmacia-quimica.js` | Carregador (uma única vez), validação de SMILES, desenho SVG, busca na base, pedidos do chat, hidratação das figuras. |
-| `farmacia-quimica-base.js` | Base local: 76 compostos (orgânica, inorgânica, bioquímica, farmácia). |
+| `farmacia-quimica-base.js` | Base local: 84 entradas (76 compostos + 8 íons/sais), com classe e resumo didático. |
+| `farmacia-elementos.js` | Os 118 elementos (número atômico, símbolo, nome em PT), busca por nome/símbolo/número/sem acento; respeita maiúsculas (Co ≠ CO, B ≠ Bh). Massas atômicas vêm da tabela do RDKit (não são IUPAC abreviadas); sinalizador de elemento radioativo. |
+| `farmacia-substancias-simples.js` | Substâncias simples (H₂, O₂, N₂, F₂, Cl₂, Br₂, I₂, O₃, P₄, S₈; He etc. monoatômicos; rede covalente e metálicas sem molécula inventada). |
+| `farmacia-cartoes.js` | Componentes visuais reutilizáveis (cartões, fórmulas com sub/sobrescrito, tabelas, passos, avisos). Todo texto é escapado. |
 | `farmacia-quimica.test.js`, `farmacia-quimica.e2e.js` | Testes (Node e navegador real). |
 | `farmacia-quimica.opsin.js`, `farmacia-quimica.iupac.js` | Conferência da base com o OPSIN (só desenvolvimento; não são carregados pelo app). |
 
-Alterações pontuais em arquivos existentes: `farmacia.js` (3 ganchos), `index.html` (2 `<script>`), `sw.js` (cache do motor), `farmacia.css` (bloco `.farma-mol`).
+Alterações pontuais em arquivos existentes: `farmacia.js` (3 ganchos), `index.html` (5 `<script>`), `sw.js` (cache do motor), `farmacia.css` (blocos `.farma-mol` e `.fc-*`), `farmacia-ia.js` (sub/sup permitidos na restauração do histórico), `farmacia-calculo.js` (resultado em cartões quando disponíveis).
+
+## Resolução de pedidos (v1.1)
+
+elemento → átomo/substância simples → composto/íon (base) → RDKit → senão, explica o limite. Não há aproximação que troque um elemento por outro. Átomos isolados são desenhados por SVG próprio, **sem carregar o RDKit**. Pedidos ambíguos ("desenhe o oxigênio") geram pergunta; "oxigênio molecular" → O₂; "boro" → elemento B; "bóhrio" → Bh (107). SMILES, InChI, ids e detalhes técnicos **não aparecem** ao usuário.
 
 ## Como funciona
 
@@ -35,7 +42,7 @@ Alterações pontuais em arquivos existentes: `farmacia.js` (3 ganchos), `index.
 
 ## OPSIN: avaliação
 
-Não roda no navegador (Java), então **não pode** gerar nomes IUPAC → estrutura dentro do app de JavaScript puro. Uso adotado: conferência de build. `node farmacia-quimica.opsin.js <opsin-cli.jar>` converte os 68 nomes sistemáticos da base e compara o InChIKey (calculado no RDKit) com o SMILES gravado. Resultado desta entrega: **68 de 68 idênticos** (os 8 restantes são sais/íons e HCl, sem nome sistemático equivalente; foram conferidos só com o RDKit). Se um dia houver necessidade de nomes sistemáticos no navegador, o caminho seria pré-processar offline uma tabela nome→SMILES com o OPSIN e publicá-la como dado estático.
+Não roda no navegador (Java), então **não pode** gerar nomes IUPAC → estrutura dentro do app de JavaScript puro. Uso adotado: conferência de build. `node farmacia-quimica.opsin.js <opsin-cli.jar>` converte os 68 nomes sistemáticos da base e compara o InChIKey (calculado no RDKit) com o SMILES gravado. Resultado desta entrega: **76 de 76 idênticos** (68 compostos + 8 íons com nome IUPAC; P₄ e S₈ conferidos por conectividade InChI no RDKit). Se um dia houver necessidade de nomes sistemáticos no navegador, o caminho seria pré-processar offline uma tabela nome→SMILES com o OPSIN e publicá-la como dado estático.
 
 ## PubChem: avaliação
 
@@ -43,7 +50,10 @@ Sem acesso de rede neste ambiente, **nenhum CID foi gravado** (seria inventar). 
 
 ## Limites conhecidos
 
-- A base tem 76 compostos; fora dela, "não identificado". Crescer a base = acrescentar entradas em `farmacia-quimica-base.js` e conferir com os dois scripts/testes.
+- Sem visão de tabela periódica, sem gráficos de titulação/solubilidade ou diagramas de reação; respostas conceituais/FarmaProblemas seguem em texto.
+- Massas atômicas: tabela do RDKit (valores convencionais), não a IUPAC com intervalos.
+- Não medido em Android real.
+- A base tem 84 entradas; fora dela, "não identificado". Crescer a base = acrescentar entradas em `farmacia-quimica-base.js` e conferir com os dois scripts/testes.
 - Estereoquímica: onde a entrada não especifica (ex.: ibuprofeno, atenolol), a estrutura é plana e há nota no cartão.
 - Sais/íons são desenhados como íons separados; HCl mostra a molécula (o ácido clorídrico é a solução aquosa).
 - Primeiro uso exige internet (≈ 7 MB) para o motor entrar no cache; depois, offline. Sem isso a FarmácIA mostra nome/fórmula/SMILES e avisa que o desenho não está disponível.

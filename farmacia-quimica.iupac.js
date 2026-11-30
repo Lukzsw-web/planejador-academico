@@ -67,5 +67,13 @@ module.exports = {
  "dioxido-carbono": "carbon dioxide",
  "acido-sulfurico": "sulfuric acid",
  "acido-nitrico": "nitric acid",
- "acido-fosforico": "phosphoric acid"
+ "acido-fosforico": "phosphoric acid",
+ "ion-amonio": "azanium",
+ "ion-hidronio": "oxidanium",
+ "ion-hidroxido": "hydroxide",
+ "ion-nitrato": "nitrate",
+ "ion-sulfato": "sulfate",
+ "ion-cloreto": "chloride",
+ "ion-acetato": "acetate",
+ "ion-bicarbonato": "hydrogencarbonate"
 };

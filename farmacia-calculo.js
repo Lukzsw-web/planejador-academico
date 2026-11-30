@@ -1300,6 +1300,16 @@
   function li(arr, tag) { return "<" + tag + ">" + arr.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</" + tag + ">"; }
   function renderResultado(r) {
     if (r.simples) return "<p><strong>" + esc(r.resultado) + "</strong></p>" + (r.nota ? '<p class="farma-source">' + esc(r.nota) + "</p>" : "");
+    var CT = typeof globalThis !== "undefined" ? globalThis.FarmaCartoes : null;
+    if (CT) {   // cálculo em blocos visuais (farmacia-cartoes.js); sem o módulo, cai na lista antiga abaixo
+      var cards = [];
+      if (r.dados && r.dados.length) cards.push(CT.infoCard({ titulo: "Valores identificados", itens: r.dados }));
+      if (r.formula) cards.push(CT.formulaBlock(r.formula, { tipo: "texto", rotulo: "Fórmula" }));
+      if (r.passos && r.passos.length) cards.push(CT.etapas("Desenvolvimento", r.passos));
+      cards.push(CT.resultado(r.resultado));
+      if (r.nota) cards.push(CT.explicacao(r.nota));
+      return "<p><strong>" + esc(r.titulo) + "</strong></p>" + CT.grupo(cards, "fc-calc");
+    }
     var h = "<p><strong>" + esc(r.titulo) + "</strong></p>";
     if (r.formula) h += "<p>Fórmula: <em>" + esc(r.formula) + "</em></p>";
     if (r.dados && r.dados.length) h += "<p>Valores identificados:</p>" + li(r.dados, "ul");

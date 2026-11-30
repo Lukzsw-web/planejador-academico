@@ -1,8 +1,13 @@
 /*
  * FarmácIA — Camada química (RDKit.js + base local)
- * FarmaQuimica v1.0.0
+ * FarmaQuimica v1.1.0
  *
- * Carregar depois de farmacia-quimica-base.js e antes de farmacia.js.
+ * Carregar depois de farmacia-quimica-base.js, farmacia-elementos.js, farmacia-substancias-simples.js e
+ * farmacia-cartoes.js, e antes de farmacia.js.
+ *
+ * Resolução do pedido (nesta ordem): elemento/átomo → substância simples → composto da base → SMILES do usuário.
+ * Elementos e substâncias NÃO moleculares (boro, ferro, grafite...) nunca passam pelo RDKit e nunca ganham molécula
+ * inventada; átomos isolados são desenhados por um SVG próprio, sem carregar o RDKit.
  *
  * O que faz
  * - Carrega o RDKit.js (RDKit_minimal.js + RDKit_minimal.wasm, ambos na raiz do site) SOB DEMANDA, uma única vez
@@ -27,7 +32,7 @@
 (function (root) {
   'use strict';
 
-  var VERSAO = '1.0.0';
+  var VERSAO = '1.1.0';
   var MAX_SMILES = 300;        // caracteres
   var MAX_ATOMOS = 120;        // átomos pesados: acima disso o desenho fica ilegível e pesado no celular
   var MAX_CACHE_SVG = 24;
@@ -36,6 +41,9 @@
   var doc = typeof document !== 'undefined' ? document : null;
   var BASE = root.FarmaQuimicaBase || (typeof require === 'function' ? require('./farmacia-quimica-base.js') : { entradas: [] });
   var ENTRADAS = BASE.entradas || [];
+  var EL = root.FarmaElementos || (typeof require === 'function' ? require('./farmacia-elementos.js') : { lista: [], buscar: function () { return null; }, porNumero: function () { return null; }, porNome: function () { return null; }, porSimbolo: function () { return null; } });
+  var SSB = root.FarmaSubstanciasSimples || (typeof require === 'function' ? require('./farmacia-substancias-simples.js') : { lista: [] });
+  var CT = root.FarmaCartoes || (typeof require === 'function' ? require('./farmacia-cartoes.js') : null);
 
   // Pasta de onde o próprio script foi carregado (RDKit_minimal.* ficam ao lado dele, na raiz).
   var DIR = './';
@@ -161,6 +169,36 @@
   // ------------------------------------------------------------------ validação e desenho
   var SMILES_OK = /^[A-Za-z0-9@+\-\[\]()=#$:\/\\.%*]+$/;
 
+  // Contagem de átomos por elemento (incluindo hidrogênios implícitos), prótons, elétrons e carga, lidos do próprio
+  // grafo validado pelo RDKit (get_json). Elétrons = prótons − carga líquida.
+  function composicaoDe(m) {
+    var j, d, cont = {}, h = 0, carga = 0;
+    try { j = JSON.parse(m.get_json()); } catch (e) { return null; }
+    var mol = j && j.molecules && j.molecules[0]; if (!mol) return null;
+    d = (j.defaults && j.defaults.atom) || { z: 6, impHs: 0, chg: 0 };
+    mol.atoms.forEach(function (a) {
+      var z = a.z != null ? a.z : d.z;
+      cont[z] = (cont[z] || 0) + 1;
+      h += a.impHs != null ? a.impHs : (d.impHs || 0);
+      carga += a.chg != null ? a.chg : (d.chg || 0);
+    });
+    if (h) cont[1] = (cont[1] || 0) + h;
+    var itens = [], total = 0, prot = 0;
+    Object.keys(cont).forEach(function (z) {
+      var el = EL.porNumero(parseInt(z, 10)); var q = cont[z];
+      itens.push({ z: +z, s: el ? el.s : '?', n: el ? el.n : '', q: q });
+      total += q; prot += (+z) * q;
+    });
+    // ordem de Hill: C, H e depois alfabética (sem carbono: tudo em ordem alfabética)
+    var temC = !!cont[6];
+    itens.sort(function (a, b) {
+      if (temC) { if (a.s === 'C') return -1; if (b.s === 'C') return 1; if (a.s === 'H') return -1; if (b.s === 'H') return 1; }
+      return a.s < b.s ? -1 : a.s > b.s ? 1 : 0;
+    });
+    return { itens: itens, total: total, protons: prot, eletrons: prot - carga, carga: carga,
+      formula: itens.map(function (i) { return i.s + (i.q > 1 ? i.q : ''); }).join('') + (carga ? '^' + (Math.abs(carga) > 1 ? Math.abs(carga) : '') + (carga > 0 ? '+' : '-') : '') };
+  }
+
   // Valida um SMILES com o RDKit. Nada é desenhado a partir de uma estrutura que não passe aqui.
   function validar(smiles) {
     var s = String(smiles == null ? '' : smiles).trim();
@@ -175,6 +213,7 @@
       var desc = {}, inchi = '', key = '', canon = '';
       try { desc = JSON.parse(m.get_descriptors()); } catch (e2) { desc = {}; }
       if (desc.NumHeavyAtoms > MAX_ATOMOS) return { valido: false, motivo: 'grande', atomos: desc.NumHeavyAtoms };
+      var comp = composicaoDe(m);
       try { canon = m.get_smiles(); } catch (e3) { canon = s; }
       try { inchi = m.get_inchi(); key = motor.get_inchikey_for_inchi(inchi); } catch (e4) { inchi = ''; key = ''; }
       return {
@@ -184,7 +223,8 @@
         formula: inchi ? inchi.split('/')[1] || '' : '',
         massa: typeof desc.amw === 'number' ? desc.amw : null,
         atomos: desc.NumHeavyAtoms || 0,
-        inchikey: key
+        inchikey: key,
+        composicao: comp
       };
     } catch (e) {
       return { valido: false, motivo: 'invalido' };
@@ -262,6 +302,30 @@
     quadro.innerHTML = '<span class="farma-mol-aviso">' + esc(texto) + '</span>';
   }
 
+  // Ampliar: sobreposição própria (fora do balão), fecha com toque, botão ou Esc e devolve o foco.
+  function ampliar(fig, origem) {
+    var svg = fig.querySelector('svg'); if (!svg || !doc) return;
+    var nome = fig.getAttribute('data-nome') || 'molécula';
+    var ov = doc.createElement('div'); ov.className = 'fc-zoom'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    ov.setAttribute('aria-label', 'Estrutura ampliada de ' + nome);
+    var x = doc.createElement('button'); x.type = 'button'; x.className = 'fc-zoom-x'; x.setAttribute('aria-label', 'Fechar'); x.textContent = '×';
+    var q = doc.createElement('div'); q.className = 'fc-zoom-q'; q.appendChild(svg.cloneNode(true));
+    var leg = doc.createElement('div'); leg.className = 'fc-zoom-leg'; leg.textContent = nome;
+    ov.appendChild(x); ov.appendChild(q); ov.appendChild(leg); doc.body.appendChild(ov);
+    function fechar() { doc.removeEventListener('keydown', tecla, true); if (ov.parentNode) ov.parentNode.removeChild(ov); try { if (origem) origem.focus(); } catch (e) { /* sem foco */ } }
+    function tecla(ev) { if (ev.key === 'Escape') { ev.stopPropagation(); fechar(); } }
+    ov.addEventListener('click', fechar); doc.addEventListener('keydown', tecla, true);
+    try { x.focus(); } catch (e2) { /* sem foco */ }
+  }
+  if (doc && !root.__farmaQuimZoom) {
+    root.__farmaQuimZoom = true;
+    doc.addEventListener('click', function (ev) {
+      var t = ev.target; if (!t || !t.closest) return;
+      var fig = t.closest('figure.farma-mol.is-pronta'); if (!fig) return;
+      ampliar(fig, t.closest('.farma-mol-zoom') || null);
+    }, true);   // fase de captura: independe de outros ouvintes que interrompam a propagação
+  }
+
   // Desenha as figuras químicas dentro de um balão. Chamada pelo chat ao exibir/restaurar mensagens.
   function hidratar(raiz) {
     if (!raiz || !raiz.querySelectorAll) return;
@@ -275,7 +339,14 @@
       quadro.innerHTML = '<span class="farma-mol-carregando">Desenhando…</span>';
       carregar().then(function () {
         var svg = desenhar(smiles);
-        if (svg) { inserirSvg(quadro, svg, 'Estrutura química 2D de ' + nome); fig.classList.add('is-pronta'); }
+        if (svg) {
+          inserirSvg(quadro, svg, 'Estrutura química 2D de ' + nome); fig.classList.add('is-pronta');
+          if (!fig.querySelector('.farma-mol-zoom')) {
+            var bt = doc.createElement('button'); bt.type = 'button'; bt.className = 'farma-mol-zoom';
+            bt.setAttribute('aria-label', 'Ampliar a estrutura de ' + nome);
+            quadro.appendChild(bt);
+          }
+        }
         else falhaFigura(fig, quadro, 'Estrutura não validada pelo RDKit: não foi desenhada.');
       }, function () {
         falhaFigura(fig, quadro, 'Desenho indisponível agora: o motor químico ainda não foi baixado neste aparelho. Conecte-se uma vez para baixá-lo (≈ 7 MB); depois funciona offline.');
@@ -283,16 +354,210 @@
     });
   }
 
+  // ------------------------------------------------------------------ elementos, substâncias simples e átomos
+  var SUBS = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉' };
+  function desubscrever(t) {   // H₂O → H2O (antes de qualquer comparação)
+    return String(t).replace(/[₀-₉]/g, function (c) { return String(c.charCodeAt(0) - 0x2080); });
+  }
+
+  var porNomeSS = Object.create(null);
+  (function () {
+    SSB.lista.forEach(function (r) {
+      [r.nome].concat(r.sin || []).forEach(function (n) {
+        var k = chave(desubscrever(n));
+        if (!k) return;
+        // gases nobres: o nome simples ("hélio") é o do ELEMENTO; só as formas "gás hélio" apontam para a substância
+        if (r.tipo === 'monoatomica' && EL.porNome(k) && k === chave(r.nome)) return;
+        if (!porNomeSS[k]) porNomeSS[k] = r;
+      });
+    });
+  })();
+  function ssPorId(id) { for (var i = 0; i < SSB.lista.length; i++) if (SSB.lista[i].id === id) return SSB.lista[i]; return null; }
+  function molecularesDe(simbolo) { return SSB.lista.filter(function (r) { return r.tipo === 'molecular' && r.elementos.length === 1 && r.elementos[0] === simbolo; }); }
+  function naoMolecularesDe(simbolo) { return SSB.lista.filter(function (r) { return (r.tipo === 'rede-covalente' || r.tipo === 'metalica') && r.elementos[0] === simbolo; }); }
+
+  function numeroBR(n, casas) { return Number(n).toFixed(casas).replace('.', ','); }
+  function massaElemento(e) { return e.r ? '[' + Math.round(e.m) + ']' : numeroBR(e.m, 3); }
+
+  // Átomo isolado: esquema próprio (núcleo + órbitas), só tags aceitas pelo sanitizador do histórico. Sem escala.
+  function atomoSvg(e) {
+    var orb = '', k, i, ang, rot, pts, x, y, cx = 80, cy = 60;
+    for (k = 0; k < 3; k++) {
+      rot = k * Math.PI / 3; pts = [];
+      for (i = 0; i <= 48; i++) {
+        ang = i / 48 * 2 * Math.PI;
+        x = 62 * Math.cos(ang); y = 21 * Math.sin(ang);
+        pts.push((i ? 'L' : 'M') + (cx + x * Math.cos(rot) - y * Math.sin(rot)).toFixed(1) + ' ' + (cy + x * Math.sin(rot) + y * Math.cos(rot)).toFixed(1));
+      }
+      orb += '<path class="fc-orb" d="' + pts.join('') + 'Z"/>';
+    }
+    return '<svg viewBox="0 0 160 120" role="img" aria-label="Átomo isolado de ' + esc(e.n) + ' (' + esc(e.s) + ')" focusable="false">' + orb +
+      '<circle class="fc-nuc" cx="80" cy="60" r="25"/><text class="fc-nuc-z" x="80" y="45">' + e.z + '</text><text class="fc-nuc-s" x="80" y="68">' + esc(e.s) + '</text></svg>';
+  }
+
+  function tag(t) { return '<span class="fc-tag">' + esc(t) + '</span>'; }
+  function cabeca(nome, rotulo) { return '<div class="fc-cab"><h4 class="fc-nome">' + esc(nome) + '</h4>' + (rotulo ? tag(rotulo) : '') + '</div>'; }
+
+  function fichaElemento(e, o) {
+    o = o || {};
+    var mol = molecularesDe(e.s), nm = naoMolecularesDe(e.s), partes = [];
+    partes.push(CT.diagrama(atomoSvg(e), 'Átomo isolado (esquema, sem escala)', 'Átomo isolado de ' + e.n));
+    partes.push(CT.statRow([
+      CT.statCard('Símbolo', '<span class="fc-sim">' + esc(e.s) + '</span>'),
+      CT.statCard('Número atômico', String(e.z), 'propriedade do elemento'),
+      CT.statCard('Massa atômica', massaElemento(e) + ' <small>u</small>', e.r ? 'sem massa padrão: número de massa de um isótopo' : '')
+    ]));
+    partes.push(CT.destaque('Átomo neutro: <strong>' + e.z + '</strong> ' + (e.z === 1 ? 'próton' : 'prótons') + ' · <strong>' + e.z + '</strong> ' + (e.z === 1 ? 'elétron' : 'elétrons')));
+    var txt = 'O elemento químico ' + e.n + ' reúne todos os átomos com número atômico ' + e.z + '. Aqui você vê um átomo isolado; a substância simples pode ter outra forma.';
+    if (o.monoatomica) txt = e.n + ' é um gás nobre monoatômico: a substância simples é formada por átomos ' + e.s + ' isolados, sem ligações entre eles.';
+    partes.push(CT.explicacao(txt));
+    var chips = [];
+    if (mol.length) {
+      partes.push(CT.aviso('A forma elementar de ' + e.n + ' não é um átomo solto: existe como ' + mol.map(function (r) { return r.formula; }).join(' e ') + ' (substância' + (mol.length > 1 ? 's' : '') + ' simples molecular' + (mol.length > 1 ? 'es' : '') + '). Veja abaixo.'));
+      mol.forEach(function (r) { chips.push({ label: r.nome + ' (' + r.formula.replace(/(\d)/g, function (d) { return SUBS[d]; }) + ')', q: 'desenhe ' + r.nome }); });
+    }
+    if (nm.length) partes.push(CT.aviso(nm.map(function (r) { return r.nome + '. ' + r.obs; }).join(' ')));
+    return { html: '<div class="fc-ficha fc-ficha-el">' + p('Aqui está o elemento <strong>' + esc(e.n) + '</strong>.') + cabeca(e.n, 'Elemento químico · átomo isolado') + partes.join('') + '</div>', chips: chips };
+  }
+
+  function fichaNaoMolecular(r) {
+    var el = EL.porNome(r.elementos[0]) || EL.porSimbolo(r.elementos[0]);
+    var tipo = r.tipo === 'metalica' ? 'Substância simples · metálica' : 'Substância simples · rede covalente';
+    var partes = [CT.aviso('Não há molécula para desenhar: ' + r.obs)];
+    partes.push(CT.statRow([
+      CT.statCard('Elemento', '<span class="fc-sim">' + esc(r.elementos[0]) + '</span>', el ? el.n : ''),
+      CT.statCard('Fórmula', CT.formula(r.formula), 'fórmula mínima, não molecular'),
+      el ? CT.statCard('Número atômico', String(el.z), 'propriedade do elemento') : ''
+    ].filter(Boolean)));
+    return { html: '<div class="fc-ficha">' + p('<strong>' + esc(r.nome) + '</strong>: não é uma substância molecular.') + cabeca(r.nome, tipo) + partes.join('') + '</div>', chips: el ? [{ label: 'Átomo de ' + el.n, q: 'desenhe o átomo de ' + el.n }] : [] };
+  }
+
+  function perguntaAmbigua(e) {
+    var mol = molecularesDe(e.s);
+    var opcoes = ['o átomo <strong>' + esc(e.s) + '</strong>'].concat(mol.map(function (r) { return 'a substância <strong>' + CT.formula(r.formula) + '</strong> (' + esc(r.nome.toLowerCase()) + ')'; }));
+    var chips = [{ label: 'Átomo ' + e.s, q: 'desenhe o átomo de ' + e.n }].concat(mol.map(function (r) { return { label: r.formula.replace(/(\d)/g, function (d) { return SUBS[d]; }) + ' · ' + r.nome, q: 'desenhe ' + r.nome }; }));
+    return { html: '<div class="fc-ficha">' + p('«' + esc(e.n) + '» pode ser ' + opcoes.join(' ou ') + '. Qual você quer ver? O elemento é uma categoria de átomos; a substância simples é o que existe de fato como material.') + '</div>', chips: chips.slice(0, 5) };
+  }
+
+  // ------------------------------------------------------------------ fichas de moléculas (RDKit)
+  function dadosFicha(v, tit) {
+    var c = v.composicao;
+    var itens = c ? c.itens.map(function (i) { return { s: i.s, n: i.n, q: i.q }; }) : [];
+    return { c: c, itens: itens };
+  }
+
+  function montarFicha(o) {
+    // o: { nome, rotulo, smiles, formula, massa, comp, resumo, nota, avisos[] }
+    var partes = [];
+    partes.push('<figure class="farma-mol" data-smiles="' + esc(o.smiles) + '" data-nome="' + esc(o.nome) + '" role="group" aria-label="Estrutura química de ' + esc(o.nome) + '"><div class="farma-mol-quadro"><span class="farma-mol-carregando">Desenhando…</span></div></figure>');
+    var stats = [CT.statCard('Fórmula molecular', CT.formula(o.formula))];
+    if (o.massa != null) stats.push(CT.statCard('Massa molar', numeroBR(o.massa, 2) + ' <small>g/mol</small>'));
+    partes.push(CT.statRow(stats));
+    if (o.comp && o.comp.itens.length) {
+      partes.push(CT.composicao('Composição atômica', o.comp.itens));
+      var c = o.comp;
+      partes.push(CT.destaque('<strong>' + c.total + '</strong> ' + (c.total === 1 ? 'átomo' : 'átomos') + ' · <strong>' + c.protons + '</strong> prótons · <strong>' + c.eletrons + '</strong> elétrons' +
+        (c.carga ? ' · carga <strong>' + (c.carga > 0 ? '+' : '−') + Math.abs(c.carga) + '</strong>' : '')));
+    }
+    if (o.resumo) partes.push(CT.explicacao(o.resumo));
+    (o.avisos || []).forEach(function (a) { partes.push(CT.aviso(a)); });
+    if (o.nota) partes.push(CT.aviso(o.nota));
+    return '<div class="fc-ficha">' + (o.intro ? p(o.intro) : '') + cabeca(o.nome, o.rotulo) + partes.join('') + '</div>';
+  }
+
+  function respostaEntrada(e) {
+    return carregar().then(function () {
+      var v = validar(e.smiles);
+      if (!v.valido) return { html: p('Encontrei <strong>' + esc(e.nome) + '</strong> na minha base, mas a estrutura gravada não passou na validação; por isso não vou desenhá-la.'), chips: [] };
+      return {
+        html: montarFicha({ intro: 'Aqui está a ficha de <strong>' + esc(e.nome) + '</strong>.', nome: e.nome, rotulo: e.classe, smiles: e.smiles, formula: e.formula, massa: v.massa, comp: v.composicao, resumo: e.resumo, nota: e.nota }),
+        chips: []
+      };
+    }, function () { return semMotor(e.nome, e.formula, e.classe); });
+  }
+
+  function semMotor(nome, formula, classe) {
+    return {
+      html: '<div class="fc-ficha">' + p('Encontrei <strong>' + esc(nome) + '</strong>, mas o desenho químico não está disponível agora: o motor de estruturas ainda não foi baixado neste aparelho (≈ 7 MB, uma vez só). Depois disso funciona offline.') +
+        cabeca(nome, classe) + CT.statRow([CT.statCard('Fórmula molecular', CT.formula(formula))]) + '</div>', chips: []
+    };
+  }
+
+  function respostaSimples(r) {
+    return carregar().then(function () {
+      var v = validar(r.smiles);
+      if (!v.valido) return { html: p('A estrutura gravada para <strong>' + esc(r.nome) + '</strong> não passou na validação; não vou desenhá-la.'), chips: [] };
+      var el = EL.porSimbolo(r.elementos[0]);
+      var resumo = r.obs + (el ? ' O número atômico (' + el.z + ') é do elemento ' + el.n + ', não da molécula.' : '');
+      return { html: montarFicha({ intro: 'Aqui está a substância simples <strong>' + esc(r.nome) + '</strong>.', nome: r.nome, rotulo: 'Substância simples · molecular', smiles: r.smiles, formula: r.formula, massa: v.massa, comp: v.composicao, resumo: resumo }), chips: [] };
+    }, function () { return semMotor(r.nome, r.formula, 'Substância simples · molecular'); });
+  }
+
+  function motivoInvalido(v) {
+    if (v.motivo === 'longo') return 'O texto passa de ' + MAX_SMILES + ' caracteres, mais do que consigo desenhar com segurança no celular.';
+    if (v.motivo === 'grande') return 'A estrutura tem ' + v.atomos + ' átomos pesados (limite: ' + MAX_ATOMOS + '); seria ilegível e pesada de desenhar aqui.';
+    if (v.motivo === 'caracteres') return 'O texto tem caracteres que não existem em SMILES.';
+    return 'Confira parênteses, anéis que não fecham, valências impossíveis e símbolos de elementos.';
+  }
+
+  function respostaSmiles(smiles) {
+    return carregar().then(function () {
+      var v = validar(smiles);
+      if (!v.valido) {
+        return { html: '<div class="fc-ficha">' + p('Não desenhei nada: <code>' + esc(String(smiles).slice(0, 80)) + '</code> não é uma estrutura química válida.') + CT.aviso(motivoInvalido(v)) + '</div>', chips: [] };
+      }
+      var id = identificar(v), nome = 'Estrutura informada', rotulo = null, resumo = null, aviso = [];
+      if (id && id.tipo === 'igual') { nome = id.entrada.nome; rotulo = id.entrada.classe; resumo = id.entrada.resumo; }
+      else if (id && id.tipo === 'constituicao') aviso.push('Tem a mesma constituição de ' + id.entrada.nome + ', mas a estereoquímica não é a mesma (ou não está especificada).');
+      else aviso.push('Essa estrutura é válida, mas não está na minha base; por isso não vou sugerir um nome.');
+      return { html: montarFicha({ intro: 'Estrutura reconhecida. Aqui está a ficha:', nome: nome, rotulo: rotulo, smiles: v.smiles, formula: (v.composicao && v.composicao.formula) || v.formula, massa: v.massa, comp: v.composicao, resumo: resumo, avisos: aviso }), chips: [] };
+    }, function () {
+      return { html: p('Não consegui carregar o motor de desenho químico agora, então não tenho como validar esse SMILES. Ele é baixado uma vez (≈ 7 MB) e depois funciona offline.'), chips: [] };
+    });
+  }
+
+  function respostaComparacao(a, b) {   // a, b: { nome, smiles, formula?, classe? }
+    return carregar().then(function () {
+      var va = validar(a.smiles), vb = validar(b.smiles);
+      if (!va.valido || !vb.valido) return { html: p('Não consegui validar uma das estruturas, então não vou compará-las.'), chips: [] };
+      var ca = va.composicao, cb = vb.composicao;
+      var fig = function (x) { return '<figure class="farma-mol" data-smiles="' + esc(x.smiles) + '" data-nome="' + esc(x.nome) + '" role="group" aria-label="Estrutura química de ' + esc(x.nome) + '"><div class="farma-mol-quadro"><span class="farma-mol-carregando">Desenhando…</span></div><figcaption class="farma-mol-legenda">' + esc(x.nome) + '</figcaption></figure>'; };
+      var linhas = [
+        ['Fórmula', CT.formula(a.formula || ca.formula), CT.formula(b.formula || cb.formula)],
+        ['Massa molar', numeroBR(va.massa, 2) + ' g/mol', numeroBR(vb.massa, 2) + ' g/mol'],
+        ['Átomos', String(ca.total), String(cb.total)],
+        ['Prótons', String(ca.protons), String(cb.protons)],
+        ['Elétrons', String(ca.eletrons), String(cb.eletrons)]
+      ];
+      if (a.classe || b.classe) linhas.push(['Classe', CT.esc(a.classe || '—'), CT.esc(b.classe || '—')]);
+      var igual = (a.formula || ca.formula) === (b.formula || cb.formula);
+      var nota = igual ? CT.aviso('Mesma fórmula, estruturas diferentes: são isômeros (ou formas diferentes da mesma substância).') : '';
+      return { html: '<div class="fc-ficha">' + p('Comparação entre <strong>' + esc(a.nome) + '</strong> e <strong>' + esc(b.nome) + '</strong>:') + CT.grupo([fig(a), fig(b)], 'fc-par') + CT.comparacao([a.nome, b.nome], linhas) + nota + '</div>', chips: [] };
+    }, function () { return { html: p('O motor de desenho químico não está disponível agora, então não consigo montar a comparação.'), chips: [] }; });
+  }
+
+  function respostaNaoAchou(termo) {
+    return {
+      html: '<div class="fc-ficha">' + p('Não consegui identificar essa molécula' + (termo ? ' («' + esc(termo) + '»)' : '') + ' na minha base química, então não vou chutar uma estrutura.') +
+        p('Se você tiver o SMILES, mande assim: <code>desenhe o SMILES CCO</code>. Eu confiro se a estrutura é válida antes de desenhar.') + '</div>',
+      chips: []
+    };
+  }
+
   // ------------------------------------------------------------------ pedidos no chat
   var STOP = {};
   ('me pode poderia por favor pfv pf quero queria gostaria preciso ver veja mostre mostra mostrar desenhe desenha desenhar desenho ' +
    'faca faz fazer gere gerar exiba exibir qual quais como e eh eu em no na nos nas num numa pra para mim ai aqui so ' +
-   'estrutura estruturas molecular moleculas molecula quimica quimico 2d formula estrutural esqueleto representacao grafica ' +
-   'composto substancia smiles inchi que isso essa esse dessa desse ou').split(' ').forEach(function (w) { STOP[w] = 1; });
+   'estrutura estruturas moleculas molecula quimica quimico 2d formula estrutural esqueleto representacao grafica ' +
+   'composto substancia smiles inchi que isso essa esse dessa desse ou elemento ficha simbolo numero atomico massa').split(' ').forEach(function (w) { STOP[w] = 1; });
 
   var RE_GATILHO = /(estrutura|desenh|molecula|formula estrutural|esqueleto|representacao|smiles|inchi)/;
+  var RE_ELEM = /(elemento|numero atomico|simbolo|atomo|ficha|massa atomica|protons|eletrons)/;
   var RE_QUIMICO = /(molecula|smiles|formula estrutural|composto|substancia|quimic|inchi|esqueleto|estrutura molecular)/;
   var RE_NAO_QUIM = /(curricular|grade|disciplina|dados|dado|organizacional|periodo|nota|prerequisito|credito)/;
+  var RE_ATOMO = /\b(atomo|atomos|isolado|atomica|atomico)\b/;
+  var RE_MOLEC = /\b(molecular|gasoso|gasosa|gas|diatomico|molecula|substancia simples|alotropo)\b/;
+  var RE_COMPARA = /(compar|diferenca entre|diferencas entre|versus|\bvs\b)/;
 
   function extrairSmiles(q) {
     var m = /`([^`]{1,300})`/.exec(q);
@@ -307,141 +572,117 @@
     return t.split(/\s+/).filter(function (w) { return w && !STOP[w] && !PARTICULAS[w]; });
   }
 
-  // Procura o assunto do pedido na base: maior sequência de palavras primeiro (ex.: "cadeia aberta glicose").
-  function acharAssunto(q, tokens) {
-    var n, i, j, tr;
+  // Todas as correspondências possíveis do pedido: { tipo:'composto'|'simples'|'elemento', n:nº de palavras, ... }.
+  // A maior sequência de palavras vence ("cloreto de sódio" é o composto, não o elemento sódio); empate → substância
+  // simples, depois composto, depois elemento. Nenhuma correspondência é aproximada: erro de digitação vira só sugestão.
+  function candidatos(q, tokens, contextoElemento) {
+    var out = [], n, i, tr, k;
     for (n = Math.min(tokens.length, 6); n >= 1; n--) {
       for (i = 0; i + n <= tokens.length; i++) {
-        tr = tokens.slice(i, i + n).join(' ');
-        var k = chave(tr);
-        if (k && porNome[k]) return { tipo: 'exato', itens: [porNome[k]], termo: tr };
+        tr = tokens.slice(i, i + n).join(' '); k = chave(tr);
+        if (!k) continue;
+        if (porNomeSS[k]) out.push({ tipo: 'simples', n: n, item: porNomeSS[k], termo: tr, prio: 3 });
+        if (porNome[k]) out.push({ tipo: 'composto', n: n, item: porNome[k], termo: tr, prio: 2 });
+        var el = n <= 2 ? EL.porNome(k) : null;
+        if (el) out.push({ tipo: 'elemento', n: n, item: el, termo: tr, prio: 1 });
       }
     }
-    // fórmula molecular escrita como no original (C6H12O6): distingue maiúsculas e minúsculas
-    var brutos = String(q).split(/[^A-Za-z0-9]+/);
-    for (j = 0; j < brutos.length; j++) {
-      if (/^(?:[A-Z][a-z]?\d*){2,}$/.test(brutos[j]) && porFormula[brutos[j]]) return { tipo: 'formula', itens: porFormula[brutos[j]].slice(), termo: brutos[j] };
-    }
-    if (tokens.length) {
-      var s = buscar(tokens.join(' '));
-      if (s.tipo === 'sugestao') { s.termo = tokens.join(' '); return s; }
-      // erro de digitação em uma só palavra dentro de frase maior
-      if (tokens.length > 1) {
-        for (i = 0; i < tokens.length; i++) {
-          var s2 = buscar(tokens[i]);
-          if (s2.tipo === 'sugestao') { s2.termo = tokens[i]; return s2; }
-        }
+    // símbolo escrito com a capitalização oficial (Co, Bh, B): só com contexto de elemento ou como único assunto
+    var brutos = desubscrever(String(q)).split(/[^A-Za-z0-9]+/).filter(Boolean);
+    brutos.forEach(function (b) {
+      var s = EL.porSimbolo(b);
+      if (s && (contextoElemento || (tokens.length === 0 && brutos.length === 1) || brutos.filter(function (x) { return !STOP[semAcento(x.toLowerCase())] && !PARTICULAS[x.toLowerCase()]; }).length === 1)) {
+        out.push({ tipo: 'elemento', n: 1, item: s, termo: b, prio: 1, simbolo: true });
       }
-    }
-    return { tipo: 'nenhum', itens: [], termo: tokens.join(' ') };
+      if (/^(?:[A-Z][a-z]?\d*){2,}$/.test(b) && porFormula[b] && !porNomeSS[chave(b)]) out.push({ tipo: 'composto-formula', n: 1, itens: porFormula[b].slice(), termo: b, prio: 0 });
+    });
+    out.sort(function (a, b) { return b.n - a.n || b.prio - a.prio; });
+    return out;
   }
 
   function chipEstrutura(e) { return { label: 'Estrutura: ' + e.nome, q: 'estrutura da molécula ' + e.nome }; }
 
-  function fonteBase() {
-    return '<p class="farma-source">Estrutura 2D gerada no seu aparelho pelo RDKit, a partir de um SMILES validado. Dados da base química local da FarmácIA (conferidos com RDKit e OPSIN); sem identificadores do PubChem.</p>';
+  function sugestao(tokens) {
+    if (!tokens.length) return null;
+    var s = buscar(tokens.join(' '));
+    if (s.tipo === 'sugestao') { s.termo = tokens.join(' '); return s; }
+    if (tokens.length > 1) {
+      for (var i = 0; i < tokens.length; i++) { var s2 = buscar(tokens[i]); if (s2.tipo === 'sugestao') { s2.termo = tokens[i]; return s2; } }
+    }
+    return null;
   }
 
-  function figuraHtml(smiles, nome) {
-    return '<figure class="farma-mol" data-smiles="' + esc(smiles) + '" data-nome="' + esc(nome) + '" role="group" aria-label="Estrutura química de ' + esc(nome) + '">' +
-      '<div class="farma-mol-quadro"><span class="farma-mol-carregando">Desenhando…</span></div>' +
-      '<figcaption class="farma-mol-legenda">' + esc(nome) + '</figcaption></figure>';
+  function emPromessa(promessa) { return { id: 'quimica', html: '', chips: [], promessa: promessa }; }
+  function pronta(r) { return { id: 'quimica', html: r.html, chips: r.chips || [] }; }
+
+  function paraMolecula(c) {   // candidato → { nome, smiles, formula, classe } ou null
+    if (c.tipo === 'composto') return { nome: c.item.nome, smiles: c.item.smiles, formula: c.item.formula, classe: c.item.classe };
+    if (c.tipo === 'simples' && c.item.tipo === 'molecular') return { nome: c.item.nome, smiles: c.item.smiles, formula: c.item.formula, classe: 'Substância simples' };
+    return null;
   }
 
-  function motivoInvalido(v) {
-    if (v.motivo === 'longo') return 'O SMILES passa de ' + MAX_SMILES + ' caracteres, mais do que consigo desenhar com segurança no celular.';
-    if (v.motivo === 'grande') return 'A estrutura tem ' + v.atomos + ' átomos pesados (limite: ' + MAX_ATOMOS + '); seria ilegível e pesada de desenhar aqui.';
-    if (v.motivo === 'caracteres') return 'O texto tem caracteres que não existem em SMILES.';
-    return 'O RDKit não reconheceu isso como estrutura química válida (confira parênteses, anéis abertos, valências e símbolos de elementos).';
-  }
-
-  // Monta a resposta de uma entrada da base (assíncrona: precisa do motor para validar e calcular a massa).
-  function respostaEntrada(e) {
-    return carregar().then(function () {
-      var v = validar(e.smiles);
-      if (!v.valido) {   // não deve acontecer (a base é testada), mas, se acontecer, não desenha nada
-        return { html: p('Encontrei <strong>' + esc(e.nome) + '</strong> na base, mas a estrutura gravada não passou na validação do RDKit; por isso não vou desenhá-la.'), chips: [] };
-      }
-      var linhas = '<p class="farma-mol-meta"><span>Fórmula molecular <strong>' + fmtFormula(e.formula) + '</strong></span>' +
-        (v.massa != null ? ' · <span>' + fmtNum(v.massa, 2) + ' g/mol</span>' : '') + '</p>' +
-        '<p class="farma-mol-meta">SMILES <code>' + esc(e.smiles) + '</code></p>' +
-        '<p class="farma-mol-meta">InChIKey <code>' + esc(e.inchikey) + '</code></p>';
-      var nota = e.nota ? '<p class="farma-mol-nota">' + esc(e.nota) + '</p>' : '';
-      return {
-        html: '<div class="farma-quim">' + p('Aqui está a estrutura de <strong>' + esc(e.nome) + '</strong>.') + figuraHtml(e.smiles, e.nome) + linhas + nota + fonteBase() + '</div>',
-        chips: []
-      };
-    }, function () {   // sem motor (offline sem cache): dá os dados da base e é honesto sobre o desenho
-      return {
-        html: '<div class="farma-quim">' + p('Encontrei <strong>' + esc(e.nome) + '</strong> na base, mas o motor de desenho químico (RDKit) não está disponível agora. Ele é baixado uma vez (≈ 7 MB) e depois funciona offline.') +
-          '<p class="farma-mol-meta">Fórmula molecular <strong>' + fmtFormula(e.formula) + '</strong></p><p class="farma-mol-meta">SMILES <code>' + esc(e.smiles) + '</code></p></div>',
-        chips: []
-      };
-    });
-  }
-
-  function respostaSmiles(smiles) {
-    return carregar().then(function () {
-      var v = validar(smiles);
-      if (!v.valido) {
-        return { html: '<div class="farma-quim">' + p('Não desenhei nada: <code>' + esc(String(smiles).slice(0, 80)) + '</code> não é uma estrutura válida.') + p(esc(motivoInvalido(v))) + '</div>', chips: [] };
-      }
-      var id = identificar(v), quem = '';
-      if (id && id.tipo === 'igual') quem = p('Na base local, essa estrutura corresponde a <strong>' + esc(id.entrada.nome) + '</strong>.');
-      else if (id && id.tipo === 'constituicao') quem = p('Tem a mesma constituição de <strong>' + esc(id.entrada.nome) + '</strong> na base local, mas a estereoquímica não é a mesma (ou não está especificada).');
-      else quem = p('Essa estrutura é válida, mas não está na minha base local; por isso não vou sugerir um nome.');
-      var linhas = '<p class="farma-mol-meta">' + (v.formula ? '<span>Fórmula molecular <strong>' + fmtFormula(v.formula) + '</strong></span>' : '') +
-        (v.massa != null ? ' · <span>' + fmtNum(v.massa, 2) + ' g/mol</span>' : '') + '</p>' +
-        '<p class="farma-mol-meta">SMILES canônico <code>' + esc(v.canonico) + '</code></p>';
-      return {
-        html: '<div class="farma-quim">' + p('SMILES validado pelo RDKit. Aqui está a estrutura:') + figuraHtml(v.smiles, id && id.tipo === 'igual' ? id.entrada.nome : 'SMILES informado') + quem + linhas +
-          '<p class="farma-source">Estrutura 2D gerada no seu aparelho pelo RDKit.</p></div>',
-        chips: []
-      };
-    }, function () {
-      return { html: p('Não consegui carregar o motor de desenho químico (RDKit) agora, então não tenho como validar esse SMILES. Ele é baixado uma vez (≈ 7 MB) e depois funciona offline.'), chips: [] };
-    });
-  }
-
-  function respostaNaoAchou(termo) {
-    return {
-      html: '<div class="farma-quim">' + p('Não consegui identificar essa molécula' + (termo ? ' («' + esc(termo) + '»)' : '') + ' na minha base química local, então não vou chutar uma estrutura.') +
-        p('Se você tiver o SMILES, mande assim: <code>desenhe o SMILES CCO</code>. O RDKit valida e desenha.') + '</div>',
-      chips: []
-    };
-  }
-
-  // Ponto de entrada do chat. Devolve null quando a mensagem não é um pedido de estrutura (o chat segue o fluxo normal).
+  // Ponto de entrada do chat. Devolve null quando a mensagem não é um pedido químico (o chat segue o fluxo normal).
   function tentar(texto) {
-    var q = String(texto == null ? '' : texto).trim();
-    if (!q || q.length > 600) return null;
+    var q = desubscrever(String(texto == null ? '' : texto)).trim();
+    if (!q || q.length > 600 || !CT) return null;
     var t = semAcento(q.toLowerCase());
     var sm = /smiles|`/.test(t) ? extrairSmiles(q) : null;
-    if (sm && (RE_GATILHO.test(t) || /`/.test(q))) return { id: 'quimica', html: '', chips: [], promessa: respostaSmiles(sm) };
-    if (!RE_GATILHO.test(t)) return null;
-    if (RE_NAO_QUIM.test(t) && !/molecula|smiles|quimic/.test(t)) return null;
-    var tokens = subtokens(q), r = acharAssunto(q, tokens), quim = RE_QUIMICO.test(t);
+    if (sm && (RE_GATILHO.test(t) || /`/.test(q))) return emPromessa(respostaSmiles(sm));
+    var gatEl = RE_ELEM.test(t), gatMol = RE_GATILHO.test(t), compara = RE_COMPARA.test(t);
+    if (!gatEl && !gatMol && !compara) return null;
+    if (RE_NAO_QUIM.test(t) && !/molecula|smiles|quimic|elemento|atomo/.test(t)) return null;
+    var tokens = subtokens(q), quim = RE_QUIMICO.test(t) || gatEl;
+    var cands = candidatos(q, tokens, gatEl);
 
-    if (r.tipo === 'exato') return { id: 'quimica', html: '', chips: [], promessa: respostaEntrada(r.itens[0]) };
-    if (r.tipo === 'formula') {
-      if (r.itens.length === 1) return { id: 'quimica', html: '', chips: [], promessa: respostaEntrada(r.itens[0]) };
-      return {
-        id: 'quimica',
-        html: '<div class="farma-quim">' + p('Mais de uma molécula da base tem a fórmula <strong>' + fmtFormula(r.termo) + '</strong>: ' + r.itens.map(function (e) { return esc(e.nome); }).join(', ') + '. Escolha qual você quer ver.') + '</div>',
-        chips: r.itens.slice(0, 4).map(chipEstrutura)
-      };
+    // comparação: duas moléculas diferentes no mesmo pedido
+    if (compara) {
+      var mols = [], vistos = {};
+      cands.forEach(function (c) { var m = paraMolecula(c); if (m && !vistos[m.smiles]) { vistos[m.smiles] = 1; mols.push(m); } });
+      if (mols.length >= 2) return emPromessa(respostaComparacao(mols[0], mols[1]));
+      if (!gatMol && !gatEl) return null;
     }
-    if (r.tipo === 'sugestao') {
-      return {
-        id: 'quimica',
-        html: '<div class="farma-quim">' + p('Não encontrei «' + esc(r.termo) + '» na base química. Você quis dizer <strong>' + r.itens.map(function (e) { return esc(e.nome); }).join('</strong> ou <strong>') + '</strong>? Só desenho depois que você confirmar.') + '</div>',
-        chips: r.itens.map(chipEstrutura)
-      };
+    if (!gatEl && !gatMol) return null;
+
+    var c = cands[0];
+    if (c && c.tipo === 'composto-formula') {
+      if (c.itens.length === 1) return emPromessa(respostaEntrada(c.itens[0]));
+      return { id: 'quimica', html: '<div class="fc-ficha">' + p('Mais de uma molécula da base tem a fórmula <strong>' + CT.formula(c.termo) + '</strong>: ' + c.itens.map(function (e) { return esc(e.nome); }).join(', ') + '. Escolha qual você quer ver.') + '</div>', chips: c.itens.slice(0, 4).map(chipEstrutura) };
     }
-    // sem correspondência: só assume a conversa se o pedido é claramente químico (evita sequestrar "estrutura da grade")
+    if (c) {
+      var atomo = RE_ATOMO.test(t), molec = RE_MOLEC.test(t) && !atomo;
+      if (c.tipo === 'composto') return emPromessa(respostaEntrada(c.item));
+      if (c.tipo === 'simples') {
+        var r = c.item;
+        if (r.tipo === 'molecular') {
+          if (atomo) { var e0 = EL.porSimbolo(r.elementos[0]); return pronta(fichaElemento(e0)); }
+          return emPromessa(respostaSimples(r));
+        }
+        if (r.tipo === 'monoatomica') return pronta(fichaElemento(EL.porSimbolo(r.elementos[0]), { monoatomica: true }));
+        return pronta(fichaNaoMolecular(r));
+      }
+      if (c.tipo === 'elemento') {
+        var el = c.item, mol = molecularesDe(el.s);
+        if (c.simbolo || atomo) return pronta(fichaElemento(el));
+        if (molec && mol.length === 1) return emPromessa(respostaSimples(mol[0]));
+        if (molec && mol.length > 1) return pronta(perguntaAmbigua(el));
+        if (molec) { var nm = naoMolecularesDe(el.s); if (nm.length === 1) return pronta(fichaNaoMolecular(nm[0])); return pronta(fichaElemento(el)); }
+        if (mol.length && !gatEl) return pronta(perguntaAmbigua(el));       // "desenhe o oxigênio": pergunta
+        if (mol.length && /(desenh|estrutura|molecula)/.test(t)) return pronta(perguntaAmbigua(el));
+        var nm2 = naoMolecularesDe(el.s);
+        return pronta(fichaElemento(el, { monoatomica: !!(SSB.lista.filter(function (r) { return r.tipo === 'monoatomica' && r.elementos[0] === el.s; })[0]) && !nm2.length }));
+      }
+    }
+    // "CO" e semelhantes: símbolo com capitalização errada não vira elemento
+    var maiusc = desubscrever(q).split(/[^A-Za-z0-9]+/).filter(function (b) { return /^[A-Z]{2}$/.test(b) && EL.porSimbolo(b.charAt(0) + b.charAt(1).toLowerCase()) && !EL.porSimbolo(b); })[0];
+    var s = sugestao(tokens);
+    if (s) {
+      return { id: 'quimica', html: '<div class="fc-ficha">' + p('Não encontrei «' + esc(s.termo) + '» na base química. Você quis dizer <strong>' + s.itens.map(function (e) { return esc(e.nome); }).join('</strong> ou <strong>') + '</strong>? Só desenho depois que você confirmar.') + '</div>', chips: s.itens.map(chipEstrutura) };
+    }
+    if (maiusc) {
+      return { id: 'quimica', html: '<div class="fc-ficha">' + p('«' + esc(maiusc) + '» não é símbolo de elemento: símbolos têm só a primeira letra maiúscula (<strong>' + esc(maiusc.charAt(0) + maiusc.charAt(1).toLowerCase()) + '</strong> é ' + esc(EL.porSimbolo(maiusc.charAt(0) + maiusc.charAt(1).toLowerCase()).n.toLowerCase()) + '). Também pode ser uma fórmula de composto, que não está na minha base. Diga o nome da substância ou o SMILES.') + '</div>', chips: [] };
+    }
     if (!quim || !tokens.length) return null;
-    var nao = respostaNaoAchou(r.termo);
-    return { id: 'quimica', html: nao.html, chips: nao.chips };
+    return pronta(respostaNaoAchou(tokens.join(' ')));
   }
 
   // Baixa o motor em segundo plano (o Service Worker o guarda para uso offline). Não é chamada automaticamente.
@@ -459,6 +700,7 @@
     buscar: buscar,
     tentar: tentar,
     hidratar: hidratar,
+    atomoSvg: atomoSvg,
     base: ENTRADAS,
     limites: { smiles: MAX_SMILES, atomos: MAX_ATOMOS }
   };
