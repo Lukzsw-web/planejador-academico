@@ -245,7 +245,33 @@
       sucesso('Agora são ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '.');
       return true;
     }
+    if (/\b(cancelar|zerar|interromper)\b/.test(n) && /\b(timer|temporizador|ampulheta)\b/.test(n) && win.Relogio && win.Relogio.cancelarTemporizador) {
+      win.Relogio.cancelarTemporizador(); sucesso('Temporizador cancelado.'); return true;
+    }
+    if (/\b(pausar|parar|suspender)\b/.test(n) && /\b(timer|temporizador|ampulheta)\b/.test(n) && win.Relogio && win.Relogio.pausarTemporizador) {
+      if (win.Relogio.pausarTemporizador()) sucesso('Temporizador pausado. Diga “retomar temporizador” para continuar.');
+      else sucesso('Não há temporizador em andamento para pausar.');
+      return true;
+    }
+    if (/\b(retomar|continuar|prosseguir)\b/.test(n) && /\b(timer|temporizador|ampulheta)\b/.test(n) && win.Relogio && win.Relogio.retomarTemporizador) {
+      if (win.Relogio.retomarTemporizador()) sucesso('Temporizador retomado.');
+      else sucesso('Não há temporizador pausado para retomar.');
+      return true;
+    }
     if (/\b(timer|temporizador|ampulheta)\b/.test(n) && /\d/.test(n)) return iniciarTimer(raw);
+    if (/\b(iniciar|comecar|comece|abrir|abre)\b/.test(n) && /\b(cronometro)\b/.test(n) && win.Relogio && win.Relogio.iniciarCronometro) {
+      win.Relogio.iniciarCronometro(); sucesso('Cronômetro iniciado.'); return true;
+    }
+    if (/\b(pausar|parar|suspender)\b/.test(n) && /\b(cronometro)\b/.test(n) && win.Relogio && win.Relogio.pausarCronometro) {
+      if (win.Relogio.pausarCronometro()) sucesso('Cronômetro pausado.'); else sucesso('O cronômetro já está parado.');
+      return true;
+    }
+    if (/\b(zerar|resetar|reiniciar)\b/.test(n) && /\b(cronometro)\b/.test(n) && win.Relogio && win.Relogio.zerarCronometro) {
+      win.Relogio.zerarCronometro(); sucesso('Cronômetro zerado.'); return true;
+    }
+    if (/\b(feche|fechar|encerre|encerrar)\b/.test(n) && /\b(relogio|cronometro|temporizador|ampulheta)\b/.test(n) && win.Relogio) {
+      win.Relogio.fechar(); sucesso('Janela do relógio fechada. O temporizador continua contando se estiver ativo.'); return true;
+    }
 
     if (/\b(modo escuro|tema escuro|ativar tema escuro|ativar modo escuro|colocar modo escuro)\b/.test(n)) {
       if (typeof win.setThemePref === 'function') win.setThemePref('dark'); else if (typeof win.setTheme === 'function') win.setTheme(true);
