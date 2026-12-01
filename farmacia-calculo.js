@@ -693,7 +693,7 @@
   function solMolar(c) {
     var n = c.n, sub = acharSubstancia(c.orig), qs = c.qs;
     var querMM = /\b(massa molar|massa molecular|peso molecular|mm d[aeo]s?|massa atomica)\b/.test(n);
-    var mols = /\b(mols?|moles?|quantidade de materia)\b/.test(n), part = /\b(moleculas?|particulas?|atomos?|entidades|avogadro|unidades)\b/.test(n);
+    var mols = /\b(mols?|moles?|quantidade de materia)\b/.test(n), part = /\b(moleculas?|particulas?|atomos?|entidades|avogadro)\b/.test(n) || (/\bunidades?\b/.test(n) && /\b(formula|formula unitaria|soluto|substancia|composto|cristal|mol|avogadro)\b/.test(n));
     if (!(querMM || mols || part)) return null;
     if (/\b(concentracao|molaridade|molar\b(?!\s*d)|mol\/l|molal|ph|poh|diluic|titul)/.test(n) && !querMM && !part) return null;
     var massa = porDim(qs, "massa")[0], qmol = porDim(qs, "quantidade")[0];
