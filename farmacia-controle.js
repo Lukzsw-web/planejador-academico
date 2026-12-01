@@ -18,7 +18,13 @@
   }
   function resposta(html) {
     if (win.FarmacIA && typeof win.FarmacIA.adicionarResposta === 'function') {
-      win.FarmacIA.adicionarResposta(html, []);
+      // O evento farma:enviar é interceptado antes de FarmacIA.ask() inserir a mensagem do usuário.
+      // Adiar a resposta garante a ordem correta (usuário primeiro, resposta depois) e encerra o indicador de digitação.
+      win.setTimeout(function () {
+        if (win.FarmacIA && typeof win.FarmacIA.ocupado === 'function' && win.FarmacIA.ocupado() &&
+            typeof win.FarmacIA.parar === 'function') win.FarmacIA.parar();
+        if (win.FarmacIA && typeof win.FarmacIA.adicionarResposta === 'function') win.FarmacIA.adicionarResposta(html, []);
+      }, 0);
     } else if (typeof win.showToast === 'function') {
       win.showToast({ text: 'Comando executado.' });
     }
