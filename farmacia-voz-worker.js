@@ -2,7 +2,7 @@
  * O áudio nunca é enviado a um servidor. Os pesos são baixados do Hugging Face na primeira utilização
  * e armazenados no cache do navegador pelo Transformers.js.
  */
-import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/+esm';
+import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
 
 env.allowRemoteModels = true;
 env.allowLocalModels = false;
