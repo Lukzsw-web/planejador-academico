@@ -148,7 +148,7 @@
       });
       var linhasResumo = chaves.map(function (chave) {
         var c = calcularCR(grupos[chave]);
-        var nome = /^\\d+$/.test(chave) ? chave + 'º período' : chave;
+        var nome = /^\d+$/.test(chave) ? chave + 'º período' : chave;
         return '<tr><td>' + esc(nome) + '</td><td><strong>' + formatar(c.valor) +
           '</strong></td><td>' + c.somaCreditos + '</td><td>' + c.quantidade + '</td></tr>';
       }).join('');
