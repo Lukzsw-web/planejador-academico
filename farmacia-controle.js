@@ -125,7 +125,7 @@
   function responderCR(texto) {
     var dados = registrosSalvos();
     var norm = normalizar(texto);
-    var pm = norm.match(/(?:do|no)\\s+(\\d{1,2})(?:º|o)?\\s*(?:periodo|semestre)/);
+    var pm = norm.match(/(?:do|no)\s+(\d{1,2})(?:º|o)?\s*(?:periodo|semestre)/);
     var periodo = pm ? pm[1] : null;
     if (!dados.length) {
       sucesso('Ainda não há notas válidas registradas. Para cadastrar, diga: “Minha nota em Bioquímica I é 8,5”. O cálculo usa nota × créditos e divide pela soma dos créditos.');
