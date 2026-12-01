@@ -1627,6 +1627,31 @@
       typographer: false,
       highlight: highlight
     });
+    // Fórmulas no meio do texto ($…$, \(…\), \[…\], $$…$$): lidas ANTES do markdown (que trataria "\(" como escape e "*"/"_" como ênfase).
+    // Viram <span class="fm-ktx-src">LaTeX como texto</span>; farmacia-katex.js desenha depois. Dinheiro ("R$ 5 e R$ 6") não é fórmula.
+    var MATEM = /[\\^_={}]|^[A-Za-z]{1,2}$|^\d+(?:[.,]\d+)?\s*[+\-*\/×÷]\s*\d/;
+    inst.inline.ruler.before('escape', 'farma_math', function (state, silent) {
+      var src = state.src, pos = state.pos, ch = src.charCodeAt(pos), e, texto, fim, bloco = false;
+      if (ch === 0x5C) {
+        var nx = src.charAt(pos + 1); if (nx !== '(' && nx !== '[') return false;
+        e = src.indexOf(nx === '(' ? '\\)' : '\\]', pos + 2); if (e < 0 || e - pos > 500) return false;
+        texto = src.slice(pos + 2, e); fim = e + 2; bloco = nx === '[';
+      } else if (ch === 0x24) {
+        if (src.charAt(pos + 1) === '$') { e = src.indexOf('$$', pos + 2); if (e < 0 || e - pos > 500) return false; texto = src.slice(pos + 2, e); fim = e + 2; bloco = true; }
+        else {
+          if (pos > 0 && /[\w$\\]/.test(src.charAt(pos - 1))) return false;
+          if (/[\s\d]/.test(src.charAt(pos + 1) || ' ') && !/[\\]/.test(src.charAt(pos + 1))) { if (/\s/.test(src.charAt(pos + 1) || ' ')) return false; }
+          e = pos + 1; while (e < src.length && e - pos < 300) { var c2 = src.charAt(e); if (c2 === '\n') return false; if (c2 === '\\') { e += 2; continue; } if (c2 === '$') break; e++; }
+          if (e >= src.length || src.charAt(e) !== '$' || e - pos > 300) return false;
+          texto = src.slice(pos + 1, e); fim = e + 1;
+          if (/\s$/.test(texto) || /[\w$]/.test(src.charAt(fim)) || !MATEM.test(texto.trim())) return false;
+        }
+      } else return false;
+      texto = texto.trim(); if (!texto) return false;
+      if (!silent) { var t = state.push('farma_math', 'span', 0); t.content = texto; t.meta = { bloco: bloco }; }
+      state.pos = fim; return true;
+    });
+    inst.renderer.rules.farma_math = function (tokens, i) { return '<span class="fm-ktx-src' + (tokens[i].meta && tokens[i].meta.bloco ? ' is-bloco' : '') + '">' + escapeHtml(tokens[i].content) + '</span>'; };
     inst.disable('image');   // imagens vindas da IA não são carregadas (evita requisição externa)
     // Tabelas rolam na horizontal sem estourar a tela
     inst.renderer.rules.table_open = function () { return '<div class="farma-md-table-wrap"><table>'; };
@@ -2146,11 +2171,58 @@
   function montarFormula(src) {
     src = String(src).trim();
     if (!src) return aviso('a fórmula está vazia.');
-    if (src.length > 500) return aviso('a fórmula é longa demais para ser exibida com segurança.');
+    if (src.length > 600) return aviso('a fórmula é longa demais para ser exibida com segurança.');
     var fig = h('figure', 'fm-formula'), corpo = h('div', 'fm-formula-body');
     corpo.setAttribute('role', 'math'); corpo.setAttribute('aria-label', src.replace(/\\(?:frac|dfrac)/g, ' fração ').replace(/[\\{}]/g, ' ').replace(/\s+/g, ' ').trim());
     corpo.tabIndex = 0; corpo.appendChild(tex(src)); fig.appendChild(corpo);
+    if (root.FarmaKatex) root.FarmaKatex.melhorar(corpo, src, true);   // KaTeX local assume quando carregar; até lá (ou se falhar) vale o renderizador próprio
     var ferr = h('div', 'fm-tools'); ferr.setAttribute('data-fm-ui', ''); ferr.appendChild(botaoCopiar(function () { return src; }, 'Copiar fórmula', 'Copiar fórmula em LaTeX')); fig.appendChild(ferr);
+    return fig;
+  }
+
+  // ---------- resolução em etapas (dados → fórmula → substituição → desenvolvimento → resultado → interpretação) ----------
+  function matBloco(src) {
+    var d = h('div', 'fm-resol-mat'); d.setAttribute('role', 'math'); d.tabIndex = 0;
+    d.setAttribute('aria-label', String(src).replace(/\\(?:dfrac|frac)/g, ' fração ').replace(/[\\{}]/g, ' ').replace(/\s+/g, ' ').trim());
+    d.appendChild(tex(String(src))); if (root.FarmaKatex) root.FarmaKatex.melhorar(d, src, true);
+    return d;
+  }
+  function texPlano(src) { return String(src).replace(/\\(?:dfrac|frac)\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)').replace(/\\sqrt\{([^{}]*)\}/g, '√($1)').replace(/\\(?:cdot|times)/g, '·').replace(/\\pm/g, '±').replace(/\\Delta/g, 'Δ').replace(/\\(?:quad|;|,)/g, ' ').replace(/\\text\{([^{}]*)\}/g, '$1').replace(/\\([A-Za-z]+)/g, '$1').replace(/[{}]/g, '').replace(/\s+/g, ' ').trim(); }
+  function montarResolucao(d) {
+    if (!d || typeof d !== 'object') return aviso('os dados da resolução não estão em um formato válido.');
+    var passosTex = Array.isArray(d.passos) ? d.passos.slice(0, 12).map(String).filter(function (t) { return t.trim() && t.length <= 600; }) : [];
+    var dados = Array.isArray(d.dados) ? d.dados.slice(0, 12).filter(function (x) { return x && x.rotulo != null && x.valor != null; }) : [];
+    var form = d.formula ? String(d.formula).slice(0, 600) : '', subs = d.substituicao ? String(d.substituicao).slice(0, 600) : '';
+    var r = d.resultado && typeof d.resultado === 'object' ? d.resultado : null;
+    if (!r || (!r.tex && !r.texto)) return aviso('a resolução não tem um resultado; ela não foi exibida para não deixar a conta incompleta.');
+    var fig = h('figure', 'fm-resol'), etapas = [], n = 0;
+    if (d.titulo) fig.appendChild(h('figcaption', 'fm-resol-title', limitar(d.titulo, 100)));
+    var ol = h('ol', 'fm-resol-list'); fig.appendChild(ol);
+    function etapa(nome, montarCorpo, cls) { var li = h('li', 'fm-resol-step' + (cls ? ' ' + cls : '')); li.appendChild(h('p', 'fm-resol-h', nome)); li.appendChild(montarCorpo()); ol.appendChild(li); n++; }
+    var txt = [];
+    if (d.titulo) txt.push(limitar(d.titulo, 100));
+    if (dados.length) etapa('Dados', function () {
+      var ul = h('ul', 'fm-resol-dados');
+      dados.forEach(function (x) { var li = h('li'); li.appendChild(h('b', null, limitar(x.rotulo, 40))); li.appendChild(doc.createTextNode(' = ' + limitar(x.valor, 40) + (x.unidade ? ' ' + limitar(x.unidade, 20) : ''))); ul.appendChild(li); txt.push(x.rotulo + ' = ' + x.valor + (x.unidade ? ' ' + x.unidade : '')); });
+      return ul;
+    });
+    if (form) etapa('Fórmula', function () { txt.push('Fórmula: ' + texPlano(form)); return matBloco(form); });
+    if (subs) etapa('Substituição', function () { txt.push('Substituição: ' + texPlano(subs)); return matBloco(subs); });
+    if (passosTex.length) etapa('Desenvolvimento', function () { var w = h('div', 'fm-resol-passos'); passosTex.forEach(function (t) { w.appendChild(matBloco(t)); txt.push(texPlano(t)); }); return w; });
+    etapa('Resultado', function () {
+      var w = h('div', 'fm-resol-res');
+      if (r.tex) w.appendChild(matBloco(String(r.tex).slice(0, 600)));
+      else w.appendChild(h('p', 'fm-resol-resx', limitar(r.texto, 200)));
+      if (r.unidade) w.appendChild(h('p', 'fm-resol-un', limitar(r.unidade, 30)));
+      txt.push('Resultado: ' + (r.texto ? limitar(r.texto, 200) : texPlano(r.tex)) + (r.unidade ? ' ' + r.unidade : ''));
+      return w;
+    }, 'is-final');
+    if (d.interpretacao) etapa('Interpretação', function () { txt.push('Interpretação: ' + limitar(d.interpretacao, 400)); return h('p', 'fm-resol-int', limitar(d.interpretacao, 400)); });
+    var ferr = h('div', 'fm-tools'); ferr.setAttribute('data-fm-ui', '');
+    if (form) ferr.appendChild(botaoCopiar(function () { return form; }, 'Fórmula', 'Copiar a fórmula em LaTeX'));
+    ferr.appendChild(botaoCopiar(function () { return r.texto ? String(r.texto) : texPlano(r.tex); }, 'Resultado', 'Copiar o resultado'));
+    ferr.appendChild(botaoCopiar(function () { return txt.join('\n'); }, 'Resolução', 'Copiar a resolução completa'));
+    fig.appendChild(ferr);
     return fig;
   }
 
@@ -2189,13 +2261,15 @@
       else if (lang === 'fluxo' || lang === 'fluxograma') novo = montarFluxo(txt);
       else if (lang === 'mapa') novo = montarMapa(txt);
       else if (lang === 'formula') novo = montarFormula(txt);
+      else if (lang === 'resolucao') { var rs = lerJSON(txt); novo = rs ? montarResolucao(rs) : aviso('os dados da resolução não estão em um formato válido.'); }
       if (novo) pre.replaceWith(novo); else montarCodigo(pre, lang);
     });
     Array.prototype.slice.call(raizEl.querySelectorAll('.farma-md > p, .farma-md > blockquote')).forEach(destaquePorPrefixo);
+    if (root.FarmaKatex) { try { root.FarmaKatex.emLinha(raizEl); } catch (_) { /* fórmula em linha fica como texto */ } }
     Array.prototype.slice.call(raizEl.querySelectorAll('.farma-md-table-wrap')).filter(function (w) { return !w.closest('.fm-chart'); }).forEach(melhorarTabela);
   }
   V.aprimorar = aprimorar;
-  V.montar = { comparacao: montarComparacao, grafico: montarGrafico, fluxo: montarFluxo, mapa: montarMapa, formula: montarFormula };
+  V.montar = { comparacao: montarComparacao, grafico: montarGrafico, fluxo: montarFluxo, mapa: montarMapa, formula: montarFormula, resolucao: montarResolucao };
 
   // Texto de uma resposta para copiar (sem botões nem textos só para leitor de tela).
   V.textoDaResposta = function (el) {

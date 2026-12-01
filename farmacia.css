@@ -1371,3 +1371,27 @@ html.dark .pdfc-msg.is-erro, .dark .pdfc-msg.is-erro { color: #FF8A7A; }
 .pdfc-baixar svg { width: 1.05rem; height: 1.05rem; flex: 0 0 auto; }
 .pdfc-rodape { margin: 0; font-size: .72rem; color: var(--fa-ink-2); line-height: 1.35; }
 @media (prefers-reduced-motion: reduce) { .pdfc-barra i { transition: none; } }
+
+/* =========================================================
+   KaTeX local, resolução em etapas e fórmulas em linha (farmacia-katex.js + componente "resolucao")
+   ========================================================= */
+.fm-formula-body.fm-katex, .fm-resol-mat.fm-katex { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+.fm-formula-body .katex-display, .fm-resol-mat .katex-display { margin: .15rem 0; }
+.fm-ktx.fm-katex .katex { font-size: 1.04em; }
+.fm-ktx:not(.fm-katex) { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .92em; }
+.fm-ktx-bloco.fm-katex { display: block; overflow-x: auto; max-width: 100%; }
+.katex { color: inherit; }
+.fm-resol { margin: .75rem 0; padding: .7rem .8rem .6rem; border-radius: 14px; background: var(--fm-chip); color: var(--fm-ink); min-width: 0; }
+.fm-resol-title { margin: 0 0 .4rem; font-weight: 800; font-size: .95rem; letter-spacing: -.01em; }
+.fm-resol-list { list-style: none; counter-reset: etapa; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .55rem; }
+.fm-resol-step { counter-increment: etapa; position: relative; padding-left: 1.7rem; min-width: 0; }
+.fm-resol-step::before { content: counter(etapa); position: absolute; left: 0; top: .02rem; width: 1.2rem; height: 1.2rem; border-radius: 50%; background: var(--fm-tile); color: var(--fm-deep); font-size: .72rem; font-weight: 800; display: grid; place-items: center; }
+.fm-resol-h { margin: 0 0 .15rem; font-size: .74rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--fm-soft); }
+.fm-resol-dados { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .15rem .9rem; font-size: .9rem; }
+.fm-resol-mat { max-width: 100%; overflow-x: auto; padding: .1rem 0; }
+.fm-resol-passos { display: flex; flex-direction: column; gap: .1rem; }
+.fm-resol-step.is-final .fm-resol-res { padding: .35rem .6rem; border-radius: 10px; background: var(--fm-paper); box-shadow: inset 0 0 0 1.5px var(--fm-rule); }
+.fm-resol-resx { margin: 0; font-weight: 800; }
+.fm-resol-un { margin: 0; font-size: .8rem; color: var(--fm-soft); }
+.fm-resol-int { margin: 0; font-size: .9rem; line-height: 1.45; }
+.fm-resol > .fm-tools { margin-top: .5rem; }

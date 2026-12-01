@@ -1981,7 +1981,6 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
   }
   function ask(query, display, opts) {
     var q = String(query || '').trim();
-    var momentoPergunta = new Date();
     var viaIA = !!(opts && opts.ia);
     var anexos = (opts && opts.anexos) || [];
     if ((!q && !anexos.length) || busy) return;
@@ -2023,73 +2022,6 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
         finishNota(R(falaMidia(nMidias || 1), []));
         return;
       }
-      var comando = norm(q);
-
-        // Hora exata no momento do envio (não no fim do atraso de resposta).
-        if (/^(que horas sao|que horas e|qual e a hora|me diz a hora|me fale a hora|horario agora|hora agora)\??$/.test(comando)) {
-          var horaPergunta = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(momentoPergunta);
-          finishNota(R('<p>Agora são <strong>' + horaPergunta + '</strong>.</p>', []));
-          return;
-        }
-
-        // Comandos de tema: usam a mesma preferência persistente das Configurações.
-        if (/\b(modo|tema) escuro\b/.test(comando) && /\b(colocar|ativar|mudar|trocar|deixar|usar|ligar|habilitar|quero)\b/.test(comando)) {
-          if (typeof window.setThemePref === 'function') {
-            window.setThemePref('dark');
-            finishNota(R('<p>Modo escuro ativado.</p>', []));
-          } else {
-            finishNota(R('<p>Não consegui acessar a configuração de tema neste momento.</p>', []));
-          }
-          return;
-        }
-        if (/\b(modo|tema) claro\b/.test(comando) && /\b(colocar|ativar|mudar|trocar|deixar|usar|ligar|habilitar|quero)\b/.test(comando)) {
-          if (typeof window.setThemePref === 'function') {
-            window.setThemePref('light');
-            finishNota(R('<p>Modo claro ativado.</p>', []));
-          } else {
-            finishNota(R('<p>Não consegui acessar a configuração de tema neste momento.</p>', []));
-          }
-          return;
-        }
-
-        // O estado do temporizador é global ao módulo Relógio, não à conversa do chat.
-        if (/\b(timer|temporizador|contagem regressiva)\b/.test(comando)) {
-          var duracaoRegex = /(\d+(?:[.,]\d+)?)\s*(horas?|hrs?|h|minutos?|mins?|min|segundos?|segs?|secs?|s)\b/g;
-          var matchDuracao, totalSegundos = 0, encontrouUnidade = false;
-          while ((matchDuracao = duracaoRegex.exec(comando)) !== null) {
-            encontrouUnidade = true;
-            var quantidade = Number(matchDuracao[1].replace(',', '.'));
-            var unidade = matchDuracao[2];
-            totalSegundos += quantidade * (/^(h|hora|horas|hr|hrs)$/.test(unidade) ? 3600 : /^(s|segundo|segundos|seg|segs|sec|secs)$/.test(unidade) ? 1 : 60);
-          }
-          if (!encontrouUnidade) {
-            var numeroSolto = comando.match(/\b(?:timer|temporizador|contagem regressiva)\s*(?:de|para)?\s*(\d+(?:[.,]\d+)?)\s*$/);
-            if (numeroSolto) totalSegundos = Number(numeroSolto[1].replace(',', '.')) * 60;
-          }
-          totalSegundos = Math.floor(totalSegundos);
-          if (!totalSegundos) {
-            finishNota(R('<p>Qual duração você quer? Por exemplo: <strong>Timer de 5 minutos</strong>.</p>', []));
-            return;
-          }
-          if (totalSegundos > 99 * 3600 + 59 * 60 + 59) {
-            finishNota(R('<p>O limite do temporizador é de 99 horas, 59 minutos e 59 segundos.</p>', []));
-            return;
-          }
-          if (window.Relogio && typeof window.Relogio.iniciarTemporizador === 'function') {
-            window.Relogio.iniciarTemporizador(totalSegundos);
-            var hTimer = Math.floor(totalSegundos / 3600);
-            var mTimer = Math.floor((totalSegundos % 3600) / 60);
-            var sTimer = totalSegundos % 60;
-            var partesTimer = [];
-            if (hTimer) partesTimer.push(hTimer + (hTimer === 1 ? ' hora' : ' horas'));
-            if (mTimer) partesTimer.push(mTimer + (mTimer === 1 ? ' minuto' : ' minutos'));
-            if (sTimer) partesTimer.push(sTimer + (sTimer === 1 ? ' segundo' : ' segundos'));
-            finishNota(R('<p>Temporizador iniciado para <strong>' + partesTimer.join(' e ') + '</strong>. Ele continuará contando mesmo se você fechar o relógio ou mudar de conversa.</p>', []));
-          } else {
-            finishNota(R('<p>O temporizador não está disponível nesta tela.</p>', []));
-          }
-          return;
-        }
       var res, calculado = null, qc = q, qCalc = q;
       preFala = '';
       // Camada central de interpretação (farmacia-interpretacao.js): normaliza, entende conversa/gíria/pedido de ajuda e reescreve
@@ -2105,7 +2037,9 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
       // Enunciados longos (várias linhas, dados + pergunta) vão primeiro para o resolvedor de problemas (farmacia-problemas.js);
       // frases curtas continuam no motor de cálculo, que cai no resolvedor quando pede dados que o enunciado completo já traz.
       try {
-        if (!viaIA && !awaiting && !tema && window.FarmaCalculo) {
+        // pedido de gráfico de função ("construa o gráfico de f(x) = x^2 - 4"): farmacia-katex.js calcula os pontos com o parser próprio
+        if (!viaIA && !awaiting && !tema && window.FarmaGraficoFn) calculado = window.FarmaGraficoFn.tentar(qCalc) || null;
+        if (!calculado && !viaIA && !awaiting && !tema && window.FarmaCalculo) {
           var longoQ = qCalc.trim().split(/\s+/).length >= 14 || /\n/.test(qCalc), probs = window.FarmaProblemas;
           if (longoQ && probs) calculado = probs.tentar(qCalc);
           if (!calculado) calculado = window.FarmaCalculo.tentar(qCalc);
