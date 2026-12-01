@@ -281,7 +281,8 @@
 
     // Registrar nota é explícito; perguntas sobre notas não são interpretadas como alteração.
     if (/\b(registre|registrar|anote|salve|minha nota)\b/.test(n) && /\bnota\b/.test(n)) return registrarNota(raw);
-    if (/\b(calcul\w*|qual|quanto)\b/.test(n) && /\b(cr|coeficiente de rendimento)\b/.test(n)) return responderCR(raw);
+    if (/\b(calcul\w*|qual|quanto|mostr\w*|ver)\b/.test(n) && /\b(cr|coeficiente de rendimento)\b/.test(n) &&
+        (/\bmeu\b/.test(n) || /\bcalcule\b|\bcalcular\b|\bcalcula meu\b/.test(n))) return responderCR(raw);
 
     if (/\b(abra|abrir|inicie|iniciar|comece|comecar)\b/.test(n) && /\b(cronometro)\b/.test(n) && win.Relogio) {
       win.Relogio.abrir('crono'); sucesso('Cronômetro aberto.'); return true;
