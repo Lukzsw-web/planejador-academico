@@ -63,4 +63,11 @@ var longo = "Contexto. ".repeat(150) + "Misturam-se 200 g de água a 80 °C (c =
 var t0 = Date.now(); var rl = P.tentar(longo); var dt = Date.now() - t0; ok("enunciado de " + longo.length + " caracteres em < 300 ms (" + dt + " ms)", dt < 300 && rl);
 // registro de receita nova (módulo expansível)
 ok("registrar receita", P.registrar({ id: "teste", nome: "t", detecta: function () { return 0; }, resolver: function () { return null; } }) === true);
+// Representação intermediária estável: mantém o original, os fatos extraídos e o objetivo sem inventar confiança.
+var rep = P.representar("Uma solução de glicose 50 mg/mL, volume 200 mL, foi diluída com água até 500 mL. Qual a concentração final?");
+ok("representação preserva enunciado original", rep.original === "Uma solução de glicose 50 mg/mL, volume 200 mL, foi diluída com água até 500 mL. Qual a concentração final?");
+ok("representação tem texto normalizado", typeof rep.normalizado === "string" && rep.normalizado.length > 0);
+ok("representação identifica objetivo", rep.objetivo === "calcular");
+ok("representação extrai dados numéricos e dimensões", rep.dados.length >= 3 && rep.dados.some(function (f) { return f.valor === 50 && f.dimensao === "massa/volume"; }));
+ok("representação não inventa confiança probabilística", rep.confianca === null);
 console.log("passaram: " + pass + "  falharam: " + fail); if (falhas.length) console.log("\n" + falhas.join("\n\n")); process.exit(fail ? 1 : 0);
