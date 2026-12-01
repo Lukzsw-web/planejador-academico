@@ -246,8 +246,11 @@ details > summary::-webkit-details-marker {
 details[open] summary ~ * {
   animation: sweep 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
+/* A seta gira pela propriedade `rotate` (a mesma que o group-open:rotate-180 do Tailwind usa). Antes, este bloco também
+   aplicava `transform: rotate(180deg)`: os dois giros se somavam (360°) e a seta terminava para baixo com a sanfona aberta. */
 details[open] summary .accordion-chevron {
-  transform: rotate(180deg);
+  transform: none;
+  rotate: 180deg;
 }
 #accordions-container details summary {
   background: transparent !important;
@@ -1822,7 +1825,7 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea {
   opacity: 0;
   transition: opacity 180ms ease;
 }
-#accordions-container details.is-closing summary .accordion-chevron { transform: rotate(0deg); }
+#accordions-container details.is-closing summary .accordion-chevron { transform: none; rotate: 0deg; }
 /* Etiqueta "Pré-req. de N" */
 .unlock-chip {
   padding: 1px 6px;
@@ -2787,7 +2790,11 @@ html.no-anim .nav-handle-grip { animation: none; }
 #accordions-container .subject-card button.copy-code-button svg,
 #accordions-container .subject-card button.card-info-button svg { width: 14px !important; height: 14px !important; flex-basis: 14px; }
 #accordions-container .subject-card .unlock-chip { padding: .08rem .5rem; font-size: .68rem; line-height: 1.35; }
-#accordions-container .subject-card .items-center.h-full { padding-top: 0; }
+/* Bolinha de marcar alinhada ao cadeado: os dois ficam no topo do cartão, ambos com 20px de altura (w-5/h-5),
+   então o centro coincide em qualquer largura e também quando o nome quebra em várias linhas.
+   Escopo: só #accordions-container (aba Planejador); o modal "O que puxar?" não é afetado. */
+#accordions-container .subject-card > .flex.items-start > .items-center.h-full { align-items: flex-start; height: auto; padding-top: 0; align-self: flex-start; }
+#accordions-container .subject-card > .flex.items-start > .items-center.h-full > input[type="checkbox"] { display: block; margin: 0; }
 /* Sem as barras verticais entre código, créditos e horas: o espaço vai para o "Pré-req." caber na mesma linha. */
 #accordions-container .subject-card .flex-1 > div:nth-child(2) > .text-gray-300 { display: none; }
 #accordions-container .subject-card .flex-1 > div:nth-child(2) { gap: .1rem .6rem; }
@@ -2943,10 +2950,9 @@ html.dark #home-page .dashboard-panel .text-gray-400 { color: var(--home-sub) !i
 #nav-drawer, #nav-drawer * { scrollbar-width: none; }
 #nav-drawer::-webkit-scrollbar, #nav-drawer *::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
-/* Seta das sanfonas: sempre derivada do estado real do <details> (fechada ⌵ / aberta ⌃), sem depender
-   de classes auxiliares de animação. Só durante o fechamento animado (.is-closing) ela já volta para baixo. */
+/* Seta das sanfonas (aba Planejador): uma única fonte de giro (`rotate`), sempre derivada do estado real do <details>:
+   fechada ⌵ (0°), aberta ⌃ (180°). Só durante o fechamento animado (.is-closing) ela já volta para baixo. */
+#accordions-container details .accordion-chevron { transform: none !important; }
 #accordions-container details:not([open]) > summary .accordion-chevron,
-#accordions-container details.is-closing > summary .accordion-chevron,
-#modal-planner details.planner-group:not([open]) > summary .planner-group-end > svg { transform: rotate(0deg) !important; }
-#accordions-container details[open]:not(.is-closing) > summary .accordion-chevron,
-#modal-planner details.planner-group[open] > summary .planner-group-end > svg { transform: rotate(180deg) !important; }
+#accordions-container details.is-closing > summary .accordion-chevron { rotate: 0deg !important; }
+#accordions-container details[open]:not(.is-closing) > summary .accordion-chevron { rotate: 180deg !important; }

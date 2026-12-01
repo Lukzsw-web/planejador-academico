@@ -30,7 +30,9 @@ const FIXED_SHELL = [
   './icon-512.png',
   './icon-maskable-512.png',
   './fluxograma-curriculo-novo.pdf',
-  './fluxograma-curriculo-novo.webp'
+  './fluxograma-curriculo-novo.webp',
+  './pdf-lib.min.js',   // Conversor para PDF: carregadas sob demanda, mas já guardadas para uso offline
+  './jszip.min.js'
 ];
 
 // Os scripts e estilos vêm do próprio index.html: acrescentar um arquivo novo lá já o coloca no uso offline.
@@ -121,7 +123,7 @@ self.addEventListener('fetch', event => {
   }
 
   const isStatic = /\.(woff2?|ttf|png|jpg|jpeg|svg|ico|webp)$/i.test(url.pathname)
-    || /\/RDKit_minimal\.(js|wasm)$/.test(url.pathname);
+    || /\/(RDKit_minimal\.(js|wasm)|pdf-lib\.min\.js|jszip\.min\.js)$/.test(url.pathname);
   event.respondWith((isStatic ? cacheFirst(request) : networkFirst(request))
     .catch(() => new Response('', { status: 504, statusText: 'Offline' })));
 });

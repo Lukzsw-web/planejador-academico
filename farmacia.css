@@ -1316,3 +1316,58 @@ html.dark .fmn-nova-ico { color: #08130d; }
 /* A taça do campo abre a mesma folha do "+" */
 .farma-composer-mark.is-acao { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .farma-composer-mark.is-acao:focus-visible { outline: none; border-radius: 8px; box-shadow: var(--pa-focus); }
+
+/* =========================================================
+   Conversor para PDF (conversor-pdf.js): cartão dentro da conversa.
+   Mesma família da FarmacIA: campo verde-claro, régua fina, sem sombra nem desfoque.
+   ========================================================= */
+.pdfc { display: flex; flex-direction: column; gap: .7rem; width: min(100%, 30rem); color: var(--fa-ink); font-size: .92rem; }
+.pdfc[hidden], .pdfc [hidden] { display: none !important; }
+.pdfc-cab { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; }
+.pdfc-tit { margin: 0; font-weight: 800; letter-spacing: -.01em; font-size: 1rem; }
+.pdfc-res { margin: 0; color: var(--fa-ink-2); font-size: .78rem; white-space: nowrap; }
+.pdfc-vazio { margin: 0; color: var(--fa-ink-2); line-height: 1.4; }
+.pdfc-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .4rem; }
+.pdfc-item { display: flex; align-items: center; gap: .6rem; padding: .45rem .5rem; border-radius: 12px; background: var(--fa-field); min-width: 0; }
+.pdfc-item.is-erro { background: transparent; box-shadow: inset 0 0 0 1.5px #C0392B; }
+.pdfc-ic { flex: 0 0 auto; position: relative; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 8px; background: var(--fa-press); color: var(--fa-mark); overflow: hidden; }
+.pdfc-ic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pdfc-ic svg { width: 1.2rem; height: 1.2rem; }
+.pdfc-ic b { position: absolute; bottom: 1px; font-size: .5rem; letter-spacing: .04em; }
+.pdfc-corpo { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: .1rem; }
+.pdfc-nome { font-weight: 700; font-size: .86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pdfc-meta { font-size: .74rem; color: var(--fa-ink-2); line-height: 1.3; overflow-wrap: anywhere; }
+.pdfc-item.is-erro .pdfc-meta { color: #B03020; }
+html.dark .pdfc-item.is-erro .pdfc-meta, .dark .pdfc-item.is-erro .pdfc-meta { color: #FF8A7A; }
+.pdfc-cmd { flex: 0 0 auto; display: flex; gap: .1rem; }
+.pdfc-ib { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 50%; background: transparent; color: var(--fa-ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pdfc-ib svg { width: 1rem; height: 1rem; }
+.pdfc-ib:active:not(:disabled) { background: var(--fa-press); }
+.pdfc-ib:disabled { opacity: .3; cursor: default; }
+.pdfc-ib:focus-visible, .pdfc-add:focus-visible, .pdfc-converter:focus-visible, .pdfc-baixar:focus-visible { outline: 2px solid var(--fa-mark); outline-offset: 2px; }
+.pdfc-area { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .7rem; padding: .55rem .6rem; border-radius: 12px; border: 1.5px dashed var(--fa-rule); }
+.pdfc.is-arrastando .pdfc-area { background: var(--fa-field); border-style: solid; border-color: var(--fa-mark); }
+.pdfc-add { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.5rem; padding: 0 .9rem; border: 0; border-radius: 999px; background: var(--fa-field); color: var(--fa-ink); font: inherit; font-weight: 700; font-size: .86rem; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pdfc-add svg { width: 1rem; height: 1rem; }
+.pdfc-add:active:not(:disabled) { background: var(--fa-press); }
+.pdfc-add:disabled { opacity: .45; }
+.pdfc-dica { font-size: .78rem; color: var(--fa-ink-2); }
+.pdfc-acao { display: flex; }
+.pdfc-converter { flex: 1 1 auto; min-height: 2.9rem; border: 0; border-radius: 999px; background: var(--fa-mark); color: #fff; font: inherit; font-weight: 800; font-size: .95rem; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pdfc-converter:disabled { opacity: .45; cursor: default; }
+.pdfc-converter:active:not(:disabled) { filter: brightness(.92); }
+.pdfc-prog { display: flex; flex-direction: column; gap: .3rem; }
+.pdfc-barra { height: 6px; border-radius: 3px; background: var(--fa-press); overflow: hidden; }
+.pdfc-barra i { display: block; height: 100%; width: 0; background: var(--fa-mark); transition: width .2s ease; }
+.pdfc-prog-txt { margin: 0; font-size: .78rem; color: var(--fa-ink-2); }
+.pdfc-saida { display: flex; flex-direction: column; gap: .45rem; }
+.pdfc-saida:empty { display: none; }
+.pdfc-msg { margin: 0; font-size: .86rem; line-height: 1.4; }
+.pdfc-msg.is-ok { font-weight: 700; }
+.pdfc-msg.is-erro { color: #B03020; }
+html.dark .pdfc-msg.is-erro, .dark .pdfc-msg.is-erro { color: #FF8A7A; }
+.pdfc-nota { margin: 0; font-size: .76rem; color: var(--fa-ink-2); line-height: 1.35; }
+.pdfc-baixar { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.9rem; padding: 0 1rem; border-radius: 999px; background: var(--fa-mark); color: #fff !important; font-weight: 800; font-size: .92rem; text-decoration: none; overflow-wrap: anywhere; -webkit-tap-highlight-color: transparent; }
+.pdfc-baixar svg { width: 1.05rem; height: 1.05rem; flex: 0 0 auto; }
+.pdfc-rodape { margin: 0; font-size: .72rem; color: var(--fa-ink-2); line-height: 1.35; }
+@media (prefers-reduced-motion: reduce) { .pdfc-barra i { transition: none; } }

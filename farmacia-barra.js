@@ -115,10 +115,13 @@
     try { if (id === 'farma-file-fotos' && inp.showPicker) inp.showPicker(); else inp.click(); } catch (_) { inp.click(); }
   }
   function aoEscolherArquivo(e, tipo) {
-    var inp = e.target, f = inp.files && inp.files[0];
+    var inp = e.target, fs = Array.prototype.slice.call(inp.files || []);
     inp.value = '';
-    if (!f) return;
+    if (!fs.length) return;
     fecharFolha(false);
+    var f = fs[0];
+    // várias seleções, ou opção "Conversor para PDF": os arquivos entram como estão (sem editor de imagem)
+    if (fs.length > 1 || (estado.opcao && estado.opcao.id === 'pdf')) { fs.forEach(function (x) { adicionarAnexo(x); }); return; }
     if (tipo !== 'arquivos' && /^image\//.test(f.type) && win.EditorImagem) {
       win.EditorImagem.abrir(f, { aoConfirmar: function (blob, nome) { adicionarAnexo(new File([blob], nome, { type: blob.type }), nome); try { input.focus({ preventScroll: true }); } catch (_) {} }, aoCancelar: function () { sync(); } });
       sync();

@@ -1990,7 +1990,8 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
     var meu = ++runId;
     var rotulo = display || q || (anexos.some(function (a) { return a.imagem; }) ? tr('Imagem anexada') : tr('Arquivo anexado'));
     var MN = window.FarmaMenu;
-    anexos.forEach(function (a) { if (a.imagem && a.arquivo && MN) a.midiaId = MN.Midia.novoId(); });
+    var pdfTrat = !!(opts && opts.opcao === 'pdf' && opts.tratado);   // Conversor para PDF: arquivos ficam só na memória, nunca vão para a biblioteca de mídias
+    anexos.forEach(function (a) { if (!pdfTrat && a.imagem && a.arquivo && MN) a.midiaId = MN.Midia.novoId(); });
     addUser(display || q, anexos);
     var nMidias = 0;
     if (window.FarmaVisual) {
@@ -2007,6 +2008,7 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
       : anexos.length ? '<p class="farma-source">' + esc(tr('Ainda não consigo ler imagens nem arquivos anexados. Escreva sua dúvida em texto que eu respondo.')) + '</p>' : '';
     window.setTimeout(function () {
       if (meu !== runId) return;
+      var preFala = '';   // declarada aqui: no caminho "só anexos" ela ainda não existia e virava o texto "undefined" antes da resposta
       var finishNota = function (r) {
         if (meu !== runId) return;
         typing.remove(); typingAtual = null;
@@ -2014,13 +2016,14 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
         setPlaceholder();
         busy = false; avisarOcupado();
       };
+      if (opts && opts.tratado) { typing.remove(); typingAtual = null; busy = false; avisarOcupado(); return; }   // quem tratou o envio (ex.: conversor de PDF) responde sozinho
       if (!q) {   // só anexos, sem texto: não há pergunta para o motor responder
-        if (opts && opts.tratado) { typing.remove(); typingAtual = null; busy = false; avisarOcupado(); return; }
         nota = '';
         finishNota(R(falaMidia(nMidias || 1), []));
         return;
       }
-      var res, calculado = null, qc = q, qCalc = q, preFala = '';
+      var res, calculado = null, qc = q, qCalc = q;
+      preFala = '';
       // Camada central de interpretação (farmacia-interpretacao.js): normaliza, entende conversa/gíria/pedido de ajuda e reescreve
       // frases com ruído ("n entendi oq é X") para a forma que os classificadores entendem. O texto original continua no balão.
       try {
