@@ -356,6 +356,22 @@
       } else sucesso('Não encontrei o controle de tamanho do texto.');
       return true;
     }
+    if (/\b(nova conversa|limpar conversa|reiniciar conversa)\b/.test(n)) {
+      var reset = doc.getElementById('farma-reset');
+      if (reset) reset.click();
+      sucesso('Nova conversa iniciada.'); return true;
+    }
+    if (/\b(abrir|abra|abre|mostre|mostrar)\b/.test(n) && /\b(menu lateral|menu da farmacia|menu da farmacia)\b/.test(n)) {
+      var menuBtn = doc.getElementById('farma-menu-btn');
+      if (menuBtn) menuBtn.click();
+      sucesso('Menu da FarmácIA aberto.'); return true;
+    }
+    if (/\b(biblioteca|imagens salvas|minhas imagens)\b/.test(n) && win.FarmaMenu && win.FarmaMenu.abrirBiblioteca) {
+      win.FarmaMenu.abrirBiblioteca(); sucesso('Biblioteca da FarmácIA aberta.'); return true;
+    }
+    if (/\b(grade atual|disciplinas atuais)\b/.test(n) && win.FarmaMenu && win.FarmaMenu.abrirGrade) {
+      win.FarmaMenu.abrirGrade(); sucesso('Sua grade atual foi aberta.'); return true;
+    }
     if (/\b(expanda|expandir|abra) todas as disciplinas\b/.test(n) || /\bexpanda todos os periodos\b/.test(n)) {
       if (typeof win.openBottomPlanner === 'function') win.openBottomPlanner();
       win.setTimeout(function () { doc.querySelectorAll('#modal-planner details').forEach(function (el) { el.open = true; }); }, 100);
