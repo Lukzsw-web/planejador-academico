@@ -254,7 +254,7 @@
       if (typeof win.goToHome === 'function') win.goToHome();
       sucesso('Voltei para a tela inicial.'); return true;
     }
-    if (/\b(abra|abrir|mostre|mostrar|va para|ir para)\b/.test(n)) {
+    if (/\b(abra|abre|abrir|abrir|mostre|mostrar|va para|ir para)\b/.test(n)) {
       if (/\b(grade|planejador|o que puxar)\b/.test(n) && typeof win.openBottomPlanner === 'function') { win.openBottomPlanner(); sucesso('Planejador aberto.'); return true; }
       if (/\b(farmacia|assistente|chatbot)\b/.test(n) && typeof win.openBottomFarmacia === 'function') { win.openBottomFarmacia(); sucesso('FarmácIA aberta.'); return true; }
       if (/\b(comunicados|avisos)\b/.test(n) && typeof win.openBottomComunicados === 'function') { win.openBottomComunicados(); sucesso('Comunicados abertos.'); return true; }
