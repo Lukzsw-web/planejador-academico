@@ -1411,7 +1411,9 @@
     var n = c.n, re = new RegExp("\\b(aument\\w*|acresc\\w*|valoriz\\w*|sobe\\w*|subiu|desconto|descont\\w*|diminu\\w*|reduz\\w*|queda|cai\\w*|baix\\w*)\\s+(?:de |em |do |a )?(" + NUMRE + ")\\s*(?:%|porcento)", "g"), ch = [], m;
     while ((m = re.exec(n))) ch.push({ s: /^(aument|acresc|valoriz|sobe|subiu)/.test(m[1]) ? 1 : -1, p: lerNumero(m[2]) });
     if (ch.length < 2) return null;
-    var resto = n.replace(re, " "), mb = new RegExp("(" + NUMRE + ")").exec(resto), base = mb ? lerNumero(mb[1]) : null;
+    var resto = n.replace(re, " ");
+    var mb = new RegExp("(?:r\\$\\s*|(?:valor inicial|preco(?: do produto)?|custa)\\s*(?:de\\s*)?)(" + NUMRE + ")").exec(resto) || new RegExp("(" + NUMRE + ")").exec(resto);
+    var base = mb ? lerNumero(mb[1]) : null;
     var fator = 1, ps = [], v = base;
     ch.forEach(function (x, i) {
       var fi = 1 + x.s * x.p / 100; fator *= fi;
