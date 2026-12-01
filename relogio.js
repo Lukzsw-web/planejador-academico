@@ -352,6 +352,32 @@
   }
 
   function cancelarTemp() { tp.rodando = false; tp.restante = 0; tp.total = 0; }
+  function pausarTemporizador() {
+    if (!tp.rodando) return false;
+    tp.restante = tpRestante(); tp.rodando = false; tp.fimEm = 0; tp.fimData = 0;
+    pararAviso(); desenhar(); acordar(); return true;
+  }
+  function retomarTemporizador() {
+    if (tp.rodando || tp.restante <= 0) return false;
+    tp.fimEm = agora() + tp.restante; tp.fimData = Date.now() + tp.restante;
+    tp.rodando = true; desenhar(); acordar(); return true;
+  }
+  function cancelarTemporizador() {
+    pararAviso(); cancelarTemp(); tp.fimEm = 0; tp.fimData = 0;
+    desenhar(); acordar(); return true;
+  }
+  function iniciarCronometro() {
+    if (!cr.rodando) { cr.inicio = agora(); cr.rodando = true; }
+    abrir('crono'); desenhar(); acordar(); return true;
+  }
+  function pausarCronometro() {
+    if (!cr.rodando) return false;
+    cr.base = crMs(); cr.rodando = false; desenhar(); acordar(); return true;
+  }
+  function zerarCronometro() {
+    cr.rodando = false; cr.base = 0; cr.inicio = 0; cr.voltas = [];
+    desenhar(true); acordar(); return true;
+  }
 
   /* roleta: deslizar para cima/baixo; também roda do mouse e setas */
   function roleta(el, chave, max) {
@@ -445,6 +471,8 @@
   win.Relogio = {
     abrir: abrir, fechar: fechar, aberto: function () { return !!vista; },
     iniciarTemporizador: iniciarTemporizador,
+    pausarTemporizador: pausarTemporizador, retomarTemporizador: retomarTemporizador, cancelarTemporizador: cancelarTemporizador,
+    iniciarCronometro: iniciarCronometro, pausarCronometro: pausarCronometro, zerarCronometro: zerarCronometro,
     _fmtCrono: fmtCrono, _fmtMarca: fmtMarca, _fmtTemp: fmtTemp, _rotuloTotal: rotuloTotal, _fatia: fatia, _estado: function () { return { cr: cr, tp: tp }; }
   };
 })();
