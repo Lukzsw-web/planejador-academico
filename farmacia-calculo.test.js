@@ -89,6 +89,8 @@ ok("proporção com 'há'", "Tenho 250 mg em 5 mL. Quanto há em 20 mL?", "1.000
 nulo("meia vida não é conta", "tem como me explicar o que é meia vida de um jeito facil");
 seq("pendência não sequestra pergunta de conteúdo", [["me ajuda com uma conta de diluição", ["C1"]]]);
 (function () { C.limparContexto(); C.tentar("me ajuda com uma conta de diluição"); var r = C.tentar("tem como me explicar o que é meia vida de um jeito facil"); if (!r) pass++; else { fail++; falhas.push("pendência sequestrou: " + txt(r.html).slice(0, 100)); } })();
+// "unidades" em contexto de produção é contagem de itens, não partículas químicas (Avogadro).
+nulo("unidades produzidas não acionam massa molar/Avogadro", "Uma fábrica produz 240 unidades em 6 horas, com 4 máquinas. Quantas unidades produzirá em 9 horas com 3 máquinas?");
 // ---- 11. segurança do parser ----
 ["eval(1)", "process.exit()", "constructor.constructor('return 1')()", "__proto__", "this.alert(1)"].forEach(function (s) {
   C.limparContexto(); var r = C.tentar("calcula " + s); // nunca deve executar nada
