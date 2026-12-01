@@ -332,6 +332,25 @@
     });
     bCan.addEventListener('click', function () { pararAviso(); cancelarTemp(); desenhar(); });
   }
+  function iniciarTemporizador(segundos) {
+    var total = Math.floor(Number(segundos) * 1000);
+    if (!isFinite(total) || total <= 0) return false;
+    total = Math.min(total, (99 * 3600 + 59 * 60 + 59) * 1000);
+    pararAviso();
+    tp.h = Math.floor(total / 3600000);
+    tp.m = Math.floor(total / 60000) % 60;
+    tp.s = Math.floor(total / 1000) % 60;
+    tp.total = total;
+    tp.restante = total;
+    tp.fimEm = agora() + total;
+    tp.fimData = Date.now() + total;
+    tp.rodando = true;
+    abrir('temporizador');
+    desenhar();
+    acordar();
+    return true;
+  }
+
   function cancelarTemp() { tp.rodando = false; tp.restante = 0; tp.total = 0; }
 
   /* roleta: deslizar para cima/baixo; também roda do mouse e setas */
@@ -425,6 +444,7 @@
 
   win.Relogio = {
     abrir: abrir, fechar: fechar, aberto: function () { return !!vista; },
+    iniciarTemporizador: iniciarTemporizador,
     _fmtCrono: fmtCrono, _fmtMarca: fmtMarca, _fmtTemp: fmtTemp, _rotuloTotal: rotuloTotal, _fatia: fatia, _estado: function () { return { cr: cr, tp: tp }; }
   };
 })();
