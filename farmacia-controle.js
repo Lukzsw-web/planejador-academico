@@ -94,7 +94,7 @@
 
   function registrarNota(texto) {
     // Formas aceitas: "minha nota em Bioquímica I é 8,5" ou "registrar nota Bioquímica I: 8,5".
-    var m = texto.match(/(?:minha\s+)?nota\s+(?:final\s+)?(?:em|de|da|do)?\s*(.+?)\s*(?:\bé\b|\bfoi\b|:|=)\s*(10(?:[,.]0+)?|[0-9](?:[,.][0-9]+)?)(?:\s|$)/i);
+    var m = texto.match(/(?:minha\s+)?nota\s+(?:final\s+)?(?:em|de|da|do)?\s*(.+?)\s*(?:é|foi|:|=)\s*(10(?:[,.]0+)?|[0-9](?:[,.][0-9]+)?)(?:\s|$)/i);
     if (!m) return false;
     var d = disciplinaPorTexto(m[1]);
     var nota = numero(m[2]);
