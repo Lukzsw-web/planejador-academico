@@ -17,6 +17,7 @@
       ['Quiz de Farmacologia', 'me faça um quiz sobre Farmacologia'], ['Flashcards de Farmacocinética', 'crie flashcards sobre Farmacocinética'],
       ['Mapa mental', 'faça um mapa mental sobre Farmácia'], ['Explicação passo a passo', 'quero estudar um assunto passo a passo']
     ]},
+    { titulo: 'Rotinas personalizadas', itens: [ ['Ver minhas rotinas', 'listar minhas rotinas'], ['Como criar uma rotina', 'como criar uma rotina'] ]},
     { titulo: 'Ferramentas', itens: [
       ['Calcular meu CR', 'calcule meu CR'], ['Converter arquivos para PDF', 'abrir conversor para PDF'],
       ['Tema escuro', 'ative o modo escuro'], ['Tema claro', 'ative o modo claro'], ['Ajuda e comandos', 'o que você pode fazer?']
