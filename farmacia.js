@@ -2023,8 +2023,7 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
         finishNota(R(falaMidia(nMidias || 1), []));
         return;
       }
-      if (!viaIA) {
-        var comando = norm(q);
+      var comando = norm(q);
 
         // Hora exata no momento do envio (não no fim do atraso de resposta).
         if (/^(que horas sao|que horas e|qual e a hora|me diz a hora|me fale a hora|horario agora|hora agora)\??$/.test(comando)) {
@@ -2091,7 +2090,6 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
           }
           return;
         }
-      }
       var res, calculado = null, qc = q, qCalc = q;
       preFala = '';
       // Camada central de interpretação (farmacia-interpretacao.js): normaliza, entende conversa/gíria/pedido de ajuda e reescreve
