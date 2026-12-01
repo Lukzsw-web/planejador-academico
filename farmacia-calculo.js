@@ -1382,6 +1382,30 @@
       dados: [f(n1) + " " + m[2] + " → " + f(t1) + " " + m[4], f(n2) + " " + m[2] + " → t₂"],
       passos: ["Grandezas inversamente proporcionais (dobrando " + m[2] + ", o tempo cai pela metade)", "t₂ = " + f(n1) + " × " + f(t1) + " ÷ " + f(n2)], resultado: "t₂ = " + f(x, { sig: 10 }) + " " + m[4] });
   }
+  // Produção com máquinas e tempo: ambas as grandezas são diretamente proporcionais à produção.
+  // Só assume o modelo quando o enunciado fornece dois valores de cada variável e declara produtividade igual.
+  function solProducaoMaquinas(c) {
+    var n = c.n;
+    if (!/\\b(produz|produz\w*|producao|fabric\w*)\\b/.test(n) || !/\\bmaquinas?\\b/.test(n) || !/\\b(unidades?|pecas|itens)\\b/.test(n)) return null;
+    if (!/\\b(mesma produtividade|mesma capacidade|mesmo ritmo|produtividade igual)\\b/.test(n)) return null;
+    function capturar(re) { var out = [], m; while ((m = re.exec(n))) out.push(lerNumero(m[1])); return out; }
+    var unidades = capturar(new RegExp('\\\\b(' + NUMRE + ')\\\\s+(?:unidades?|pecas|itens)\\\\b', 'g'));
+    var horas = capturar(new RegExp('\\\\b(' + NUMRE + ')\\\\s*(?:horas?|hrs?|h)\\\\b', 'g'));
+    var maquinas = capturar(new RegExp('\\\\b(' + NUMRE + ')\\\\s+maquinas?\\\\b', 'g'));
+    if (unidades.length !== 1 || horas.length < 2 || maquinas.length < 2) return null;
+    var u0 = unidades[0], t0 = horas[0], t1 = horas[1], m0 = maquinas[0], m1 = maquinas[1];
+    if (!(u0 >= 0) || !(t0 > 0) || !(t1 >= 0) || !(m0 > 0) || !(m1 >= 0)) return null;
+    var taxa = u0 / (t0 * m0), final = taxa * t1 * m1;
+    return res({ id: "producao", titulo: "Produção proporcional ao tempo e ao número de máquinas",
+      formula: "P₂ = P₁ × (T₂/T₁) × (M₂/M₁)",
+      dados: [f(u0) + " unidades em " + f(t0) + " h com " + f(m0) + " máquinas", f(t1) + " h com " + f(m1) + " máquinas"],
+      passos: ["Produtividade por máquina e por hora = " + f(u0) + " ÷ (" + f(t0) + " × " + f(m0) + ") = " + f(taxa) + " unidades/(máquina·h)",
+        "Ajuste pelo tempo: " + f(u0) + " × (" + f(t1) + " ÷ " + f(t0) + ")",
+        "Ajuste pelas máquinas: resultado anterior × (" + f(m1) + " ÷ " + f(m0) + ")"],
+      resultado: f(final, { sig: 10 }) + " unidades",
+      nota: "Modelo válido sob a hipótese declarada de produtividade igual e constante, sem perdas ou gargalos." });
+  }
+
   // "aumento de 10% e depois desconto de 10% em 100": percentuais sucessivos incidem sobre o valor já alterado
   function solPercSucessivas(c) {
     var n = c.n, re = new RegExp("\\b(aument\\w*|acresc\\w*|valoriz\\w*|sobe\\w*|subiu|desconto|descont\\w*|diminu\\w*|reduz\\w*|queda|cai\\w*|baix\\w*)\\s+(?:de |em |do |a )?(" + NUMRE + ")\\s*(?:%|porcento)", "g"), ch = [], m;
@@ -1410,7 +1434,7 @@
       dados: ["Decimal " + m[1] + "," + m[2] + " (" + casas + (casas > 1 ? " casas decimais)" : " casa decimal)")],
       passos: [m[1] + "," + m[2] + " = " + nu + "/" + den, "MDC(" + nu + ", " + den + ") = " + g, nu + "/" + den + " = " + (nu / g) + "/" + (den / g)], resultado: m[1] + "," + m[2] + " = " + (nu / g) + "/" + (den / g) });
   }
-  var SOLUCIONADORES = [solProblemaTexto, solRegraTresUnidades, solRegraTresAgentes, solPercSucessivas, solDecimalFracao, solProporcaoVolume, solConversao, solMolar, solDiluicao, solPorcentagem, solPH, solConcentracao, solFarmacocinetica, solFarmacotecnica,
+  var SOLUCIONADORES = [solProducaoMaquinas, solProblemaTexto, solRegraTresUnidades, solRegraTresAgentes, solPercSucessivas, solDecimalFracao, solProporcaoVolume, solConversao, solMolar, solDiluicao, solPorcentagem, solPH, solConcentracao, solFarmacocinetica, solFarmacotecnica,
     solRegraDeTres, solInteiros, solFracoes, solNotacao, solCombinatoria, solProbabilidade, solMatriz, solEquacao,
     solAcademico, solEstatistica, solExpressao];
 
