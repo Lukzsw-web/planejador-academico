@@ -10,7 +10,7 @@
       ['Abrir comunicados', 'abre comunicados'], ['Abrir configurações', 'abre configurações'], ['Tela inicial', 'volta para a tela inicial']
     ]},
     { titulo: 'Relógio e foco', itens: [
-      ['Cronômetro', 'abre cronômetro'], ['Temporizador de 25 min', 'timer de 25 minutos'],
+      ['Cronômetro', 'abre cronômetro'], ['Pausar cronômetro', 'pausar cronômetro'], ['Zerar cronômetro', 'zerar cronômetro'], ['Temporizador de 25 min', 'timer de 25 minutos'], ['Pausar temporizador', 'pausar temporizador'], ['Retomar temporizador', 'retomar temporizador'],
       ['Sessão de estudo · 50 min', 'hora de estudar'], ['Pausa · 10 min', 'pausa de 10 minutos'], ['Modo concentração', 'ativa modo concentração']
     ]},
     { titulo: 'Estudar Farmácia', itens: [
