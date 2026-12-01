@@ -225,6 +225,22 @@
       if (typeof win.setThemePref === 'function') win.setThemePref('light'); else if (typeof win.setTheme === 'function') win.setTheme(false);
       sucesso('Tema claro ativado.'); return true;
     }
+    if (/\b(hora de estudar|preparar (meu )?(ambiente|espaco) de estudos|comecar a estudar|iniciar sessao de estudo)\b/.test(n)) {
+      if (typeof win.openBottomPlanner === 'function') win.openBottomPlanner();
+      if (win.Relogio && typeof win.Relogio.iniciarTemporizador === 'function') win.Relogio.iniciarTemporizador(50 * 60);
+      sucesso('Ambiente de estudos preparado: planejador aberto e temporizador de 50 minutos iniciado.');
+      return true;
+    }
+    if (/\b(pausa de 10 minutos|pausa de dez minutos|iniciar pausa)\b/.test(n)) {
+      if (win.Relogio && typeof win.Relogio.iniciarTemporizador === 'function') win.Relogio.iniciarTemporizador(10 * 60);
+      sucesso('Pausa de 10 minutos iniciada.');
+      return true;
+    }
+    if (/\b(pomodoro|ciclo pomodoro)\b/.test(n)) {
+      if (win.Relogio && typeof win.Relogio.iniciarTemporizador === 'function') win.Relogio.iniciarTemporizador(25 * 60);
+      sucesso('Bloco de foco de 25 minutos iniciado. Ao terminar, você pode pedir uma pausa de 5 minutos.');
+      return true;
+    }
     if (/\b(expanda|expandir|abra) todas as disciplinas\b/.test(n) || /\bexpanda todos os periodos\b/.test(n)) {
       if (typeof win.openBottomPlanner === 'function') win.openBottomPlanner();
       win.setTimeout(function () { doc.querySelectorAll('#modal-planner details').forEach(function (el) { el.open = true; }); }, 100);
@@ -243,6 +259,18 @@
       if (/\b(farmacia|assistente|chatbot)\b/.test(n) && typeof win.openBottomFarmacia === 'function') { win.openBottomFarmacia(); sucesso('FarmácIA aberta.'); return true; }
       if (/\b(comunicados|avisos)\b/.test(n) && typeof win.openBottomComunicados === 'function') { win.openBottomComunicados(); sucesso('Comunicados abertos.'); return true; }
       if (/\b(configuracoes|preferencias)\b/.test(n) && typeof win.openBottomSettings === 'function') { win.openBottomSettings(); sucesso('Configurações abertas.'); return true; }
+      if (/\b(perfil|minha conta)\b/.test(n) && typeof win.openBottomSettings === 'function') {
+        win.openBottomSettings(); if (typeof win.showSettingsView === 'function') win.showSettingsView('profile');
+        sucesso('Seu perfil foi aberto.'); return true;
+      }
+      if (/\b(aparencia|personalizacao)\b/.test(n) && typeof win.openBottomSettings === 'function') {
+        win.openBottomSettings(); if (typeof win.showSettingsView === 'function') win.showSettingsView('appearance');
+        sucesso('Configurações de aparência abertas.'); return true;
+      }
+      if (/\b(acessibilidade)\b/.test(n) && typeof win.openBottomSettings === 'function') {
+        win.openBottomSettings(); if (typeof win.showSettingsView === 'function') win.showSettingsView('access');
+        sucesso('Configurações de acessibilidade abertas.'); return true;
+      }
       if (/\b(anotacoes|agenda)\b/ .test(n) && win.Notas && win.Notas.open) { win.Notas.open(); sucesso('Anotações abertas.'); return true; }
       if (/\b(relogio|cronometro)\b/ .test(n) && win.Relogio) { win.Relogio.abrir(/cronometro/.test(n) ? 'crono' : 'agenda'); sucesso('Relógio aberto.'); return true; }
     }
