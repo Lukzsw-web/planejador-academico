@@ -16,7 +16,7 @@
   }
   function acaoPermitida(a) {
     var n = norm(a);
-    return /^(abra|abre|abrir|mostre|mostrar|va para|ir para|volte|voltar|retorne|retornar|inicie|iniciar|comece|comecar|ative|ativar|desative|desativar|expanda|expandir|recolha|recolher|busque|buscar|procure|localize|encontre|calcule|calcular|calcula|qual|quanto|minha nota|registre|registrar|anote|salve|timer|temporizador|ampulheta|pausar|parar|retomar|continuar|cancelar|zerar|resetar|modo concentracao|sair do modo concentracao|hora de estudar|pausa de|pomodoro|aumentar|diminuir)\b/.test(n) &&
+    return /^(abra|abre|abrir|mostre|mostrar|va para|ir para|volte|voltar|retorne|retornar|inicie|iniciar|comece|comecar|ativa|ative|ativar|desative|desativar|expanda|expandir|recolha|recolher|busque|buscar|procure|localize|encontre|calcule|calcular|calcula|qual|quanto|minha nota|registre|registrar|anote|salve|timer|temporizador|ampulheta|pausar|parar|retomar|continuar|cancelar|zerar|resetar|modo concentracao|sair do modo concentracao|hora de estudar|pausa de|pomodoro|aumentar|diminuir)\b/.test(n) &&
       !/^(criar|salvar|executar|rodar|iniciar|apagar|excluir|remover|listar) rotina/.test(n);
   }
   function salvar(nome, acoes) {
