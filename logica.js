@@ -607,6 +607,7 @@ function updatePlannerSummary(availableSubjects = null) {
     warnings.push(`<div class="planner-limit-warning planner-limit-warning-attention">${T('<strong>Carga mínima:</strong> você selecionou {n} créditos. O SIGA não permite puxar menos de {min} créditos. Marque mais alguma disciplina.', { n: selectedCredits, min: SIGA_MIN_CRED })}</div>`);
   }
 
+  try { window.CartaoPlanejador && window.CartaoPlanejador.dados({ selecionadas: selected, creditos: selectedCredits, horas: selectedHours }); } catch (_) { /* o cartão é só visual */ }
   const warningEl = document.getElementById('planner-limit-warnings');
   if (warningEl) warningEl.innerHTML = warnings.join('');
 
@@ -2235,45 +2236,3 @@ function initAccessibilitySettings() {
   updatePlannerMetrics();
 })();
   
-
-// =====================================================================
-// "O que puxar?": a bolinha de marcar fica na altura do cadeado (linha do título),
-// mesmo quando o nome quebra em duas linhas ou os botões descem para outra linha.
-// =====================================================================
-(function alinharBolinhasPlanner() {
-  let agendado = false;
-  function alinhar() {
-    agendado = false;
-    document.querySelectorAll('#modal-planner .planner-card').forEach(card => {
-      const icone = card.querySelector('.subject-status-icon');
-      const caixa = card.querySelector('input[type="checkbox"]');
-      const envoltorio = caixa && caixa.parentElement;
-      const linha = envoltorio && envoltorio.parentElement;
-      if (!icone || !linha) return;
-      const ri = icone.getBoundingClientRect();
-      if (!ri.height) return; // sanfona fechada ou cartão oculto
-      const rl = linha.getBoundingClientRect();
-      const rc = caixa.getBoundingClientRect();
-      const topo = ri.top + ri.height / 2 - rc.height / 2 - rl.top;
-      envoltorio.style.setProperty('--pa-cb-mt', Math.max(0, topo).toFixed(1) + 'px');
-    });
-  }
-  function agendar() {
-    if (agendado) return;
-    agendado = true;
-    requestAnimationFrame(alinhar);
-  }
-  function iniciar() {
-    const lista = document.querySelector('#modal-planner .planner-lists-scroll');
-    if (!lista || lista.dataset.alinhaBolinhas) return;
-    lista.dataset.alinhaBolinhas = '1';
-    new MutationObserver(agendar).observe(lista, { childList: true, subtree: true });
-    lista.addEventListener('toggle', agendar, true);
-    if (window.ResizeObserver) new ResizeObserver(agendar).observe(lista);
-    window.addEventListener('resize', agendar);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(agendar);
-    agendar();
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
-  else iniciar();
-})();

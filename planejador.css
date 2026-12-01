@@ -930,5 +930,89 @@ html #modal-planner .planner-group-title { font-size: .92rem !important; }
 html #modal-planner .planner-group-count { font-size: .72rem; }
 html #modal-planner .planner-group { margin-top: .5rem; }
 
-/* Bolinha de marcar alinhada ao cadeado (valor calculado em logica.js; .3rem é só o ponto de partida) */
-#modal-planner .planner-card > .flex > .flex.items-center:last-child { align-self: flex-start; margin-top: var(--pa-cb-mt, .3rem); }
+/* =========================================================
+   Cartão da aba "O que puxar?" (cartao-planejador.js)
+   Verde-musgo claro como campo, tinta escura, barras no verde mais fundo do app.
+   Sem sombra e sem desfoque; o carmesim só aparece quando passa do limite do SIGA.
+   ========================================================= */
+#modal-planner .pcard {
+  --pc-bg: #D3E6CE; --pc-ink: #15271d; --pc-soft: #4a6354; --pc-bar: #1A5438; --pc-bar-max: 7.4rem;
+  --pc-ph: #E4EBE1; --pc-ph-fg: #fff;
+  --pc-pill-ink: #12701F; --pc-pill-ln: #1B8A2B; --pc-pill-bg: rgba(27, 138, 43, .13);
+  --pc-red: #DC143C;
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .9rem; row-gap: 1.1rem;
+  margin: 0 0 1.4rem; padding: 1.15rem 1.1rem 1.1rem; border-radius: 26px; background: var(--pc-bg); color: var(--pc-ink);
+  box-shadow: none; border: 0;
+}
+.dark #modal-planner .pcard {
+  --pc-bg: #1D3226; --pc-ink: #E6EFE8; --pc-soft: #A8BDB0; --pc-bar: #3E9E6F;
+  --pc-ph: #2C4538; --pc-ph-fg: #8FB09D;
+  --pc-pill-ink: #A6E3B4; --pc-pill-ln: #52B56A; --pc-pill-bg: rgba(82, 181, 106, .16);
+  --pc-red: #F0486B;
+}
+#modal-planner .pcard-id { grid-column: 1; grid-row: 1; display: flex; align-items: flex-start; gap: .8rem; min-width: 0; }
+#modal-planner .pcard-photo-wrap { position: relative; flex: 0 0 auto; width: 3.9rem; height: 3.9rem; }
+#modal-planner .pcard-photo { display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 50%; background: var(--pc-ph) center / cover no-repeat; cursor: pointer; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+#modal-planner .pcard-photo-ph { width: 100%; height: 100%; display: block; fill: var(--pc-ph-fg); }
+#modal-planner .pcard-photo.has-photo .pcard-photo-ph { display: none; }
+#modal-planner .pcard-edit { position: absolute; right: -.35rem; bottom: -.3rem; width: 1.75rem; height: 1.75rem; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--pc-bg); color: var(--pc-ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#modal-planner .pcard-edit svg { width: 1.05rem; height: 1.05rem; }
+#modal-planner .pcard-names { min-width: 0; display: flex; flex-direction: column; gap: .5rem; padding-top: .05rem; }
+#modal-planner .pcard-label { display: block; margin: 0; font-size: .78rem; line-height: 1.2; font-weight: 600; color: var(--pc-soft); }
+#modal-planner .pcard-value { display: block; margin: .05rem 0 0; padding: 0; border: 0; background: transparent; font: inherit; font-size: 1.02rem; line-height: 1.25; font-weight: 750; letter-spacing: -.01em; color: var(--pc-ink); text-align: left; overflow-wrap: anywhere; }
+#modal-planner .pcard-value.is-vazio { font-weight: 600; color: var(--pc-soft); }
+#modal-planner button.pcard-name { cursor: text; border-radius: 6px; -webkit-tap-highlight-color: transparent; }
+#modal-planner .pcard-name-in { width: 100%; min-width: 0; box-sizing: border-box; padding: .1rem .35rem; margin: 0 0 0 -.35rem; border-radius: 8px; box-shadow: inset 0 0 0 1.5px var(--pc-bar); background: rgba(255, 255, 255, .45); color: var(--pc-ink); outline: none; }
+.dark #modal-planner .pcard-name-in { background: rgba(0, 0, 0, .22); }
+#modal-planner .pcard-turn { grid-column: 2; grid-row: 1; padding-right: 2.4rem; min-width: 4.4rem; max-width: 7.2rem; }
+#modal-planner .pcard-share { position: absolute; top: .85rem; right: .85rem; width: 2.5rem; height: 2.5rem; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--pc-ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#modal-planner .pcard-share svg { width: 1.3rem; height: 1.3rem; }
+#modal-planner .pcard-share:active, #modal-planner .pcard-edit:active { background: rgba(0, 0, 0, .09); }
+.dark #modal-planner .pcard-share:active, .dark #modal-planner .pcard-edit:active { background: rgba(255, 255, 255, .12); }
+#modal-planner .pcard-photo:focus-visible, #modal-planner .pcard-edit:focus-visible, #modal-planner .pcard-share:focus-visible, #modal-planner .pcard-name:focus-visible, #modal-planner .pcard-pill:focus-visible, #modal-planner .pcard-warn:focus-visible { outline: 2px solid var(--pc-bar); outline-offset: 2px; }
+#modal-planner .pcard-mat { grid-column: 1; grid-row: 2; min-width: 0; align-self: end; }
+#modal-planner .pcard-mat-t { font-size: 1.05rem; font-weight: 750; color: var(--pc-ink); margin: 0 0 .55rem; }
+#modal-planner .pcard-pills { display: flex; flex-wrap: wrap; gap: .4rem .4rem; }
+#modal-planner .pcard-pill { display: inline-block; max-width: 100%; box-sizing: border-box; padding: .2rem .62rem; border: 1.5px solid var(--pc-pill-ln); border-radius: 999px; background: var(--pc-pill-bg); color: var(--pc-pill-ink); font: inherit; font-size: .82rem; line-height: 1.25; font-weight: 800; letter-spacing: -.005em; white-space: nowrap; }
+#modal-planner button.pcard-pill { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#modal-planner .pcard-empty { margin: 0; font-size: .84rem; color: var(--pc-soft); line-height: 1.35; }
+#modal-planner .pcard-bars { grid-column: 2; grid-row: 2; display: flex; align-items: flex-end; gap: .7rem; height: 10.4rem; align-self: end; }
+#modal-planner .pcard-bar { width: 2.9rem; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+#modal-planner .pcard-bar-num { position: relative; display: flex; align-items: center; justify-content: center; height: 1.5rem; font-size: .95rem; font-weight: 750; font-variant-numeric: tabular-nums; color: var(--pc-ink); }
+#modal-planner .pcard-fill { display: block; width: 100%; height: max(3px, calc(var(--v, 0) * var(--pc-bar-max))); border-radius: 5px 5px 0 0; background: var(--pc-bar); transition: height .35s ease, background-color .2s ease; }
+#modal-planner .pcard-bar-lab { display: block; margin-top: .3rem; font-size: .76rem; line-height: 1.2; font-weight: 600; color: var(--pc-soft); }
+#modal-planner .pcard-bar.is-excesso .pcard-fill { background: var(--pc-red); }
+#modal-planner .pcard-bar.is-excesso .pcard-bar-num { color: var(--pc-red); }
+#modal-planner .pcard-warn { position: absolute; right: 100%; top: 50%; margin: -.8rem .15rem 0 0; width: 1.6rem; height: 1.6rem; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--pc-red); cursor: pointer; animation: pcard-pisca 1s steps(1, end) infinite; -webkit-tap-highlight-color: transparent; }
+#modal-planner .pcard-warn[hidden] { display: none; }
+#modal-planner .pcard-warn svg { width: 1.35rem; height: 1.35rem; display: block; }
+@keyframes pcard-pisca { 0%, 55% { opacity: 1; } 56%, 100% { opacity: .15; } }
+@media (prefers-reduced-motion: reduce) { #modal-planner .pcard-warn { animation: none; } #modal-planner .pcard-fill { transition: none; } }
+html.no-anim #modal-planner .pcard-fill { transition: none; }
+#modal-planner .pcard-tip { position: absolute; z-index: 5; max-width: min(17rem, calc(100% - 1rem)); padding: .5rem .7rem; border-radius: 12px; background: #fff; color: #15271d; border: 1.5px solid var(--pc-bar); font-size: .84rem; line-height: 1.35; font-weight: 600; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.dark #modal-planner .pcard-tip { background: #14231b; color: #E6EFE8; }
+#modal-planner .pcard-tip::after { content: ''; position: absolute; left: var(--seta, 50%); width: .6rem; height: .6rem; margin-left: -.3rem; background: inherit; border: inherit; transform: rotate(45deg); }
+#modal-planner .pcard-tip.is-acima::after { bottom: -.4rem; border-left-color: transparent; border-top-color: transparent; }
+#modal-planner .pcard-tip.is-abaixo::after { top: -.4rem; border-right-color: transparent; border-bottom-color: transparent; }
+#modal-planner .pcard-warnings:empty { display: none; }
+@media (max-width: 359px) {
+  #modal-planner .pcard { padding: 1rem .9rem; column-gap: .6rem; }
+  #modal-planner .pcard-photo-wrap { width: 3.4rem; height: 3.4rem; }
+  #modal-planner .pcard-bar { width: 2.5rem; } #modal-planner .pcard-bars { gap: .5rem; }
+}
+/* compartilhar */
+.pcard-sheet { position: fixed; inset: 0; z-index: 400; display: flex; align-items: flex-end; justify-content: center; background: rgba(10, 20, 14, .5); }
+.pcard-sheet-box { width: min(100%, 30rem); max-height: 92vh; overflow-y: auto; box-sizing: border-box; padding: 1.1rem 1rem calc(1rem + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: #FBFAF5; color: #15271d; display: flex; flex-direction: column; gap: .8rem; }
+.dark .pcard-sheet-box { background: #17241d; color: #E6EFE8; }
+.pcard-sheet-t { margin: 0; font-size: 1.05rem; font-weight: 800; letter-spacing: -.01em; }
+.pcard-sheet-prev { display: grid; place-items: center; min-height: 6rem; border-radius: 14px; overflow: hidden; }
+.pcard-sheet-prev img { display: block; width: 100%; height: auto; max-height: 46vh; object-fit: contain; }
+.pcard-sheet-wait, .pcard-sheet-msg { margin: 0; font-size: .86rem; opacity: .8; }
+.pcard-sheet-msg:empty { display: none; }
+.pcard-sheet-acts { display: flex; flex-direction: column; gap: .5rem; }
+.pcard-sheet-b, .pcard-sheet-x { min-height: 2.9rem; border: 0; border-radius: 999px; font: inherit; font-weight: 800; font-size: .95rem; cursor: pointer; background: rgba(27, 138, 43, .14); color: inherit; -webkit-tap-highlight-color: transparent; }
+.pcard-sheet-b.is-primario { background: #1A5438; color: #fff; }
+.dark .pcard-sheet-b.is-primario { background: #3E9E6F; color: #0f1c15; }
+.pcard-sheet-x { background: transparent; opacity: .8; }
+.pcard-sheet-b:focus-visible, .pcard-sheet-x:focus-visible { outline: 2px solid #1A5438; outline-offset: 2px; }
+@media (min-width: 640px) { .pcard-sheet { align-items: center; } .pcard-sheet-box { border-radius: 22px; } }

@@ -380,45 +380,49 @@
         <p class="planner-page-subtitle">Exibe apenas as matérias que você já pode puxar.</p>
       </header>
 
-      <section class="planner-summary-panel" aria-label="Resumo do período planejado">
-        <div class="planner-summary-header">
-          <span class="planner-summary-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="11" width="3.6" height="8" rx="1.2"></rect><rect x="10.2" y="5" width="3.6" height="14" rx="1.2"></rect><rect x="15.9" y="9" width="3.6" height="10" rx="1.2"></rect></svg></span>
-          <div>
-            <span class="planner-summary-kicker">Resumo da sua grade</span>
-            <p id="planner-period-label" class="planner-period-label">Próximo período</p>
+      <section class="pcard" id="planner-card" aria-label="Cartão do seu planejamento">
+        <button type="button" id="pcard-share" class="pcard-share" aria-label="Compartilhar cartão" aria-haspopup="dialog" data-no-i18n-attr>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"></circle><circle cx="6" cy="12" r="2.6"></circle><circle cx="18" cy="19" r="2.6"></circle><path d="M8.3 10.7l7.4-4.4M8.3 13.3l7.4 4.4"></path></svg>
+        </button>
+        <div class="pcard-id">
+          <div class="pcard-photo-wrap">
+            <button type="button" id="pcard-photo" class="pcard-photo" aria-label="Trocar a foto do cartão"><svg class="pcard-photo-ph" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="36" r="15"></circle><path d="M17 88c2-17 14-26 31-26s29 9 31 26z"></path></svg></button>
+            <button type="button" id="pcard-photo-edit" class="pcard-edit" aria-label="Editar a foto do cartão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V13"></path><path d="M17.6 3.6a1.9 1.9 0 0 1 2.7 2.7L12 14.6 8.4 15.6l1-3.6z"></path></svg></button>
+            <input id="pcard-photo-input" type="file" accept="image/*" hidden>
           </div>
-          <span id="planner-period-number" class="planner-period-badge" aria-hidden="true">1º</span>
-        </div>
-
-        <div class="planner-summary-primary">
-          <div class="planner-summary-stat planner-stat-primary">
-            <span>Créditos selecionados</span>
-            <strong><span id="planner-selected-credits">0</span><small>créd.</small></strong>
-          </div>
-          <div class="planner-summary-stat planner-stat-primary">
-            <span>Carga horária</span>
-            <strong><span id="planner-selected-hours">0</span><small>h</small></strong>
+          <div class="pcard-names">
+            <div class="pcard-field"><span class="pcard-label">Nome:</span><button type="button" id="pcard-name" class="pcard-value pcard-name" aria-label="Editar o nome do cartão"></button></div>
+            <div class="pcard-field"><span class="pcard-label">Período:</span><span id="pcard-period" class="pcard-value"></span></div>
           </div>
         </div>
-
-        <div class="planner-summary-secondary">
-          <div class="planner-summary-stat planner-stat-tile">
-            <span>Matérias puxadas</span>
-            <strong id="planner-total-selected">0</strong>
+        <div class="pcard-turn"><span class="pcard-label">Turno:</span><span id="pcard-shift" class="pcard-value"></span></div>
+        <div class="pcard-mat">
+          <p class="pcard-label pcard-mat-t">Matérias:</p>
+          <div id="pcard-pills" class="pcard-pills"></div>
+          <p id="pcard-empty" class="pcard-empty">Marque as matérias que quer puxar.</p>
+        </div>
+        <div class="pcard-bars" role="group" aria-label="Créditos e carga horária selecionados">
+          <div class="pcard-bar" id="pcard-bar-cred">
+            <span class="pcard-bar-num"><button type="button" id="pcard-warn" class="pcard-warn" hidden aria-label="Aviso: limite de créditos do SIGA"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6 22.4 20.6H1.6z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><path d="M12 9.2v5.2" stroke="#fff" stroke-width="2.2" stroke-linecap="round"></path><circle cx="12" cy="17.4" r="1.25" fill="#fff"></circle></svg></button><span id="pcard-num-cred">0</span></span>
+            <i class="pcard-fill" id="pcard-fill-cred"></i>
+            <span class="pcard-bar-lab">créd.</span>
           </div>
-          <div class="planner-summary-stat planner-stat-tile">
-            <span>Matérias disponíveis</span>
-            <strong id="planner-total-available">0</strong>
+          <div class="pcard-bar" id="pcard-bar-hours">
+            <span class="pcard-bar-num"><span id="pcard-num-hours">0</span></span>
+            <i class="pcard-fill" id="pcard-fill-hours"></i>
+            <span class="pcard-bar-lab">Horas</span>
           </div>
         </div>
-
-        <!-- Contagens por categoria preservadas para a lógica existente. -->
-        <div class="planner-legacy-counts" aria-hidden="true">
+        <!-- IDs usados pela lógica existente (resumo, contagens e avisos); ficam fora da tela. -->
+        <div class="planner-legacy-counts" hidden aria-hidden="true">
+          <span id="planner-period-label">Próximo período</span><span id="planner-period-number">1º</span>
+          <span id="planner-selected-credits">0</span><span id="planner-selected-hours">0</span>
+          <span id="planner-total-selected">0</span><span id="planner-total-available">0</span>
           <span id="planner-obrig-selected">0</span><span id="planner-obrig-available">0</span>
           <span id="planner-cond-selected">0</span><span id="planner-cond-available">0</span>
         </div>
-        <div id="planner-limit-warnings" class="planner-limit-warnings" aria-live="polite"></div>
       </section>
+      <div id="planner-limit-warnings" class="planner-limit-warnings pcard-warnings" aria-live="polite"></div>
 
       <div class="planner-search-section">
         <label class="planner-search-label" for="planner-search-input">Encontre uma disciplina</label>
@@ -1002,14 +1006,13 @@
   <script src="editor-imagem.js"></script>
   <script src="farmacia-barra.js"></script>
   <script src="conversor-pdf.js"></script>
+  <script src="cartao-planejador.js"></script>
   <script src="farmacia-menu.js"></script>
   <script src="selecao.js"></script>
   <script src="calendario.js"></script>
   <script src="relogio.js"></script>
   <script src="comunicados.js"></script>
   <script src="notas-janelas.js"></script>
-  <script src="farmacia-controle.js"></script>
-  <script src="farmacia-rotinas.js"></script>
 
 </body>
 </html>

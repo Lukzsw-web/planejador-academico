@@ -461,6 +461,7 @@ function userGreeting() {
   const name = userProfile.name;
   return name ? `${welcomeWord()}, ${name}` : '';
 }
+window.perfilFotoDataUrl = () => getProfilePhoto();
 window.UserProfile = {
   get: () => ({ ...userProfile }),
   name: () => userProfile.name,
@@ -507,6 +508,7 @@ function updateProfileUI() {
   }
   const home = document.getElementById('home-greeting');
   if (home) { home.textContent = userGreeting(); home.hidden = !userProfile.name; }
+  try { window.CartaoPlanejador && window.CartaoPlanejador.atualizar(); } catch (_) { /* o cartão se atualiza na próxima abertura */ }
 }
 
 // Foto do perfil: fica só neste aparelho (localStorage), reduzida e recortada em quadrado; nunca vai para a nuvem.
@@ -518,35 +520,36 @@ function applyProfilePhoto() {
   const url = getProfilePhoto();
   document.querySelectorAll('.profile-avatar').forEach(el => { el.classList.toggle('has-photo', !!url); el.style.backgroundImage = url ? `url("${url}")` : ''; });
   const rm = document.getElementById('profile-photo-remove'); if (rm) rm.hidden = !url;
+  try { window.CartaoPlanejador && window.CartaoPlanejador.atualizar(); } catch (_) { /* idem */ }
 }
 // Escolha da foto: a galeria nativa do aparelho abre pelo <input type="file" accept="image/*"> e, depois de escolher,
 // o editor de recorte (arrastar + pinça/controle de zoom, máscara redonda como no X) define o enquadramento.
-function setProfilePhotoFromFile(file) {
+function setProfilePhotoFromFile(file, destino) {   // destino(dataURL): quem recebe a foto pronta (padrão: foto do perfil); o cartão do Planejador usa o seu
   if (!file || !/^image\//.test(file.type)) { showToast({ text: T('Escolha um arquivo de imagem.'), mode: 'error' }); return; }
   // Mesmo editor de imagem da FarmacIA (cortar, girar, desenhar). Ao confirmar, a imagem editada segue para o recorte redondo.
   // Sem o editor (ou se ele falhar), vai direto ao recorte, como antes.
   if (window.EditorImagem && typeof window.EditorImagem.abrir === 'function' && !window.EditorImagem.aberto()) {
     try {
       window.EditorImagem.abrir(file, {
-        aoConfirmar: blob => openPhotoCropperFromBlob(blob || file),
+        aoConfirmar: blob => openPhotoCropperFromBlob(blob || file, destino),
         aoCancelar: () => {}
       });
       return;
     } catch (_) { /* usa o recorte direto */ }
   }
-  openPhotoCropperFromBlob(file);
+  openPhotoCropperFromBlob(file, destino);
 }
-function openPhotoCropperFromBlob(file) {
+function openPhotoCropperFromBlob(file, destino) {
   const img = new Image(), src = URL.createObjectURL(file);
   img.onload = () => {
     if (!img.naturalWidth || !img.naturalHeight) { URL.revokeObjectURL(src); showToast({ text: T('Não foi possível abrir essa imagem.'), mode: 'error' }); return; }
-    openPhotoCropper(img, src);
+    openPhotoCropper(img, src, destino);
   };
   img.onerror = () => { URL.revokeObjectURL(src); showToast({ text: T('Não foi possível abrir essa imagem.'), mode: 'error' }); };
   img.src = src;
 }
 
-function openPhotoCropper(img, src) {
+function openPhotoCropper(img, src, destino) {
   if (document.getElementById('photo-crop')) return;
   const previousFocus = document.activeElement;
   const iw = img.naturalWidth, ih = img.naturalHeight;
@@ -643,8 +646,10 @@ function openPhotoCropper(img, src) {
       const c = document.createElement('canvas'); c.width = c.height = S;
       const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, S, S);
       ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, sx, sy, side, side, 0, 0, S, S);
-      localStorage.setItem(PHOTO_KEY, c.toDataURL('image/jpeg', 0.88));
-      applyProfilePhoto(); close();
+      const dataUrl = c.toDataURL('image/jpeg', 0.88);
+      if (typeof destino === 'function') destino(dataUrl);
+      else { localStorage.setItem(PHOTO_KEY, dataUrl); applyProfilePhoto(); }
+      close();
     } catch (_) { showToast({ text: T('Não foi possível salvar a foto.'), mode: 'error' }); }
   });
   window.addEventListener('resize', layout);

@@ -1,0 +1,304 @@
+/* cartao-planejador.js — cartão da aba "O que puxar?" (window.CartaoPlanejador).
+ *
+ * Mostra foto, nome, período, turno, as matérias que o usuário marcou (em pílulas) e barras dinâmicas de créditos e horas.
+ *  - Foto e nome começam iguais aos de "Meu perfil", mas podem ser trocados AQUI sem mexer no perfil nem no menu
+ *    (ficam em localStorage "planejador_cartao_v1"; apagar o override volta ao perfil).
+ *  - Período e turno sempre seguem "Meu perfil" ("Não informado" quando vazios).
+ *  - Mais de 32 créditos (limite do SIGA): barra vermelha carmesim + triângulo piscando com explicação.
+ *  - Compartilhar: a imagem é desenhada a partir das medidas reais do cartão na tela (mesma largura, quebras e cores).
+ * Os dados das disciplinas (disciplinas.js) só são lidos, nunca alterados. */
+(function (root) {
+  'use strict';
+  var doc = root.document;
+  if (!doc || root.CartaoPlanejador) return;
+
+  var KEY = 'planejador_cartao_v1';
+  var MAX_CRED = (typeof SIGA_MAX_CRED === 'number') ? SIGA_MAX_CRED : 32;
+  var HORAS_REF = 480;          // 32 créditos × 15 h: escala da barra de horas
+  var LIMITE_PILULA = 18;       // nomes maiores que isto viram "Primeira..." (toque para ver o nome inteiro)
+  var ultimo = { selecionadas: [], creditos: 0, horas: 0 };
+  var tipAtual = null;
+
+  function $(id) { return doc.getElementById(id); }
+  function tr(s) { try { return typeof T === 'function' ? T(s) : s; } catch (_) { return s; } }
+  function ler() { try { var o = JSON.parse(root.localStorage.getItem(KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (_) { return {}; } }
+  function gravar(o) {
+    try {
+      var vazio = !o.nome && !o.foto;
+      if (vazio) root.localStorage.removeItem(KEY); else root.localStorage.setItem(KEY, JSON.stringify(o));
+    } catch (_) { /* sem armazenamento: vale só nesta sessão */ }
+  }
+  function limparNome(v) { return String(v || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24); }
+  function fotoValida(v) { return typeof v === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v) ? v : ''; }
+
+  /* ---------- apelidos: "Físico-Química II" → "Fisqui II", "Cuidado Integrado em Farmácia I" → "CIF I" ---------- */
+  var EXIBE = { fisqui: 'Fisqui', cif: 'CIF', pcq: 'PCQ', bqm: 'BQM', qfm: 'QFM', orgexp: 'OrgExp' };
+  function norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function apelido(d) {
+    var nome = d.nome || '', m;
+    if ((m = /\(([A-Za-z]{2,6}(?: [IVX]+)?)\)\s*$/.exec(nome))) return m[1];                       // "(PCQ I)", "(MACF)", "(TCC)"
+    if ((m = /^Produ[cç][aã]o e Controle de Qualidade (?:de Produtos Farmac[eê]uticos|em Farm[aá]cia) ([IVX]+)\s*$/.exec(nome))) return 'PCQ ' + m[1];
+    var A = (typeof aliasesPesquisaDisciplinas !== 'undefined') ? aliasesPesquisaDisciplinas : null;
+    if (!A) return '';
+    var nn = norm(nome), melhor = '', tam = 0;
+    Object.keys(A).forEach(function (k) {
+      var exp = A[k]; if (!EXIBE[k] || exp.length <= tam) return;
+      if (nn === exp || nn.indexOf(exp + ' ') === 0) {
+        var resto = nn.slice(exp.length).trim();
+        if (resto === '' || resto === 'ff' || /^[ivx]+$/.test(resto)) { melhor = EXIBE[k] + (resto && resto !== 'ff' ? ' ' + resto.toUpperCase() : ''); tam = exp.length; }
+      }
+    });
+    return melhor;
+  }
+  function rotulo(d) {
+    var ap = apelido(d), base = ap || d.nome || d.codigo, completo = d.nome || d.codigo;
+    if (base.length > LIMITE_PILULA) { var p = base.split(' ')[0]; base = (p.length > 12 ? p.slice(0, 12) : p) + '...'; }
+    return { texto: base, completo: completo, reduzido: base !== completo };
+  }
+
+  /* ---------- balão de informação (sem sombra e sem blur) ---------- */
+  function fecharTip() { if (tipAtual) { tipAtual.remove(); tipAtual = null; } }
+  function abrirTip(ancora, texto) {
+    var card = $('planner-card'); if (!card) return;
+    if (tipAtual && tipAtual.getAttribute('data-ancora') === (ancora.id || ancora.textContent)) { fecharTip(); return; }
+    fecharTip();
+    var tip = doc.createElement('div'); tip.className = 'pcard-tip'; tip.setAttribute('role', 'status'); tip.setAttribute('data-no-i18n', '');
+    tip.setAttribute('data-ancora', ancora.id || ancora.textContent); tip.textContent = texto;
+    card.appendChild(tip);
+    var cr = card.getBoundingClientRect(), ar = ancora.getBoundingClientRect(), tr_ = tip.getBoundingClientRect();
+    var cx = ar.left + ar.width / 2 - cr.left, esq = Math.max(8, Math.min(cr.width - tr_.width - 8, cx - tr_.width / 2));
+    var acima = ar.top - cr.top - tr_.height - 9 >= 4;
+    tip.style.left = esq + 'px';
+    tip.style.top = (acima ? ar.top - cr.top - tr_.height - 9 : ar.bottom - cr.top + 9) + 'px';
+    tip.classList.add(acima ? 'is-acima' : 'is-abaixo');
+    tip.style.setProperty('--seta', Math.max(10, Math.min(tr_.width - 10, cx - esq)) + 'px');
+    tipAtual = tip;
+  }
+  doc.addEventListener('pointerdown', function (e) { if (tipAtual && !e.target.closest('.pcard-tip, .pcard-pill, .pcard-warn')) fecharTip(); }, true);
+  doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') fecharTip(); });
+  root.addEventListener('scroll', fecharTip, true);
+
+  /* ---------- desenho do cartão na tela ---------- */
+  function nomeAtual() { var o = ler(); return limparNome(o.nome) || limparNome(root.UserProfile && root.UserProfile.name()); }
+  function fotoAtual() { var o = ler(); return fotoValida(o.foto) || (typeof root.perfilFotoDataUrl === 'function' ? root.perfilFotoDataUrl() : ''); }
+
+  function renderizar() {
+    var card = $('planner-card'); if (!card) return;
+    var perfil = root.UserProfile ? root.UserProfile.get() : { period: '', shift: '' };
+    var naoInf = tr('Não informado');
+    var nome = nomeAtual(), el;
+    if ((el = $('pcard-name')) && !el.classList.contains('is-editando')) { el.textContent = nome || naoInf; el.classList.toggle('is-vazio', !nome); }
+    if ((el = $('pcard-period'))) { el.textContent = perfil.period ? perfil.period + 'º ' + tr('Período') : naoInf; el.classList.toggle('is-vazio', !perfil.period); }
+    if ((el = $('pcard-shift'))) { el.textContent = perfil.shift ? tr(perfil.shift === 'noturno' ? 'Noturno' : 'Integral') : naoInf; el.classList.toggle('is-vazio', !perfil.shift); }
+    var f = fotoAtual(), foto = $('pcard-photo');
+    if (foto) { foto.classList.toggle('has-photo', !!f); foto.style.backgroundImage = f ? 'url("' + f + '")' : ''; }
+
+    // pílulas das matérias marcadas
+    var box = $('pcard-pills'), vazio = $('pcard-empty'); fecharTip();
+    if (box) {
+      box.textContent = '';
+      ultimo.selecionadas.forEach(function (d) {
+        var r = rotulo(d), p = doc.createElement(r.reduzido ? 'button' : 'span');
+        p.className = 'pcard-pill'; p.textContent = r.texto; p.setAttribute('data-no-i18n', '');
+        if (r.reduzido) {
+          p.type = 'button'; p.setAttribute('aria-label', r.completo);
+          p.addEventListener('click', function () { abrirTip(p, r.completo); });
+        } else p.title = r.completo;
+        box.appendChild(p);
+      });
+      if (vazio) vazio.hidden = ultimo.selecionadas.length > 0;
+    }
+
+    // barras
+    var cred = ultimo.creditos || 0, horas = ultimo.horas || 0, passou = cred > MAX_CRED;
+    if ((el = $('pcard-num-cred'))) el.textContent = String(cred);
+    if ((el = $('pcard-num-hours'))) el.textContent = String(horas);
+    if ((el = $('pcard-fill-cred'))) el.style.setProperty('--v', String(Math.max(0, Math.min(1, cred / MAX_CRED))));
+    if ((el = $('pcard-fill-hours'))) el.style.setProperty('--v', String(Math.max(0, Math.min(1, horas / HORAS_REF))));
+    var bc = $('pcard-bar-cred'); if (bc) bc.classList.toggle('is-excesso', passou);
+    var w = $('pcard-warn'); if (w) w.hidden = !passou;
+  }
+
+  function dados(d) {
+    ultimo = { selecionadas: Array.isArray(d && d.selecionadas) ? d.selecionadas : [], creditos: +(d && d.creditos) || 0, horas: +(d && d.horas) || 0 };
+    renderizar();
+  }
+
+  /* ---------- nome editável ---------- */
+  function editarNome() {
+    var b = $('pcard-name'); if (!b || b.classList.contains('is-editando')) return;
+    var inp = doc.createElement('input'); inp.type = 'text'; inp.className = 'pcard-value pcard-name-in'; inp.maxLength = 24;
+    inp.setAttribute('aria-label', tr('Nome no cartão')); inp.autocomplete = 'off'; inp.spellcheck = false; inp.autocapitalize = 'words';
+    inp.value = nomeAtual(); b.classList.add('is-editando'); b.textContent = ''; b.appendChild(inp);
+    inp.focus({ preventScroll: true }); inp.select();
+    var feito = false;
+    function fechar(salvar) {
+      if (feito) return; feito = true;
+      if (salvar) {
+        var o = ler(), v = limparNome(inp.value), padrao = limparNome(root.UserProfile && root.UserProfile.name());
+        if (!v || v === padrao) delete o.nome; else o.nome = v;
+        gravar(o);
+      }
+      b.classList.remove('is-editando'); renderizar();
+    }
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); fechar(true); } else if (e.key === 'Escape') { e.preventDefault(); fechar(false); } });
+    inp.addEventListener('blur', function () { fechar(true); });
+  }
+
+  /* ---------- foto do cartão (editor padrão do site; não altera a foto do perfil) ---------- */
+  function ligarFoto() {
+    var input = $('pcard-photo-input'); if (!input) return;
+    function abrir() { if (typeof root.pickImage === 'function') root.pickImage(input); else input.click(); }
+    $('pcard-photo').addEventListener('click', abrir);
+    $('pcard-photo-edit').addEventListener('click', abrir);
+    input.addEventListener('change', function () {
+      var f = input.files && input.files[0]; input.value = '';
+      if (!f || typeof root.setProfilePhotoFromFile !== 'function') return;
+      root.setProfilePhotoFromFile(f, function (dataUrl) { var o = ler(); o.foto = fotoValida(dataUrl); if (!o.foto) delete o.foto; gravar(o); renderizar(); });
+    });
+  }
+
+  /* ---------- aviso dos 32 créditos ---------- */
+  function ligarAviso() {
+    var w = $('pcard-warn'); if (!w) return;
+    w.addEventListener('click', function () { abrirTip(w, tr('O SIGA não permite mais de 32 créditos em um período. Selecione menos.')); });
+  }
+
+  /* ---------- imagem do cartão (canvas desenhado com as medidas reais do DOM) ---------- */
+  function carregarImagem(src) { return new Promise(function (ok, erro) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = erro; i.src = src; }); }
+  function arredondado(c, x, y, w, h, r) {
+    if (typeof r === 'number') r = [r, r, r, r];
+    var m = Math.min(w, h) / 2; r = r.map(function (v) { return Math.max(0, Math.min(v, m)); });
+    c.beginPath(); c.moveTo(x + r[0], y); c.lineTo(x + w - r[1], y); c.arcTo(x + w, y, x + w, y + r[1], r[1]);
+    c.lineTo(x + w, y + h - r[2]); c.arcTo(x + w, y + h, x + w - r[2], y + h, r[2]); c.lineTo(x + r[3], y + h); c.arcTo(x, y + h, x, y + h - r[3], r[3]);
+    c.lineTo(x, y + r[0]); c.arcTo(x, y, x + r[0], y, r[0]); c.closePath();
+  }
+  function raios(cs) { return [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius].map(function (v) { return parseFloat(v) || 0; }); }
+  function linhasDe(el) {
+    var out = [];
+    Array.prototype.forEach.call(el.childNodes, function (n) {
+      if (n.nodeType !== 3 || !n.nodeValue.trim()) return;
+      var re = /\S+/g, m, grupos = [];
+      while ((m = re.exec(n.nodeValue))) {
+        var r = doc.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+        var q = r.getClientRects()[0]; if (!q) continue;
+        var g = grupos.length ? grupos[grupos.length - 1] : null;
+        if (g && Math.abs(g.top - q.top) < 3) g.texto += ' ' + m[0]; else grupos.push({ top: q.top, left: q.left, height: q.height, texto: m[0] });
+      }
+      out = out.concat(grupos);
+    });
+    return out;
+  }
+  function texto(c, el, cr, cor) {
+    var cs = getComputedStyle(el);
+    c.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+    if ('letterSpacing' in c) { try { c.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing; } catch (_) { /* sem suporte */ } }
+    c.fillStyle = cor || cs.color; c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+    linhasDe(el).forEach(function (l) {
+      var mt = c.measureText(l.texto), asc = mt.fontBoundingBoxAscent || parseFloat(cs.fontSize) * 0.8;
+      c.fillText(l.texto, l.left - cr.left, l.top - cr.top + asc);
+    });
+  }
+  function gerarImagem() {
+    var card = $('planner-card'); if (!card) return Promise.reject(new Error('sem cartão'));
+    fecharTip();
+    var ed = card.querySelector('.pcard-name-in'); if (ed) ed.blur();
+    return (doc.fonts && doc.fonts.ready ? doc.fonts.ready : Promise.resolve()).then(function () {
+      var cr = card.getBoundingClientRect(), S = Math.min(3, Math.max(2, root.devicePixelRatio || 2));
+      var cv = doc.createElement('canvas'); cv.width = Math.round(cr.width * S); cv.height = Math.round(cr.height * S);
+      var c = cv.getContext('2d'); c.scale(S, S);
+      var cs = getComputedStyle(card);
+      arredondado(c, 0, 0, cr.width, cr.height, raios(cs)); c.fillStyle = cs.backgroundColor; c.fill();
+      var rel = function (el) { var r = el.getBoundingClientRect(); return { x: r.left - cr.left, y: r.top - cr.top, w: r.width, h: r.height }; };
+
+      // foto
+      var fb = $('pcard-photo'), fr = rel(fb), fcs = getComputedStyle(fb), url = fotoAtual();
+      c.save(); c.beginPath(); c.arc(fr.x + fr.w / 2, fr.y + fr.h / 2, fr.w / 2, 0, Math.PI * 2); c.clip();
+      c.fillStyle = fcs.backgroundColor; c.fillRect(fr.x, fr.y, fr.w, fr.h);
+      var pronto = url ? carregarImagem(url).then(function (img) {
+        var lado = Math.min(img.naturalWidth, img.naturalHeight), sx = (img.naturalWidth - lado) / 2, sy = (img.naturalHeight - lado) / 2;
+        c.drawImage(img, sx, sy, lado, lado, fr.x, fr.y, fr.w, fr.h);
+      }) : Promise.resolve().then(function () {
+        var ph = fb.querySelector('.pcard-photo-ph'), k = fr.w / 96, pcs = getComputedStyle(ph); c.fillStyle = pcs.fill && pcs.fill !== 'none' ? pcs.fill : '#fff';
+        c.save(); c.translate(fr.x, fr.y); c.scale(k, k); c.beginPath(); c.arc(48, 36, 15, 0, Math.PI * 2); c.fill(); c.fill(new Path2D('M17 88c2-17 14-26 31-26s29 9 31 26z')); c.restore();
+      });
+      return pronto.catch(function () { /* foto ilegível: fica o círculo */ }).then(function () {
+        c.restore();
+        // textos
+        card.querySelectorAll('.pcard-label, .pcard-value, .pcard-bar-num > span, .pcard-bar-lab').forEach(function (el) { if (!el.closest('.pcard-pill')) texto(c, el, cr); });
+        // pílulas
+        card.querySelectorAll('.pcard-pill').forEach(function (p) {
+          var r = rel(p), pcs = getComputedStyle(p);
+          arredondado(c, r.x + .75, r.y + .75, r.w - 1.5, r.h - 1.5, raios(pcs)); c.fillStyle = pcs.backgroundColor; c.fill();
+          c.lineWidth = parseFloat(pcs.borderTopWidth) || 1.5; c.strokeStyle = pcs.borderTopColor; c.stroke();
+          texto(c, p, cr);
+        });
+        // barras
+        card.querySelectorAll('.pcard-fill').forEach(function (b) { var r = rel(b), bcs = getComputedStyle(b); arredondado(c, r.x, r.y, r.w, r.h, raios(bcs)); c.fillStyle = bcs.backgroundColor; c.fill(); });
+        // triângulo de aviso (aparece na imagem só quando está visível na tela)
+        var w = $('pcard-warn');
+        if (w && !w.hidden) {
+          var wr = rel(w), k = wr.w / 24, wcs = getComputedStyle(w);
+          c.save(); c.translate(wr.x, wr.y); c.scale(k, k);
+          c.fillStyle = wcs.color; c.fill(new Path2D('M12 2.6 22.4 20.6H1.6z')); c.lineJoin = 'round'; c.lineWidth = 1.6; c.strokeStyle = wcs.color; c.stroke(new Path2D('M12 2.6 22.4 20.6H1.6z'));
+          c.strokeStyle = '#fff'; c.lineWidth = 2.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(12, 9.2); c.lineTo(12, 14.4); c.stroke();
+          c.fillStyle = '#fff'; c.beginPath(); c.arc(12, 17.4, 1.25, 0, Math.PI * 2); c.fill(); c.restore();
+        }
+        return new Promise(function (ok, erro) { cv.toBlob(function (b) { b ? ok(b) : erro(new Error('toBlob')); }, 'image/png'); });
+      });
+    });
+  }
+
+  /* ---------- menu de compartilhamento ---------- */
+  var sheet = null;
+  function fecharSheet() { if (!sheet) return; if (sheet.url) URL.revokeObjectURL(sheet.url); sheet.el.remove(); doc.removeEventListener('keydown', sheet.tecla, true); var f = sheet.foco; sheet = null; try { f && f.focus({ preventScroll: true }); } catch (_) { /* foco perdido */ } }
+  function abrirCompartilhar() {
+    if (sheet) return;
+    var el = doc.createElement('div'); el.className = 'pcard-sheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', tr('Compartilhar cartão'));
+    el.setAttribute('data-no-tab-swipe', 'true');
+    el.innerHTML = '<div class="pcard-sheet-box"><p class="pcard-sheet-t"></p><div class="pcard-sheet-prev" aria-live="polite"><span class="pcard-sheet-wait"></span></div><div class="pcard-sheet-acts"></div><button type="button" class="pcard-sheet-x"></button></div>';
+    el.querySelector('.pcard-sheet-t').textContent = tr('Compartilhar cartão');
+    el.querySelector('.pcard-sheet-wait').textContent = tr('Preparando a imagem…');
+    el.querySelector('.pcard-sheet-x').textContent = tr('Fechar');
+    doc.body.appendChild(el);
+    var estado = { el: el, url: '', foco: doc.activeElement, tecla: function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fecharSheet(); } } };
+    sheet = estado; doc.addEventListener('keydown', estado.tecla, true);
+    el.addEventListener('pointerdown', function (e) { if (e.target === el) fecharSheet(); });
+    el.querySelector('.pcard-sheet-x').addEventListener('click', fecharSheet);
+    el.querySelector('.pcard-sheet-x').focus({ preventScroll: true });
+    gerarImagem().then(function (blob) {
+      if (sheet !== estado) return;
+      estado.url = URL.createObjectURL(blob);
+      var prev = el.querySelector('.pcard-sheet-prev'); prev.textContent = '';
+      var img = doc.createElement('img'); img.src = estado.url; img.alt = tr('Prévia do cartão'); prev.appendChild(img);
+      var acts = el.querySelector('.pcard-sheet-acts');
+      var arq = new File([blob], 'meu-cartao-planejador.png', { type: 'image/png' });
+      function botao(txt, fn) { var b = doc.createElement('button'); b.type = 'button'; b.className = 'pcard-sheet-b'; b.textContent = tr(txt); b.addEventListener('click', fn); acts.appendChild(b); return b; }
+      var msg = doc.createElement('p'); msg.className = 'pcard-sheet-msg'; msg.setAttribute('role', 'status'); el.querySelector('.pcard-sheet-box').insertBefore(msg, el.querySelector('.pcard-sheet-x'));
+      var dizer = function (t) { msg.textContent = tr(t); };
+      if (navigator.canShare && navigator.share) {
+        var ok = false; try { ok = navigator.canShare({ files: [arq] }); } catch (_) { ok = false; }
+        if (ok) botao('Enviar para…', function () { navigator.share({ files: [arq], title: tr('Meu planejamento') }).catch(function (e) { if (e && e.name !== 'AbortError') dizer('Não foi possível abrir o compartilhamento.'); }); }).classList.add('is-primario');
+      }
+      botao('Salvar imagem', function () { var a = doc.createElement('a'); a.href = estado.url; a.download = arq.name; doc.body.appendChild(a); a.click(); a.remove(); dizer('Imagem salva.'); });
+      if (root.ClipboardItem && navigator.clipboard && navigator.clipboard.write) botao('Copiar imagem', function () {
+        navigator.clipboard.write([new root.ClipboardItem({ 'image/png': blob })]).then(function () { dizer('Imagem copiada.'); }, function () { dizer('Não foi possível copiar a imagem.'); });
+      });
+      if (!acts.querySelector('.is-primario')) acts.firstChild.classList.add('is-primario');
+    }).catch(function () {
+      if (sheet !== estado) return;
+      el.querySelector('.pcard-sheet-prev').textContent = tr('Não foi possível gerar a imagem.');
+    });
+  }
+
+  function iniciar() {
+    if (!$('planner-card')) return;
+    $('pcard-name').addEventListener('click', editarNome);
+    $('pcard-share').addEventListener('click', abrirCompartilhar);
+    ligarFoto(); ligarAviso(); renderizar();
+    try { if (typeof updatePlannerSummary === 'function') updatePlannerSummary(); } catch (_) { /* a primeira marcação atualiza o cartão */ }
+  }
+
+  root.CartaoPlanejador = { dados: dados, atualizar: renderizar, imagem: gerarImagem, apelido: apelido, rotulo: rotulo, compartilhar: abrirCompartilhar };
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+})(window);
