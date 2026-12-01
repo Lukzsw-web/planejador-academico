@@ -1382,6 +1382,27 @@
       dados: [f(n1) + " " + m[2] + " → " + f(t1) + " " + m[4], f(n2) + " " + m[2] + " → t₂"],
       passos: ["Grandezas inversamente proporcionais (dobrando " + m[2] + ", o tempo cai pela metade)", "t₂ = " + f(n1) + " × " + f(t1) + " ÷ " + f(n2)], resultado: "t₂ = " + f(x, { sig: 10 }) + " " + m[4] });
   }
+  // Compra de quantidade fixa com preço unitário e desconto percentual explícitos.
+  function solCompraDesconto(c) {
+    var n = c.n;
+    if (!/\b(comprou|compra|comprar|pagou|pagar|produtos?|itens?)\b/.test(n) || !/\b(desconto|descont\\w*)\b/.test(n)) return null;
+    var mq = new RegExp('\\b(' + NUMRE + ')\\s+(?:produtos?|itens?|unidades?)\\b').exec(n);
+    var mp = new RegExp('r\\$\\s*(' + NUMRE + ')').exec(n);
+    var md = new RegExp('descont\\w*\\s+(?:de\\s+)?(' + NUMRE + ')\\s*(?:%|porcento)').exec(n);
+    if (!mq || !mp || !md) return null;
+    var qtd = lerNumero(mq[1]), unit = lerNumero(mp[1]), pct = lerNumero(md[1]);
+    if (!(qtd > 0) || !(unit >= 0) || !(pct >= 0 && pct <= 100)) return null;
+    if (!/\b(cada|por unidade|unitario|unitaria)\b/.test(n)) return null;
+    var subtotal = qtd * unit, desconto = subtotal * pct / 100, total = subtotal - desconto;
+    return res({ id: "compra-desconto", titulo: "Compra com desconto percentual",
+      formula: "total = quantidade × preço unitário × (1 − desconto/100)",
+      dados: [f(qtd) + " produtos", "Preço unitário = R$ " + f(unit, { dec: 2 }), "Desconto = " + f(pct) + "%"],
+      passos: ["Subtotal = " + f(qtd) + " × R$ " + f(unit, { dec: 2 }) + " = R$ " + f(subtotal, { dec: 2 }),
+        "Desconto = R$ " + f(subtotal, { dec: 2 }) + " × " + f(pct) + "/100 = R$ " + f(desconto, { dec: 2 }),
+        "Total pago = R$ " + f(subtotal, { dec: 2 }) + " − R$ " + f(desconto, { dec: 2 })],
+      resultado: "Total pago = R$ " + f(total, { dec: 2 }) });
+  }
+
   // Produção com máquinas e tempo: ambas as grandezas são diretamente proporcionais à produção.
   // Só assume o modelo quando o enunciado fornece dois valores de cada variável e declara produtividade igual.
   function solProducaoMaquinas(c) {
@@ -1436,7 +1457,7 @@
       dados: ["Decimal " + m[1] + "," + m[2] + " (" + casas + (casas > 1 ? " casas decimais)" : " casa decimal)")],
       passos: [m[1] + "," + m[2] + " = " + nu + "/" + den, "MDC(" + nu + ", " + den + ") = " + g, nu + "/" + den + " = " + (nu / g) + "/" + (den / g)], resultado: m[1] + "," + m[2] + " = " + (nu / g) + "/" + (den / g) });
   }
-  var SOLUCIONADORES = [solProducaoMaquinas, solProblemaTexto, solRegraTresUnidades, solRegraTresAgentes, solPercSucessivas, solDecimalFracao, solProporcaoVolume, solConversao, solMolar, solDiluicao, solPorcentagem, solPH, solConcentracao, solFarmacocinetica, solFarmacotecnica,
+  var SOLUCIONADORES = [solCompraDesconto, solProducaoMaquinas, solProblemaTexto, solRegraTresUnidades, solRegraTresAgentes, solPercSucessivas, solDecimalFracao, solProporcaoVolume, solConversao, solMolar, solDiluicao, solPorcentagem, solPH, solConcentracao, solFarmacocinetica, solFarmacotecnica,
     solRegraDeTres, solInteiros, solFracoes, solNotacao, solCombinatoria, solProbabilidade, solMatriz, solEquacao,
     solAcademico, solEstatistica, solExpressao];
 
