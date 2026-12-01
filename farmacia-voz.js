@@ -124,6 +124,7 @@
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } })
       .then(function (stream) {
         media = stream; chunks = [];
+        try { garantirWorker().postMessage({ type: 'load' }); } catch (_) {}
         var mime = mimePreferido();
         recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
         recorder.addEventListener('dataavailable', function (e) { if (e.data && e.data.size) chunks.push(e.data); });
