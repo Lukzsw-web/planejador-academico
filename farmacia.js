@@ -2090,26 +2090,25 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
           }
           return;
         }
-      var res, calculado = null, qc = q, qCalc = q;
+      var res, calculado = null, qc = q;
       preFala = '';
-      // Camada central de interpretação (farmacia-interpretacao.js): normaliza, entende conversa/gíria/pedido de ajuda e reescreve
-      // frases com ruído ("n entendi oq é X") para a forma que os classificadores entendem. O texto original continua no balão.
+      // Uma única representação textual alimenta todos os motores. O original permanece em q/ultimoOriginal
+      // para histórico e referência; corpo/canônico substituem qc sem deixar um motor com texto obsoleto.
       try {
         var it0 = (!viaIA && !awaiting && !tema && window.FarmaInterp) ? window.FarmaInterp.preparar(q) : null;
         if (it0 && it0.resposta) { finishNota(R(it0.resposta.html, it0.resposta.chips || [])); return; }
-        if (it0 && it0.corpo) { qc = it0.corpo; qCalc = it0.corpo; if (it0.prefixo) preFala = '<p>' + esc(it0.prefixo) + '</p>'; }
-        if (it0 && it0.canonico) { qc = it0.canonico; if (it0.prefixo) preFala = '<p>' + esc(it0.prefixo) + '</p>'; }
+        if (it0 && it0.corpo) qc = it0.corpo;
+        if (it0 && it0.canonico) qc = it0.canonico;
+        if (it0 && it0.prefixo) preFala = '<p>' + esc(it0.prefixo) + '</p>';
       } catch (errI) { console.warn('FarmacIA interpretação:', errI); qc = q; preFala = ''; }
       ultimoOriginal = q; if (window.FarmaInterp) window.FarmaInterp._ultimo = q;
-      // Motor de cálculo offline (farmacia-calculo.js): contas, conversões, farmácia e notas; só assume o que é conta.
-      // Enunciados longos (várias linhas, dados + pergunta) vão primeiro para o resolvedor de problemas (farmacia-problemas.js);
-      // frases curtas continuam no motor de cálculo, que cai no resolvedor quando pede dados que o enunciado completo já traz.
+      // Primeiro tenta reconhecer o problema contextualizado. O motor de expressão só recebe a pergunta
+      // quando o resolvedor de enunciados não identifica uma solução aplicável.
       try {
-        if (!viaIA && !awaiting && !tema && window.FarmaCalculo) {
-          var longoQ = qCalc.trim().split(/\s+/).length >= 14 || /\n/.test(qCalc), probs = window.FarmaProblemas;
-          if (longoQ && probs) calculado = probs.tentar(qCalc);
-          if (!calculado) calculado = window.FarmaCalculo.tentar(qCalc);
-          if (probs && (!calculado || calculado.id === 'pedido')) { var pp = probs.tentar(qCalc); if (pp) calculado = pp; }
+        if (!viaIA && !awaiting && !tema) {
+          var probs = window.FarmaProblemas;
+          if (probs) calculado = probs.tentar(qc);
+          if (!calculado && window.FarmaCalculo) calculado = window.FarmaCalculo.tentar(qc);
         }
       } catch (errC) { console.warn('FarmacIA cálculo:', errC); calculado = null; }
       if (calculado) {
@@ -2120,7 +2119,7 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
       // Camada química (farmacia-quimica.js): pedidos de estrutura/SMILES. O RDKit é carregado só aqui, sob demanda;
       // a resposta é uma Promise (carregar o motor leva tempo) e o desenho é feito depois, em hidratar().
       try {
-        var quim = (!viaIA && !awaiting && !tema && window.FarmaQuimica) ? (window.FarmaQuimica.tentar(q) || (qCalc !== q ? window.FarmaQuimica.tentar(qCalc) : null)) : null;
+        var quim = (!viaIA && !awaiting && !tema && window.FarmaQuimica) ? (window.FarmaQuimica.tentar(qc)) : null;
         if (quim) {
           if (quim.promessa && typeof quim.promessa.then === 'function') {
             quim.promessa.then(function (rq) { finishNota(R(rq.html, rq.chips || [])); },

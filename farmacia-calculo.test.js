@@ -89,6 +89,20 @@ ok("proporção com 'há'", "Tenho 250 mg em 5 mL. Quanto há em 20 mL?", "1.000
 nulo("meia vida não é conta", "tem como me explicar o que é meia vida de um jeito facil");
 seq("pendência não sequestra pergunta de conteúdo", [["me ajuda com uma conta de diluição", ["C1"]]]);
 (function () { C.limparContexto(); C.tentar("me ajuda com uma conta de diluição"); var r = C.tentar("tem como me explicar o que é meia vida de um jeito facil"); if (!r) pass++; else { fail++; falhas.push("pendência sequestrou: " + txt(r.html).slice(0, 100)); } })();
+ok("compra de vários produtos com desconto", "Uma pessoa comprou 3 produtos por R$ 15 cada e recebeu um desconto de 20%. Quanto pagou?", ["R$ 45,00", "R$ 9,00", "R$ 36,00"]);
+// Regra de produção: máquinas e tempo alteram a produção diretamente.
+ok("produção com máquinas e tempo", "Uma fábrica produz 240 unidades em 6 horas, trabalhando com 4 máquinas. Considerando que todas as máquinas possuem a mesma produtividade e que a jornada será ampliada para 9 horas, mas apenas 3 máquinas estarão funcionando, quantas unidades serão produzidas?", ["270 unidades", "P₂ = P₁"]);
+// Nova pergunta completa não pode herdar o percentual da conta anterior.
+(function () {
+  C.limparContexto();
+  C.tentar("Quanto é 20% de 500?");
+  var r = C.tentar("Um produto custa R$ 240, recebe desconto de 15% e depois sofre aumento de 10%. Qual é o preço final?");
+  var t = txt(r && r.html);
+  if (r && /224,4/.test(t) && !/redução de 20%/.test(t) && !/valor inicial = 1\b/.test(t)) pass++;
+  else { fail++; falhas.push("contexto não contaminou percentuais sucessivos; obtido: " + t.slice(0, 300)); }
+})();
+// "unidades" em contexto de produção é contagem de itens, não partículas químicas (Avogadro).
+nulo("unidades produzidas não acionam massa molar/Avogadro", "Uma fábrica produz 240 unidades em 6 horas, com 4 máquinas. Quantas unidades produzirá em 9 horas com 3 máquinas?");
 // ---- 11. segurança do parser ----
 ["eval(1)", "process.exit()", "constructor.constructor('return 1')()", "__proto__", "this.alert(1)"].forEach(function (s) {
   C.limparContexto(); var r = C.tentar("calcula " + s); // nunca deve executar nada

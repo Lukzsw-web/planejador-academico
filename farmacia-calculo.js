@@ -693,7 +693,7 @@
   function solMolar(c) {
     var n = c.n, sub = acharSubstancia(c.orig), qs = c.qs;
     var querMM = /\b(massa molar|massa molecular|peso molecular|mm d[aeo]s?|massa atomica)\b/.test(n);
-    var mols = /\b(mols?|moles?|quantidade de materia)\b/.test(n), part = /\b(moleculas?|particulas?|atomos?|entidades|avogadro|unidades)\b/.test(n);
+    var mols = /\b(mols?|moles?|quantidade de materia)\b/.test(n), part = /\b(moleculas?|particulas?|atomos?|entidades|avogadro)\b/.test(n) || (/\bunidades?\b/.test(n) && /\b(formula|formula unitaria|soluto|substancia|composto|cristal|mol|avogadro)\b/.test(n));
     if (!(querMM || mols || part)) return null;
     if (/\b(concentracao|molaridade|molar\b(?!\s*d)|mol\/l|molal|ph|poh|diluic|titul)/.test(n) && !querMM && !part) return null;
     var massa = porDim(qs, "massa")[0], qmol = porDim(qs, "quantidade")[0];
@@ -1382,12 +1382,59 @@
       dados: [f(n1) + " " + m[2] + " → " + f(t1) + " " + m[4], f(n2) + " " + m[2] + " → t₂"],
       passos: ["Grandezas inversamente proporcionais (dobrando " + m[2] + ", o tempo cai pela metade)", "t₂ = " + f(n1) + " × " + f(t1) + " ÷ " + f(n2)], resultado: "t₂ = " + f(x, { sig: 10 }) + " " + m[4] });
   }
+  // Compra de quantidade fixa com preço unitário e desconto percentual explícitos.
+  function solCompraDesconto(c) {
+    var n = c.n;
+    if (!/\b(comprou|compra|comprar|pagou|pagar|produtos?|itens?)\b/.test(n) || !/\b(desconto|descont\w*)\b/.test(n)) return null;
+    var mq = new RegExp('\\b(' + NUMRE + ')\\s+(?:produtos?|itens?|unidades?)\\b').exec(n);
+    var mp = new RegExp('r\\$\\s*(' + NUMRE + ')').exec(n);
+    var md = new RegExp('descont\\w*\\s+(?:de\\s+)?(' + NUMRE + ')\\s*(?:%|porcento)').exec(n);
+    if (!mq || !mp || !md) return null;
+    var qtd = lerNumero(mq[1]), unit = lerNumero(mp[1]), pct = lerNumero(md[1]);
+    if (!(qtd > 0) || !(unit >= 0) || !(pct >= 0 && pct <= 100)) return null;
+    if (!/\b(cada|por unidade|unitario|unitaria)\b/.test(n)) return null;
+    var subtotal = qtd * unit, desconto = subtotal * pct / 100, total = subtotal - desconto;
+    return res({ id: "compra-desconto", titulo: "Compra com desconto percentual",
+      formula: "total = quantidade × preço unitário × (1 − desconto/100)",
+      dados: [f(qtd) + " produtos", "Preço unitário = R$ " + f(unit, { dec: 2 }), "Desconto = " + f(pct) + "%"],
+      passos: ["Subtotal = " + f(qtd) + " × R$ " + f(unit, { dec: 2 }) + " = R$ " + f(subtotal, { dec: 2 }),
+        "Desconto = R$ " + f(subtotal, { dec: 2 }) + " × " + f(pct) + "/100 = R$ " + f(desconto, { dec: 2 }),
+        "Total pago = R$ " + f(subtotal, { dec: 2 }) + " − R$ " + f(desconto, { dec: 2 })],
+      resultado: "Total pago = R$ " + f(total, { dec: 2 }) });
+  }
+
+  // Produção com máquinas e tempo: ambas as grandezas são diretamente proporcionais à produção.
+  // Só assume o modelo quando o enunciado fornece dois valores de cada variável e declara produtividade igual.
+  function solProducaoMaquinas(c) {
+    var n = c.n;
+    if (!/\b(produz|produz\w*|producao|fabric\w*)\b/.test(n) || !/\bmaquinas?\b/.test(n) || !/\b(unidades?|pecas|itens)\b/.test(n)) return null;
+    if (!/\b(mesma produtividade|mesma capacidade|mesmo ritmo|produtividade igual)\b/.test(n)) return null;
+    function capturar(re) { var out = [], m; while ((m = re.exec(n))) out.push(lerNumero(m[1])); return out; }
+    var unidades = capturar(new RegExp('\\b(' + NUMRE + ')\\s+(?:unidades?|pecas|itens)\\b', 'g'));
+    var horas = capturar(new RegExp('\\b(' + NUMRE + ')\\s*(?:horas?|hrs?|h)\\b', 'g'));
+    var maquinas = capturar(new RegExp('\\b(' + NUMRE + ')\\s+maquinas?\\b', 'g'));
+    if (unidades.length !== 1 || horas.length < 2 || maquinas.length < 2) return null;
+    var u0 = unidades[0], t0 = horas[0], t1 = horas[1], m0 = maquinas[0], m1 = maquinas[1];
+    if (!(u0 >= 0) || !(t0 > 0) || !(t1 >= 0) || !(m0 > 0) || !(m1 >= 0)) return null;
+    var taxa = u0 / (t0 * m0), final = taxa * t1 * m1;
+    return res({ id: "producao", titulo: "Produção proporcional ao tempo e ao número de máquinas",
+      formula: "P₂ = P₁ × (T₂/T₁) × (M₂/M₁)",
+      dados: [f(u0) + " unidades em " + f(t0) + " h com " + f(m0) + " máquinas", f(t1) + " h com " + f(m1) + " máquinas"],
+      passos: ["Produtividade por máquina e por hora = " + f(u0) + " ÷ (" + f(t0) + " × " + f(m0) + ") = " + f(taxa) + " unidades/(máquina·h)",
+        "Ajuste pelo tempo: " + f(u0) + " × (" + f(t1) + " ÷ " + f(t0) + ")",
+        "Ajuste pelas máquinas: resultado anterior × (" + f(m1) + " ÷ " + f(m0) + ")"],
+      resultado: f(final, { sig: 10 }) + " unidades",
+      nota: "Modelo válido sob a hipótese declarada de produtividade igual e constante, sem perdas ou gargalos." });
+  }
+
   // "aumento de 10% e depois desconto de 10% em 100": percentuais sucessivos incidem sobre o valor já alterado
   function solPercSucessivas(c) {
     var n = c.n, re = new RegExp("\\b(aument\\w*|acresc\\w*|valoriz\\w*|sobe\\w*|subiu|desconto|descont\\w*|diminu\\w*|reduz\\w*|queda|cai\\w*|baix\\w*)\\s+(?:de |em |do |a )?(" + NUMRE + ")\\s*(?:%|porcento)", "g"), ch = [], m;
     while ((m = re.exec(n))) ch.push({ s: /^(aument|acresc|valoriz|sobe|subiu)/.test(m[1]) ? 1 : -1, p: lerNumero(m[2]) });
     if (ch.length < 2) return null;
-    var resto = n.replace(re, " "), mb = new RegExp("(" + NUMRE + ")").exec(resto), base = mb ? lerNumero(mb[1]) : null;
+    var resto = n.replace(re, " ");
+    var mb = new RegExp("(?:r\\$\\s*|(?:valor inicial|preco(?: do produto)?|custa)\\s*(?:de\\s*)?)(" + NUMRE + ")").exec(resto) || new RegExp("(" + NUMRE + ")").exec(resto);
+    var base = mb ? lerNumero(mb[1]) : null;
     var fator = 1, ps = [], v = base;
     ch.forEach(function (x, i) {
       var fi = 1 + x.s * x.p / 100; fator *= fi;
@@ -1410,7 +1457,7 @@
       dados: ["Decimal " + m[1] + "," + m[2] + " (" + casas + (casas > 1 ? " casas decimais)" : " casa decimal)")],
       passos: [m[1] + "," + m[2] + " = " + nu + "/" + den, "MDC(" + nu + ", " + den + ") = " + g, nu + "/" + den + " = " + (nu / g) + "/" + (den / g)], resultado: m[1] + "," + m[2] + " = " + (nu / g) + "/" + (den / g) });
   }
-  var SOLUCIONADORES = [solProblemaTexto, solRegraTresUnidades, solRegraTresAgentes, solPercSucessivas, solDecimalFracao, solProporcaoVolume, solConversao, solMolar, solDiluicao, solPorcentagem, solPH, solConcentracao, solFarmacocinetica, solFarmacotecnica,
+  var SOLUCIONADORES = [solCompraDesconto, solProducaoMaquinas, solProblemaTexto, solRegraTresUnidades, solRegraTresAgentes, solPercSucessivas, solDecimalFracao, solProporcaoVolume, solConversao, solMolar, solDiluicao, solPorcentagem, solPH, solConcentracao, solFarmacocinetica, solFarmacotecnica,
     solRegraDeTres, solInteiros, solFracoes, solNotacao, solCombinatoria, solProbabilidade, solMatriz, solEquacao,
     solAcademico, solEstatistica, solExpressao];
 
@@ -1468,6 +1515,10 @@
 
   function tentar(texto) {
     var c = contexto(texto);
+    // O último cálculo só pode alimentar mensagens explicitamente formuladas como continuação.
+    // Uma nova pergunta completa não deve herdar percentuais, substâncias ou variáveis da anterior.
+    var ehSeguimento = /^(?:e|mas|entao|agora|se|com isso|nesse caso|nesse cenario)\b/.test(c.n);
+    if (!ehSeguimento) memo.ultimo = null;
     var po = porQueOrdem(c.n); if (po) return po;
     if (!c.n || !pareceCalculo(c)) return null;
     if (CONTEXTO_CLINICO.test(c.n) && !VERBO_CALCULO.test(c.n) && !/\b(concentracao|diluic\w*|mg\/ml|falt\w*|aulas?|frequencia|nota|notas|prova|provas|media)\b/.test(c.n)) return null;
