@@ -17,7 +17,7 @@
   function acaoPermitida(a) {
     var n = norm(a);
     return /^(abra|abre|abrir|mostre|mostrar|va para|ir para|volte|voltar|retorne|retornar|inicie|iniciar|comece|comecar|ativa|ative|ativar|desative|desativar|expanda|expandir|recolha|recolher|busque|buscar|procure|localize|encontre|calcule|calcular|calcula|qual|quanto|minha nota|registre|registrar|anote|salve|timer|temporizador|ampulheta|pausar|parar|retomar|continuar|cancelar|zerar|resetar|modo concentracao|sair do modo concentracao|hora de estudar|pausa de|pomodoro|aumentar|diminuir)\b/.test(n) &&
-      !/^(criar|salvar|executar|rodar|iniciar|apagar|excluir|remover|listar) rotina/.test(n);
+      !/^(crie|criar|salve|salvar|execute|executar|rode|rodar|inicie|iniciar|apague|apagar|exclua|excluir|remova|remover|listar|mostre|mostrar) rotina\\b/.test(n) && !/^(listar|mostre|mostrar) minhas rotinas\\b/.test(n);
   }
   function salvar(nome, acoes) {
     nome = String(nome || '').trim().replace(/^["']|["']$/g, '').slice(0, 40);
@@ -32,7 +32,7 @@
   }
   function executar(nome) {
     var lista = ler(), item = lista.find(function (r) { return norm(r.nome) === norm(nome); });
-    if (!item) return { ok: false, erro: 'Não encontrei essa rotina. Diga “listar minhas rotinas”.' };
+    if (!item) return { ok: false, erro: 'Não encontrei essa rotina. Diga “listar minhas rotinas”.' };\n    if (!Array.isArray(item.acoes) || item.acoes.length > MAX_ACOES || item.acoes.some(function (a) { return !acaoPermitida(a); })) return { ok: false, erro: 'Esta rotina contém uma ação inválida e não será executada.' };
     if (!win.FarmaControle || typeof win.FarmaControle.executar !== 'function') return { ok: false, erro: 'O controlador de comandos ainda não está pronto.' };
     var i = 0;
     function proxima() {
