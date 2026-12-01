@@ -1470,7 +1470,7 @@
     var c = contexto(texto);
     // O último cálculo só pode alimentar mensagens explicitamente formuladas como continuação.
     // Uma nova pergunta completa não deve herdar percentuais, substâncias ou variáveis da anterior.
-    var ehSeguimento = /^(?:e|mas|entao|agora|se|com isso|nesse caso|nesse cenario)\\b/.test(c.n);
+    var ehSeguimento = /^(?:e|mas|entao|agora|se|com isso|nesse caso|nesse cenario)\b/.test(c.n);
     if (!ehSeguimento) memo.ultimo = null;
     var po = porQueOrdem(c.n); if (po) return po;
     if (!c.n || !pareceCalculo(c)) return null;
