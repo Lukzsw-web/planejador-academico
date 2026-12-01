@@ -89,6 +89,7 @@ ok("proporção com 'há'", "Tenho 250 mg em 5 mL. Quanto há em 20 mL?", "1.000
 nulo("meia vida não é conta", "tem como me explicar o que é meia vida de um jeito facil");
 seq("pendência não sequestra pergunta de conteúdo", [["me ajuda com uma conta de diluição", ["C1"]]]);
 (function () { C.limparContexto(); C.tentar("me ajuda com uma conta de diluição"); var r = C.tentar("tem como me explicar o que é meia vida de um jeito facil"); if (!r) pass++; else { fail++; falhas.push("pendência sequestrou: " + txt(r.html).slice(0, 100)); } })();
+ok("compra de vários produtos com desconto", "Uma pessoa comprou 3 produtos por R$ 15 cada e recebeu um desconto de 20%. Quanto pagou?", ["R$ 45,00", "R$ 9,00", "R$ 36,00"]);
 // Regra de produção: máquinas e tempo alteram a produção diretamente.
 ok("produção com máquinas e tempo", "Uma fábrica produz 240 unidades em 6 horas, trabalhando com 4 máquinas. Considerando que todas as máquinas possuem a mesma produtividade e que a jornada será ampliada para 9 horas, mas apenas 3 máquinas estarão funcionando, quantas unidades serão produzidas?", ["270 unidades", "P₂ = P₁"]);
 // Nova pergunta completa não pode herdar o percentual da conta anterior.
