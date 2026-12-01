@@ -355,7 +355,7 @@
       }
       if (/\b(agenda|calendario|agenda academica)\b/.test(n) && win.Calendario && win.Calendario.abrir) { win.Calendario.abrir(); sucesso('Calendário aberto.'); return true; }
       if (/\b(anotacoes|minhas notas)\b/.test(n) && win.Notas && win.Notas.open) { win.Notas.open(); sucesso('Anotações abertas.'); return true; }
-      if (/\b(relogio|cronometro|temporizador|ampulheta)\b/.test(n) && win.Relogio) { win.Relogio.abrir(/cronometro/.test(n) ? 'crono' : 'agenda'); sucesso('Relógio aberto.'); return true; }
+      if (/\b(relogio|cronometro|temporizador|ampulheta)\b/.test(n) && win.Relogio) { win.Relogio.abrir(/cronometro/.test(n) ? 'crono' : /temporizador|ampulheta/.test(n) ? 'temporizador' : 'agenda'); sucesso('Relógio aberto.'); return true; }
       if (/\b(conversor|converter arquivos|converter imagens)\b/.test(n) && /\bpdf\b/.test(n)) {
         var mais = doc.getElementById('farma-plus');
         if (mais) {
