@@ -1386,12 +1386,12 @@
   // Só assume o modelo quando o enunciado fornece dois valores de cada variável e declara produtividade igual.
   function solProducaoMaquinas(c) {
     var n = c.n;
-    if (!/\\b(produz|produz\w*|producao|fabric\w*)\\b/.test(n) || !/\\bmaquinas?\\b/.test(n) || !/\\b(unidades?|pecas|itens)\\b/.test(n)) return null;
-    if (!/\\b(mesma produtividade|mesma capacidade|mesmo ritmo|produtividade igual)\\b/.test(n)) return null;
+    if (!/\b(produz|produz\w*|producao|fabric\w*)\\b/.test(n) || !/\bmaquinas?\\b/.test(n) || !/\b(unidades?|pecas|itens)\\b/.test(n)) return null;
+    if (!/\b(mesma produtividade|mesma capacidade|mesmo ritmo|produtividade igual)\\b/.test(n)) return null;
     function capturar(re) { var out = [], m; while ((m = re.exec(n))) out.push(lerNumero(m[1])); return out; }
-    var unidades = capturar(new RegExp('\\\\b(' + NUMRE + ')\\\\s+(?:unidades?|pecas|itens)\\\\b', 'g'));
-    var horas = capturar(new RegExp('\\\\b(' + NUMRE + ')\\\\s*(?:horas?|hrs?|h)\\\\b', 'g'));
-    var maquinas = capturar(new RegExp('\\\\b(' + NUMRE + ')\\\\s+maquinas?\\\\b', 'g'));
+    var unidades = capturar(new RegExp('\\b(' + NUMRE + ')\\s+(?:unidades?|pecas|itens)\\b', 'g'));
+    var horas = capturar(new RegExp('\\b(' + NUMRE + ')\\s*(?:horas?|hrs?|h)\\b', 'g'));
+    var maquinas = capturar(new RegExp('\\b(' + NUMRE + ')\\s+maquinas?\\b', 'g'));
     if (unidades.length !== 1 || horas.length < 2 || maquinas.length < 2) return null;
     var u0 = unidades[0], t0 = horas[0], t1 = horas[1], m0 = maquinas[0], m1 = maquinas[1];
     if (!(u0 >= 0) || !(t0 > 0) || !(t1 >= 0) || !(m0 > 0) || !(m1 >= 0)) return null;
