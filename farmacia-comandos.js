@@ -6,7 +6,7 @@
   var doc = document, win = window;
   var GRUPOS = [
     { titulo: 'Controlar o site', itens: [
-      ['Abrir planejador', 'abre minha grade'], ['Abrir agenda', 'abre agenda'], ['Abrir anotações', 'abre minhas anotações'],
+      ['Abrir planejador', 'abre minha grade'], ['Abrir calendário', 'abre calendário'], ['Abrir anotações', 'abre minhas anotações'],
       ['Abrir comunicados', 'abre comunicados'], ['Abrir configurações', 'abre configurações'], ['Tela inicial', 'volta para a tela inicial']
     ]},
     { titulo: 'Relógio e foco', itens: [
