@@ -232,6 +232,39 @@
     var raw = String(texto || '').trim(), n = normalizar(raw);
     if (!n) return false;
 
+    if (/\\b(como criar|como salvar) (uma )?rotina\\b/.test(n)) {
+      sucesso('Para criar uma rotina, diga: “criar rotina Revisão com: abre minha grade; timer de 45 minutos; abre minhas anotações”. Separe cada ação com ponto e vírgula. Depois, diga “executar rotina Revisão”. As rotinas ficam salvas somente neste aparelho.');
+      return true;
+    }
+    if (/\\b(listar|mostre|mostrar)\\b/.test(n) && /\\brotinas\\b/.test(n) || /\\bminhas rotinas\\b/.test(n)) {
+      var rotinas = win.FarmaRotinas ? win.FarmaRotinas.listar() : [];
+      if (!rotinas.length) sucesso('Você ainda não criou rotinas. Diga “como criar uma rotina” para ver um exemplo.');
+      else resposta('<p><strong>Suas rotinas salvas neste aparelho:</strong></p><ul>' + rotinas.map(function (r) {
+        return '<li><strong>' + esc(r.nome) + '</strong> — ' + r.acoes.length + ' ações</li>';
+      }).join('') + '</ul><p>Para iniciar, diga “executar rotina ' + esc(rotinas[0].nome) + '”.</p>');
+      return true;
+    }
+    var criarRotina = raw.match(/^(?:crie|criar|salve|salvar)\\s+rotina\\s+(.+?)\\s+(?:com\\s*:?|:)\\s*(.+)$/i);
+    if (criarRotina && win.FarmaRotinas) {
+      var partes = criarRotina[2].split(/[;\\n,]|\\bdepois\\b/i).map(function (x) { return x.replace(/^\\s*(e|entao)\\s+/i, '').replace(/\\s+e\\s*$/i, '').trim(); }).filter(Boolean);
+      var criada = win.FarmaRotinas.salvar(criarRotina[1], partes);
+      if (criada.ok) sucesso('Rotina “' + criada.item.nome + '” salva com ' + criada.item.acoes.length + ' ações. Diga “executar rotina ' + criada.item.nome + '” quando quiser.');
+      else sucesso(criada.erro);
+      return true;
+    }
+    var executarRotina = raw.match(/^(?:execute|executar|rode|rodar|inicie|iniciar)\\s+rotina\\s+(.+)$/i);
+    if (executarRotina && win.FarmaRotinas) {
+      var executada = win.FarmaRotinas.executar(executarRotina[1]);
+      if (!executada.ok) sucesso(executada.erro);
+      else sucesso('Executando a rotina “' + executada.item.nome + '”.');
+      return true;
+    }
+    var apagarRotina = raw.match(/^(?:apague|apagar|exclua|excluir|remova|remover)\\s+rotina\\s+(.+)$/i);
+    if (apagarRotina && win.FarmaRotinas) {
+      sucesso(win.FarmaRotinas.remover(apagarRotina[1]) ? 'Rotina removida.' : 'Não encontrei uma rotina com esse nome.');
+      return true;
+    }
+
     if (/^(o que voce pode fazer|ajuda|lista de comandos|quais comandos|mostrar comandos)$/.test(n)) {
       resposta('<p><strong>Posso controlar o site e ajudar nos estudos.</strong></p><ul>' +
         '<li>Abrir planejador, FarmácIA, comunicados e configurações.</li><li>Localizar disciplinas e expandir/recolher os períodos.</li>' +
