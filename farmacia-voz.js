@@ -157,7 +157,8 @@
     botao.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"></path><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"></path></svg>';
     status = doc.createElement('p'); status.id = 'farma-voice-status'; status.className = 'farma-voice-status';
     status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite'); status.hidden = true;
-    bar.insertBefore(botao, $('farma-send'));
+    var linha = doc.querySelector('#farma-box .farma-composer-line');
+    if (linha) linha.appendChild(botao); else bar.insertBefore(botao, $('farma-send'));
     $('farma-box').appendChild(status);
     botao.addEventListener('click', alternar);
     doc.addEventListener('visibilitychange', function () { if (doc.hidden && gravando) pararCaptura(); });
