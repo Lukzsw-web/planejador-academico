@@ -35,15 +35,17 @@
     try { win.localStorage.setItem(STORAGE_KEY, JSON.stringify(dados)); return true; }
     catch (_) { return false; }
   }
+  function listaDisciplinas() { return typeof disciplinas !== 'undefined' && Array.isArray(disciplinas) ? disciplinas : []; }
   function disciplinaPorTexto(texto) {
-    if (!Array.isArray(win.disciplinas)) return null;
+    var lista = listaDisciplinas();
+    if (!lista.length) return null;
     var q = normalizar(texto);
     if (!q) return null;
-    var exata = win.disciplinas.find(function (d) {
+    var exata = lista.find(function (d) {
       return normalizar(d.codigo) === q || normalizar(d.nome) === q;
     });
     if (exata) return exata;
-    var candidatas = win.disciplinas.filter(function (d) {
+    var candidatas = lista.filter(function (d) {
       var nome = normalizar(d.nome), codigo = normalizar(d.codigo);
       return nome.indexOf(q) >= 0 || q.indexOf(nome) >= 0 || codigo === q;
     });
@@ -80,7 +82,7 @@
   function registrosSalvos() {
     var dados = lerNotas();
     return Object.keys(dados).map(function (codigo) {
-      var d = win.disciplinas && win.disciplinas.find(function (x) { return x.codigo === codigo; });
+      var d = listaDisciplinas().find(function (x) { return x.codigo === codigo; });
       if (!d) return null;
       return {
         codigo: d.codigo, nome: d.nome, periodo: d.periodo,
