@@ -271,6 +271,32 @@
       sucesso('Bloco de foco de 25 minutos iniciado. Ao terminar, você pode pedir uma pausa de 5 minutos.');
       return true;
     }
+    if (/\b(modo concentracao|ativar concentracao|foco total)\b/.test(n)) {
+      doc.documentElement.classList.add('farma-focus-mode');
+      sucesso('Modo concentração ativado. Diga “sair do modo concentração” para voltar.');
+      return true;
+    }
+    if (/\b(sair do modo concentracao|desativar concentracao|voltar ao normal)\b/.test(n)) {
+      doc.documentElement.classList.remove('farma-focus-mode');
+      sucesso('Modo concentração desativado.');
+      return true;
+    }
+    if (/\b(aumentar (o )?texto|aumentar fonte|letra maior)\b/.test(n)) {
+      if (typeof win.setTextSize === 'function') {
+        var atual = typeof win.getTextSize === 'function' ? win.getTextSize() : 'md';
+        win.setTextSize(atual === 'sm' ? 'md' : atual === 'md' ? 'lg' : 'xl');
+        sucesso('Tamanho do texto aumentado.');
+      } else sucesso('Não encontrei o controle de tamanho do texto.');
+      return true;
+    }
+    if (/\b(diminuir (o )?texto|diminuir fonte|letra menor)\b/.test(n)) {
+      if (typeof win.setTextSize === 'function') {
+        var atual2 = typeof win.getTextSize === 'function' ? win.getTextSize() : 'md';
+        win.setTextSize(atual2 === 'xl' ? 'lg' : atual2 === 'lg' ? 'md' : 'sm');
+        sucesso('Tamanho do texto reduzido.');
+      } else sucesso('Não encontrei o controle de tamanho do texto.');
+      return true;
+    }
     if (/\b(expanda|expandir|abra) todas as disciplinas\b/.test(n) || /\bexpanda todos os periodos\b/.test(n)) {
       if (typeof win.openBottomPlanner === 'function') win.openBottomPlanner();
       win.setTimeout(function () { doc.querySelectorAll('#modal-planner details').forEach(function (el) { el.open = true; }); }, 100);
@@ -301,8 +327,24 @@
         win.openBottomSettings(); if (typeof win.showSettingsView === 'function') win.showSettingsView('access');
         sucesso('Configurações de acessibilidade abertas.'); return true;
       }
-      if (/\b(anotacoes|agenda)\b/ .test(n) && win.Notas && win.Notas.open) { win.Notas.open(); sucesso('Anotações abertas.'); return true; }
-      if (/\b(relogio|cronometro)\b/ .test(n) && win.Relogio) { win.Relogio.abrir(/cronometro/.test(n) ? 'crono' : 'agenda'); sucesso('Relógio aberto.'); return true; }
+      if (/\b(calendario|agenda academica)\b/.test(n) && win.Calendario && win.Calendario.abrir) { win.Calendario.abrir(); sucesso('Calendário aberto.'); return true; }
+      if (/\b(anotacoes|minhas notas)\b/.test(n) && win.Notas && win.Notas.open) { win.Notas.open(); sucesso('Anotações abertas.'); return true; }
+      if (/\b(relogio|cronometro|temporizador|ampulheta)\b/.test(n) && win.Relogio) { win.Relogio.abrir(/cronometro/.test(n) ? 'crono' : 'agenda'); sucesso('Relógio aberto.'); return true; }
+      if (/\b(conversor|converter arquivos|converter imagens)\b/.test(n) && /\bpdf\b/.test(n)) {
+        var mais = doc.getElementById('farma-plus');
+        if (mais) {
+          mais.click();
+          win.setTimeout(function () {
+            var op = doc.querySelector('[data-farma-opcao="pdf"]');
+            if (op) op.click();
+          }, 80);
+          sucesso('Conversor para PDF selecionado. Agora toque em adicionar arquivos para escolher o que deseja converter.');
+        } else sucesso('Abra a FarmácIA para acessar o conversor de PDF.');
+        return true;
+      }
+      if (/\b(menu de comandos|central de comandos|o que posso fazer)\b/.test(n) && win.FarmaComandos) {
+        win.FarmaComandos.abrir(); sucesso('Central de comandos aberta.'); return true;
+      }
     }
     if (/\b(busque|buscar|procure|localize|encontre)\b/.test(n)) {
       var alvo = raw.replace(/^.*?\b(?:busque|buscar|procure|localize|encontre)\b\s*/i, '').replace(/\s+(na|no)\s+(minha )?(grade|planejador).*$/i, '').trim();
