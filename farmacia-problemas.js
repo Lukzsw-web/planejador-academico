@@ -1518,14 +1518,17 @@
   function representar(Q) {
     var topo = Q.cand && Q.cand.length ? Q.cand[0] : null;
     var pergunta = String(Q.pergunta || "").toLowerCase();
-    var objetivo = Q.equacao ? "resolver_reacao" :
+    var objetivo = /\b(balancear|balanceie|balanceamento)\b/.test(pergunta) ? "balancear_equacao" :
       /\b(deriv|derive)\w*/.test(pergunta) ? "derivar" :
       /\b(integr|integre)\w*/.test(pergunta) ? "integrar" :
       /\blimite\b/.test(pergunta) ? "limite" :
       /\b(grafico|grafique|plote)\b/.test(pergunta) ? "grafico" :
       /\b(media|media ponderada)\b/.test(pergunta) ? "media" :
       /\b(conver|transform)\w*/.test(pergunta) ? "converter" :
-      /\b(porcent|desconto|acrescimo)\w*/.test(Q.n) ? "porcentagem" :
+      /\b(qual porcentagem|qual percentual|que porcentagem)\b/.test(pergunta) ? "porcentagem" :
+      (Q.equacao && /\b(massa|volume|mol|rendimento|reagente)\b/.test(Q.n)) ? "estequiometria" :
+      /\b(desconto|acrescimo|preco final|quanto pagou)\b/.test(Q.n) ? "calcular_valor_com_percentual" :
+      /\b(resolva|resolver)\w*.*\b(equacao|sistema)\b/.test(pergunta) ? "resolver_equacao" :
       /\b(qual|quanto|quantos|calcule|determinar|determine|encontrar|encontre|obter|obtenha)\b/.test(pergunta) ? "calcular" : "nao_identificado";
     return {
       versao: 1,
