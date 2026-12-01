@@ -1515,8 +1515,42 @@
     RECEITAS.push(rc); return true;
   }
 
+  function representar(Q) {
+    var topo = Q.cand && Q.cand.length ? Q.cand[0] : null;
+    var pergunta = String(Q.pergunta || "").toLowerCase();
+    var objetivo = Q.equacao ? "resolver_reacao" :
+      /\\b(deriv|derive)\\w*/.test(pergunta) ? "derivar" :
+      /\\b(integr|integre)\\w*/.test(pergunta) ? "integrar" :
+      /\\blimite\\b/.test(pergunta) ? "limite" :
+      /\\b(grafico|grafique|plote)\\b/.test(pergunta) ? "grafico" :
+      /\\b(media|media ponderada)\\b/.test(pergunta) ? "media" :
+      /\\b(conver|transform)\\w*/.test(pergunta) ? "converter" :
+      /\\b(porcent|desconto|acrescimo)\\w*/.test(Q.n) ? "porcentagem" :
+      /\\b(qual|quanto|quantos|calcule|determinar|determine|encontrar|encontre|obter|obtenha)\\b/.test(pergunta) ? "calcular" : "nao_identificado";
+    return {
+      versao: 1,
+      original: Q.original,
+      normalizado: Q.n,
+      objetivo: objetivo,
+      pergunta: Q.pergunta,
+      dados: Q.fatos.map(function (f) { return { valor: f.v, valorOriginal: f.vOrig, unidade: f.un && f.un.rot || "", dimensao: f.dim || null, rotulo: f.rotulo, origem: f.origem }; }),
+      unidades: Q.fatos.filter(function (f) { return f.un && f.un.rot; }).map(function (f) { return f.un.rot; }),
+      variaveis: [],
+      incognitas: Q.pedidoDados && Q.pedidoDados.faltam ? Q.pedidoDados.faltam.slice() : [],
+      condicoes: Q.hipoteses.slice(),
+      restricoes: Q.ambiguos.slice(),
+      subproblemas: Q.frases.slice(),
+      metodo: Q.recipe || (topo && topo.r.id) || null,
+      metodosCandidatos: (Q.cand || []).map(function (c) { return { id: c.r.id, scoreHeuristico: c.s }; }),
+      scoreHeuristico: topo ? topo.s : null,
+      confianca: null,
+      informacoesAusentes: Q.pedidoDados && Q.pedidoDados.faltam ? Q.pedidoDados.faltam.slice() : [],
+      ambiguidades: Q.ambiguos.slice()
+    };
+  }
+
   root.FarmaProblemas = {
-    versao: "1.0.0", tentar: tentar, analisar: function (t) { var Q = analisar(t); try { resolverQ(Q); } catch (_) { /* inspeção apenas */ } return Q; }, registrar: registrar,
+    versao: "1.1.0", tentar: tentar, analisar: function (t) { var Q = analisar(t); try { resolverQ(Q); } catch (_) { /* inspeção apenas */ } Q.representacao = representar(Q); return Q; }, representar: function (t) { return representar(analisar(t)); }, registrar: registrar,
     receitas: function () { return RECEITAS.map(function (r) { return { id: r.id, nome: r.nome, area: r.area }; }); },
     _interno: { balancear: balancear, polinomio: polinomio, Grafo: Grafo, limpar: limpar, extrairEquacao: extrairEquacao }
   };
