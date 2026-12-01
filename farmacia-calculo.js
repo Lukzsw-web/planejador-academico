@@ -1385,7 +1385,7 @@
   // Compra de quantidade fixa com preço unitário e desconto percentual explícitos.
   function solCompraDesconto(c) {
     var n = c.n;
-    if (!/\b(comprou|compra|comprar|pagou|pagar|produtos?|itens?)\b/.test(n) || !/\b(desconto|descont\\w*)\b/.test(n)) return null;
+    if (!/\b(comprou|compra|comprar|pagou|pagar|produtos?|itens?)\b/.test(n) || !/\b(desconto|descont\w*)\b/.test(n)) return null;
     var mq = new RegExp('\\b(' + NUMRE + ')\\s+(?:produtos?|itens?|unidades?)\\b').exec(n);
     var mp = new RegExp('r\\$\\s*(' + NUMRE + ')').exec(n);
     var md = new RegExp('descont\\w*\\s+(?:de\\s+)?(' + NUMRE + ')\\s*(?:%|porcento)').exec(n);
