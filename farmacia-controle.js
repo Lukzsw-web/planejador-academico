@@ -125,20 +125,50 @@
   function responderCR(texto) {
     var dados = registrosSalvos();
     var norm = normalizar(texto);
-    var pm = norm.match(/(?:do|no)\s+(\d{1,2})(?:º|o)?\s*(?:periodo|semestre)/);
+    var pm = norm.match(/(?:do|no)\\s+(\\d{1,2})(?:º|o)?\\s*(?:periodo|semestre)/);
     var periodo = pm ? pm[1] : null;
+    if (!dados.length) {
+      sucesso('Ainda não há notas válidas registradas. Para cadastrar, diga: “Minha nota em Bioquímica I é 8,5”. O cálculo usa nota × créditos e divide pela soma dos créditos.');
+      return true;
+    }
+
+    // CR é calculado por período. Sem um período explícito, mostramos cada período separadamente
+    // em vez de misturar tudo e apresentar indevidamente uma média acumulada como se fosse CR.
+    if (periodo == null) {
+      var grupos = {};
+      dados.forEach(function (d) {
+        var chave = String(d.periodo);
+        if (!grupos[chave]) grupos[chave] = [];
+        grupos[chave].push(d);
+      });
+      var chaves = Object.keys(grupos).sort(function (a, b) {
+        var na = Number(a), nb = Number(b);
+        if (Number.isFinite(na) && Number.isFinite(nb)) return na - nb;
+        return a.localeCompare(b, 'pt-BR');
+      });
+      var linhasResumo = chaves.map(function (chave) {
+        var c = calcularCR(grupos[chave]);
+        var nome = /^\\d+$/.test(chave) ? chave + 'º período' : chave;
+        return '<tr><td>' + esc(nome) + '</td><td><strong>' + formatar(c.valor) +
+          '</strong></td><td>' + c.somaCreditos + '</td><td>' + c.quantidade + '</td></tr>';
+      }).join('');
+      resposta('<p><strong>CR por período</strong></p><p>Como o CR é calculado separadamente em cada período, não misturei as notas de semestres diferentes.</p>' +
+        '<div class="farma-table-wrap"><table><thead><tr><th>Período</th><th>CR</th><th>Créditos considerados</th><th>Disciplinas</th></tr></thead><tbody>' +
+        linhasResumo + '</tbody></table></div><p>Para ver a memória de cálculo, peça: “calcule meu CR do 1º período”.</p>' +
+        '<p class="farma-source">Notas iguais a zero ou ainda não registradas ficam fora do CR corrente. As notas são armazenadas somente neste aparelho.</p>');
+      return true;
+    }
+
     var calc = calcularCR(dados, periodo);
     if (!calc.quantidade) {
-      sucesso('Ainda não há notas válidas registradas' + (periodo ? ' no ' + periodo + 'º período' : '') +
-        '. Para cadastrar, diga: “Minha nota em Bioquímica I é 8,5”. O cálculo usa nota × créditos e divide pela soma dos créditos.');
+      sucesso('Ainda não há notas válidas registradas no ' + periodo + 'º período. Para cadastrar, diga: “Minha nota em Bioquímica I é 8,5”.');
       return true;
     }
     var linhas = calc.disciplinas.map(function (d) {
       return '<tr><td>' + esc(d.nome) + '</td><td>' + formatar(d.nota) + '</td><td>' +
         esc(d.creditos) + '</td><td>' + formatar(d.nota * d.creditos) + '</td></tr>';
     }).join('');
-    var titulo = periodo ? 'CR do ' + periodo + 'º período' : 'CR das disciplinas com notas registradas';
-    var html = '<p><strong>' + esc(titulo) + ': ' + formatar(calc.valor) + '</strong></p>' +
+    var html = '<p><strong>CR do ' + periodo + 'º período: ' + formatar(calc.valor) + '</strong></p>' +
       '<p>Somei nota × créditos de cada disciplina e dividi por <strong>' + calc.somaCreditos +
       ' créditos</strong> — não pela quantidade de disciplinas (' + calc.quantidade + ').</p>' +
       '<div class="farma-table-wrap"><table><thead><tr><th>Disciplina</th><th>Nota</th><th>Créditos</th><th>Nota × créditos</th></tr></thead><tbody>' +
