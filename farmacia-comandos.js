@@ -6,16 +6,16 @@
   var doc = document, win = window;
   var GRUPOS = [
     { titulo: 'Controlar o site', itens: [
-      ['Abrir planejador', 'abre minha grade'], ['Abrir calendário', 'abre calendário'], ['Abrir anotações', 'abre minhas anotações'],
-      ['Abrir comunicados', 'abre comunicados'], ['Abrir configurações', 'abre configurações'], ['Tela inicial', 'volta para a tela inicial']
+      ['Abrir planejador', 'abre minha grade'], ['Abrir grade atual', 'abre minha grade atual'], ['Abrir calendário', 'abre calendário'], ['Abrir anotações', 'abre minhas anotações'],
+      ['Abrir comunicados', 'abre comunicados'], ['Abrir configurações', 'abre configurações'], ['Biblioteca de imagens', 'abre minha biblioteca'], ['Nova conversa', 'nova conversa'], ['Tela inicial', 'volta para a tela inicial']
     ]},
     { titulo: 'Relógio e foco', itens: [
       ['Cronômetro', 'abre cronômetro'], ['Pausar cronômetro', 'pausar cronômetro'], ['Zerar cronômetro', 'zerar cronômetro'], ['Temporizador de 25 min', 'timer de 25 minutos'], ['Pausar temporizador', 'pausar temporizador'], ['Retomar temporizador', 'retomar temporizador'],
       ['Sessão de estudo · 50 min', 'hora de estudar'], ['Pausa · 10 min', 'pausa de 10 minutos'], ['Modo concentração', 'ativa modo concentração']
     ]},
     { titulo: 'Estudar Farmácia', itens: [
-      ['Quiz de Farmacologia', 'me faça um quiz sobre Farmacologia'], ['Flashcards de Farmacocinética', 'crie flashcards sobre Farmacocinética'],
-      ['Mapa mental', 'faça um mapa mental sobre Farmácia'], ['Explicação passo a passo', 'quero estudar um assunto passo a passo']
+      ['Quiz de Farmacologia', 'me faça um quiz sobre Farmacologia'], ['Flashcards de Farmacocinética', 'crie flashcards sobre Farmacocinética'], ['Simulado', 'monte um simulado de Farmácia'],
+      ['Mapa mental', 'faça um mapa mental sobre Farmácia'], ['Estrutura molecular', 'desenhe a estrutura molecular da cafeína'], ['Tabela periódica', 'mostre a tabela periódica'], ['Explicação passo a passo', 'quero estudar um assunto passo a passo']
     ]},
     { titulo: 'Rotinas personalizadas', itens: [ ['Ver minhas rotinas', 'listar minhas rotinas'], ['Como criar uma rotina', 'como criar uma rotina'] ]},
     { titulo: 'Ferramentas', itens: [
