@@ -40,6 +40,12 @@ self.onmessage = async (event) => {
     self.postMessage({ type: 'cancelled' });
     return;
   }
+  if (data.type === 'load') {
+    try { await loadModel(); } catch (error) {
+      self.postMessage({ type: 'error', message: String(error && error.message || error) });
+    }
+    return;
+  }
   if (data.type !== 'transcribe' || busy) return;
   busy = true;
   try {
