@@ -37,12 +37,13 @@
     BQM103: 'BQM II', CFF122: 'Físio', IQF235: 'Fisqui I', IQO120: 'Org I', IQG122: 'Inorg', FFW121: 'Políticas',
     BMF310: 'F1', FFW232: 'Diagnóstico', FFW231: 'FC', IQA123: 'Anal I', IQF232: 'Fisqui II', IQO230: 'Org II', IQO220: 'Métodos',
     FFW241: 'PCQ I', FFW242: 'QF I', FFW243: 'MACF', IQA240: 'Anal Exp', IQA233: 'Anal II', IQG241: 'Coord.', IQO242: 'Org Exp',
-    FFW351: 'Tóxico', FFW352: 'QF II', FFW353: 'Gestão', IMW360: 'Micro-imuno', FFW354: 'PCQ II', FFW355: 'Hemato',
+    FFW351: 'Tóxico', FFW352: 'QF II', FFW353: 'Planeja', IMW360: 'MicroImuno', FFW354: 'PCQ II', FFW355: 'Hemato',
     FFW361: 'CIF I', FFW362: 'CIF II', FFW363: 'Bot', FFW364: 'Gestão', FFW365: 'PCQ III',
     FFW471: 'CIF III', FFW472: 'CIF IV', FFW473: 'Gnosia', FFW474: 'PCQ IV',
     FFW481: 'CIF V', FFW483: 'PCQ V', FFW484: 'Biomol', FFW485: 'BioTec', FFW486: 'Metodologia',
     FFW591: 'CIF VI', FFW592: 'PCQA', FFW593: 'PCQ VI', IEE326: 'Admin', FFWK03: 'TCC',
-    FFW501: 'Terapia', FFW502: 'CIF VII', FFW503: 'PCQ VII'
+    FFW501: 'Terapia', FFW502: 'CIF VII', FFW503: 'PCQ VII',
+    FFM010: 'Análise', FFC501: 'BQM Clin', FFC009: 'Mico Méd', FFC005: 'Hemato Clin', FFC008: 'Cito', FFM012: 'Metria Lab', BMF001: 'Farma Clin', FFM024: 'Farma Estt', FFW003: 'Diabetes', FFI005: 'BMDM', FFM009: 'BTR', FFP007: 'Bot Apli', FFP015: 'Fito', FFP002: 'Injetáveis', FFI019: 'Metabol', FFC003: 'Tóxico Clin', FFC004: 'Parasito', FFC007: 'Micro Clin', FFM018: 'Purifica', FFM022: 'Indústria', FFM027: 'Cosme', FFI013: 'Biocatal', FFP016: 'Naturais', FFP004: 'Controle', FFP304: 'Intro Química', FFM413: 'FarmaHome', PNN015: 'Croma', FFW006: 'Hemocomp', FFM026: 'CromaTéc', FFM415: 'TécFarma', NEP149: 'DH-Ambi', NEP148: 'DH-Raci', LEB599: 'Libras', FFM025: 'Patente', FFW005: 'História', FFI010: 'Inova', FFW002: 'TEF II', FFW001: 'TEF I', FFW007: 'Comport', FFW008: 'Gestão Aplic', FFI021: 'Empreend', FFM006: 'TécMod', FFP008: 'Bot Foren', FFC015: 'Análi Foren'
   };
   var LIGACOES = /^(de|da|do|das|dos|e|em|a|à|ao|na|no|para|por|com)$/i;
   function norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }

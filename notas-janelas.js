@@ -851,9 +851,10 @@ function openSubjectDetails(cod) {
   const copyNome = $d('det-copy-nome');
   if (copyNome) copyNome.onclick = (e) => copyTextToClipboard(nomeFmt, T('Nome'), e);
   const opened = openInfoWindow('modal-details', 'info:' + m.codigo, m.codigo, T('Informações da disciplina'), wrap => {
-    const cp = wrap.querySelector('.subject-code ~ button');
+    const root = wrap.closest('.jw') || wrap;
+    const cp = root.querySelector('.subject-code ~ button');
     if (cp) cp.addEventListener('click', e => copyCodeToClipboard(m.codigo, e));
-    const cn = wrap.querySelector('.di-copy-nome');
+    const cn = root.querySelector('.di-copy-nome');
     if (cn) cn.addEventListener('click', e => copyTextToClipboard(nomeFmt, T('Nome'), e));
     wrap.querySelectorAll('details.di-box').forEach(d => d.removeAttribute('open'));
   });
@@ -867,7 +868,7 @@ function openInfoWindow(modalId, key, label, sub, after) {
   if (!card || !window.Janelas) return false;
   window.Janelas.open({
     key, label, sub, kind: 'info',
-    build(body) {
+    build(body, win) {
       const wrap = document.createElement('div');
       wrap.className = 'jw-info';
       Array.from(card.children).forEach(ch => {
@@ -877,6 +878,14 @@ function openInfoWindow(modalId, key, label, sub, after) {
         c.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
         wrap.appendChild(c);
       });
+      // A faixa verde (nome + código + botões de copiar) vira o topo da própria janela, no lugar de "CÓDIGO / Informações da disciplina".
+      const di = wrap.querySelector('.di-head'), jh = win && win.el && win.el.querySelector('.jw-head');
+      if (di && jh) {
+        const x = jh.querySelector('.jw-x');
+        jh.querySelectorAll('.jw-titles').forEach(t => t.remove());
+        jh.classList.add('has-di'); win.el.classList.add('has-di');
+        jh.insertBefore(di, x || null);
+      }
       body.appendChild(wrap);
       if (after) after(wrap);
     }

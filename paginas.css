@@ -1240,3 +1240,30 @@ html .di-head .subject-code, html.dark .di-head .subject-code { color: var(--di-
 .di-lg-passed { color: #2563eb; } .di-lg-eligible { color: #059669; } .di-lg-blocked { color: #dc2626; }
 html.dark .di-lg-passed { color: #93c5fd; } html.dark .di-lg-eligible { color: #6ee7b7; } html.dark .di-lg-blocked { color: #fca5a5; }
 @media (max-width: 360px) { .di-head h3, .jw-info .di-head h3 { font-size: 1.08rem !important; } .di-stat-v { font-size: 1.1rem; } }
+
+/* v2 do card de informações: faixa verde no topo da janela, fundo das abas, caixas mais retas */
+.jw.has-di { background: var(--pa-bg); border-color: var(--di-head); }
+.jw-head.has-di { padding: 0; gap: 0; align-items: stretch; background: var(--di-head); border-bottom: 0; }
+.jw-head.has-di .jw-grip { background: rgba(255,255,255,.35); top: 5px; }
+.jw-head.has-di .di-head { flex: 1 1 auto; min-width: 0; border-radius: 0; background: transparent; padding: 1.05rem .3rem .75rem 1rem; gap: .3rem; }
+.jw-head.has-di .jw-x { align-self: flex-start; margin: .55rem .55rem 0 0; width: 30px; height: 30px; background: rgba(255,255,255,.16); color: var(--di-head-ink); }
+.jw-head.has-di .jw-x:hover { background: rgba(255,255,255,.28); color: #fff; }
+.jw-head.has-di .di-head h3 { font-size: 1.08rem !important; }
+.jw-head.has-di .di-codeline .subject-code { font-size: .88rem; }
+.jw-info .di-body { gap: .45rem; }
+.jw-info .di-stat-v { font-size: 1.12rem; }
+.di-stat, .di-box { border-radius: 6px; }
+.di-stat { background: var(--di-box); border: 1px solid var(--di-box-ln); }
+.di-box { border: 1px solid var(--di-box-ln); border-left: 4px solid var(--di-head); }
+.di-box > summary:focus-visible { border-radius: 4px; }
+.di-box > summary { min-height: 2.6rem; padding: .5rem .75rem; font-size: .88rem; }
+.di-head { border-radius: 12px; }
+.jw-info { --di-box: #E4EDE0; }
+html.dark .jw-info { --di-box: #1B2F25; }
+.jw.has-di { --di-head: #1A5438; --di-head-ink: #F2F7EF; --di-gold: #E2C07A; --di-box: #E4EDE0; --di-box-ln: #BFD6B8; --di-ink: #15271d; --di-soft: #4a6354; }
+html.dark .jw.has-di { --di-head: #234B37; --di-head-ink: #E6EFE8; --di-box: #1B2F25; --di-box-ln: #31503F; --di-ink: #E6EFE8; --di-soft: #A8BDB0; }
+.jw.has-di .jw-body { padding-top: .7rem; }
+.jw-head.has-di .di-codeline .subject-code { font-size: .88rem; }
+.di-head h3, .jw .di-head h3 { flex: 0 1 auto; }
+.di-stat, .di-box { border-radius: 3px; }
+.jw-head.has-di .di-title { padding-right: .2rem; }
