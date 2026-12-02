@@ -34,12 +34,15 @@ const lerCard = p => p.evaluate(() => ({ nome: document.getElementById('pcard-na
   R('Apelidos: Físico-Química I/II → Fisqui I/II', get('Físico-Química I') === 'Fisqui I' && get('Físico-Química II') === 'Fisqui II', get('Físico-Química I') + ' / ' + get('Físico-Química II'));
   R('Apelidos: Cuidado Integrado em Farmácia I → CIF I; VII → CIF VII', get('Cuidado Integrado em Farmácia I') === 'CIF I' && get('Cuidado Integrado em Farmácia VII') === 'CIF VII');
   R('Apelidos: PCQ e siglas entre parênteses', get('Produção e Controle de Qualidade de Produtos Farmacêuticos I (PCQ I)') === 'PCQ I' && get('Produção e Controle de Qualidade de Produtos Farmacêuticos II') === 'PCQ II' && get('Trabalho de Conclusão de Curso (TCC)') === 'TCC');
-  R('Nome grande vira "Bases..."', get('Bases Morfológicas Aplicadas à Farmácia') === 'Bases...', get('Bases Morfológicas Aplicadas à Farmácia'));
-  R('Nomes curtos aparecem inteiros', get('Química Geral I') === 'Química Geral I' && get('Fisiologia Humana') === 'Fisiologia Humana');
+  const LISTA = {"Bases Morfológicas Aplicadas à Farmácia": "Bases", "Bioquímica I": "BQM I", "Química Geral I": "Geral I", "Farmacêutico e Sociedade": "F&S", "Cálculo para Farmácia": "Cálculo", "Bioquímica II": "BQM II", "Fisiologia Humana": "Físio", "Físico-Química I": "Fisqui I", "Química Orgânica I": "Org I", "Química Inorgânica Estrutural FF": "Inorg", "Políticas e Planejamento em Saúde Pública": "Políticas", "Farmacocinética e Farmacodinâmica Fundamental": "F1", "Diagnóstico Laboratorial no Cuidado Farmacêutico": "Diagnóstico", "Farmácia Clínica": "FC", "Química Analítica Farmacêutica I": "Anal I", "Físico-Química II": "Fisqui II", "Química Orgânica II": "Org II", "Métodos Espectrométricos": "Métodos", "Produção e Controle de Qualidade de Produtos Farmacêuticos II": "PCQ II", "Produção e Controle de Qualidade de Produtos Farmacêuticos III": "PCQ III", "Produção e Controle de Qualidade de Produtos Farmacêuticos IV": "PCQ IV", "Produção e Controle de Qualidade de Produtos Farmacêuticos V": "PCQ V", "Produção e Controle de Qualidade de Produtos Farmacêuticos VI": "PCQ VI", "Produção e Controle de Qualidade em Farmácia VII": "PCQ VII", "Química Farmacêutica e Medicinal I": "QF I", "Química Farmacêutica II & Toxicológica": "QF II", "Métodos Computacionais Aplicados às Ciências Farmacêuticas (MACF)": "MACF", "Química Analítica Farmacêutica Experimental": "Anal Exp", "Química Analítica Farmacêutica II": "Anal II", "Química de Coordenações": "Coord.", "Química Orgânica Experimental FF": "Org Exp", "Toxicologia Geral": "Tóxico", "Gestão e Planejamento da Assistência Farmacêutica": "Gestão", "Microbiologia e Imunologia Fundamental": "Micro-imuno", "Hematologia F": "Hemato", "Cuidado Integrado em Farmácia I": "CIF I", "Cuidado Integrado em Farmácia II": "CIF II", "Cuidado Integrado em Farmácia III": "CIF III", "Cuidado Integrado em Farmácia IV": "CIF IV", "Cuidado Integrado em Farmácia V": "CIF V", "Cuidado Integrado em Farmácia VI": "CIF VI", "Cuidado Integrado em Farmácia VII": "CIF VII", "Farmacobotânica": "Bot", "Gestão Farmacêutica": "Gestão", "Farmacognosia": "Gnosia", "Genética e Biologia Molecular Aplicadas": "Biomol", "Biotecnologia Farmacêutica": "BioTec", "Metodologia Científica": "Metodologia", "Processamento e Controle de Qualidade de Alimentos": "PCQA", "Farmacoterapia no Cuidado Farmacêutico": "Terapia", "Trabalho de Conclusão de Curso (TCC)": "TCC", "Economia e Administração de Empresas": "Admin", "Produção e Controle de Qualidade de Produtos Farmacêuticos I (PCQ I)": "PCQ I"};
+  const erradas = Object.keys(LISTA).filter(n => get(n) !== LISTA[n]);
+  R('Siglas seguem exatamente a lista do usuário (' + Object.keys(LISTA).length + ' disciplinas)', erradas.length === 0, erradas.map(n => n + '→' + get(n)).join(' | '));
+  R('Nenhuma tag, de nenhuma das disciplinas, tem reticências', Object.values(ap).every(t => !/\.\.\.|…/.test(t)), Object.values(ap).filter(t => /\.\.\.|…/.test(t)).join('|'));
+  R('Optativas fora da lista: nome inteiro se couber, senão primeiras palavras', get('Diabetes') === 'Diabetes' && get('Farmacoepidemiologia e Bioestatística Aplicada') === 'Farmacoepidemiologia' && get('Bioquímica Clín Experimental') === 'Bioquímica Clín', get('Bioquímica Clín Experimental'));
   R('Código-fonte das disciplinas intacto (112 disciplinas lidas, nenhuma alterada)', await p.evaluate(() => disciplinas.every(d => d.codigo && d.nome && !('apelido' in d))));
   // balão
   await p.evaluate(() => document.querySelector('.pcard-pill').scrollIntoView({ block: 'center' }));
-  await p.locator('.pcard-pill', { hasText: 'Bases...' }).first().click(); await p.waitForTimeout(200);
+  await p.locator('.pcard-pill', { hasText: /^Bases$/ }).first().click(); await p.waitForTimeout(200);
   const tip = await p.evaluate(() => { const t = document.querySelector('.pcard-tip'); if (!t) return null; const s = getComputedStyle(t); return { txt: t.textContent, sh: s.boxShadow, bf: s.backdropFilter, r: t.getBoundingClientRect().toJSON(), c: document.getElementById('planner-card').getBoundingClientRect().toJSON() }; });
   R('Toque em pílula abreviada mostra o nome completo', tip && tip.txt === 'Bases Morfológicas Aplicadas à Farmácia', tip && tip.txt);
   R('Balão sem sombra e sem blur', tip && tip.sh === 'none' && (tip.bf === 'none' || tip.bf === ''), tip && tip.sh + ' / ' + tip.bf);
@@ -108,6 +111,42 @@ const lerCard = p => p.evaluate(() => ({ nome: document.getElementById('pcard-na
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   R('Esc fecha o menu de compartilhar', (await p.locator('.pcard-sheet').count()) === 0);
   R('Sem erros de página', p.errs.length === 0, p.errs.join('|'));
+  // 7b dourado nas Condicionadas, duas colunas, bolinha preenchida
+  await p.evaluate(() => CartaoPlanejador.dados({ selecionadas: disciplinas.filter(d => ['BMW103', 'IQF232', 'FFC501', 'FFW003', 'FFW361', 'IQA240'].includes(d.codigo)), creditos: 20, horas: 300 }));
+  await p.waitForTimeout(250);
+  const pl = await p.evaluate(() => [...document.querySelectorAll('.pcard-pill')].map(e => { const s = getComputedStyle(e), r = e.getBoundingClientRect(); return { t: e.textContent, cond: e.classList.contains('is-cond'), ink: s.color, ln: s.borderTopColor, x: Math.round(r.left), y: Math.round(r.top) }; }));
+  const ob = pl.filter(x => !x.cond), cd = pl.filter(x => x.cond);
+  R('Obrigatórias mantêm o verde e Condicionadas ficam douradas', ob.length === 4 && cd.length === 2 && ob.every(x => x.ln === ob[0].ln) && cd.every(x => x.ln === cd[0].ln) && ob[0].ln !== cd[0].ln && /^rgb\((1[5-9]\d|2\d\d), (1[0-9]\d), \d{1,2}\)$/.test(cd[0].ln) && /rgb\(27, 138, 43\)/.test(ob[0].ln), JSON.stringify([ob[0] && ob[0].ln, cd[0] && cd[0].ln]));
+  const xs = [...new Set(pl.map(x => x.x))];
+  R('Tags organizadas em duas colunas', xs.length === 2 && pl.filter(x => x.x === xs[0]).length === 3, JSON.stringify(xs));
+  await p.evaluate(() => { const l = document.querySelector('#modal-planner'); l && (l.scrollTop = 0); });
+  await p.evaluate(() => CartaoPlanejador.dados({ selecionadas: [], creditos: 0, horas: 0 }));
+  await marcar(p, 0); await p.waitForTimeout(200);
+  const bol = await p.evaluate(async () => {
+    const cb = document.querySelector('#modal-planner .planner-card input[type=checkbox]'); cb.scrollIntoView({ block: 'center' });
+    return cb.getBoundingClientRect().toJSON();
+  });
+  await p.mouse.click(bol.x + bol.width / 2, bol.y + bol.height / 2); await p.waitForTimeout(300);
+  const fill = await p.evaluate(() => { const cb = document.querySelector('#modal-planner .planner-card input[type=checkbox]'), s = getComputedStyle(cb); return { ch: cb.checked, bg: s.backgroundColor, img: s.backgroundImage !== 'none' }; });
+  R('Clique real na bolinha do "O que puxar?" marca e PREENCHE a bolinha', fill.ch && fill.bg !== 'rgba(0, 0, 0, 0)' && fill.img, JSON.stringify(fill));
+  await p.locator('#modal-planner .planner-card input[type=checkbox]').first().click(); await p.waitForTimeout(300);
+  const vaz = await p.evaluate(() => { const cb = document.querySelector('#modal-planner .planner-card input[type=checkbox]'); return { ch: cb.checked, bg: getComputedStyle(cb).backgroundColor, v: cb.value, y: Math.round(cb.getBoundingClientRect().top) }; });
+  R('Segundo clique desmarca e esvazia a bolinha', !vaz.ch && vaz.bg === 'rgba(0, 0, 0, 0)', JSON.stringify([vaz, Math.round(bol.y)]));
+  // 7c card de informações
+  await p.evaluate(() => openSubjectDetails('FFW242')); await p.waitForTimeout(600);
+  const inf = await p.evaluate(() => { const w = document.querySelector('.jw-info'); if (!w) return null; const q = s => w.querySelector(s); return { nome: q('.di-head h3').textContent, cod: q('.di-head .subject-code').textContent, cn: !!q('.di-copy-nome'), cc: !!q('.di-codeline .di-copy'), st: [...w.querySelectorAll('.di-stat')].map(e => e.textContent.replace(/\s+/g, '')), fechadas: w.querySelectorAll('details[open]').length, t: [...w.querySelectorAll('summary')].map(e => e.textContent.trim()), leg: [...w.querySelectorAll('.di-legend li')].map(e => e.textContent.trim()) }; });
+  R('Card de informações: nome, código, copiar nome e copiar código', inf && inf.nome === 'Química Farmacêutica e Medicinal I' && inf.cod === 'FFW242' && inf.cn && inf.cc, JSON.stringify(inf));
+  R('Card: Créd. 02 / Horas 30 / Períod. 4°', inf && inf.st.join('|') === 'Créd.02|Horas30|Períod.4°', inf && inf.st.join('|'));
+  R('Card: caixas começam fechadas e têm os títulos pedidos', inf && inf.fechadas === 0 && inf.t[0] === 'Química Farmacêutica e Medicinal I tem como pré-requisito:' && inf.t[1] === 'Essa matéria tranca:', inf && inf.t.join(' || '));
+  R('Card: legenda Cursada / Puxável / Bloqueada', inf && inf.leg.join('|') === 'Cursada|Puxável|Bloqueada');
+  await p.locator('.jw-info summary').nth(0).click(); await p.locator('.jw-info summary').nth(1).click(); await p.waitForTimeout(200);
+  const cores = await p.evaluate(() => [...document.querySelectorAll('.jw-info .di-item')].map(e => getComputedStyle(e).color));
+  R('Card: listas abrem e só usam azul, verde ou vermelho', cores.length > 3 && cores.every(c => ['rgb(37, 99, 235)', 'rgb(5, 150, 105)', 'rgb(220, 38, 38)'].includes(c)), [...new Set(cores)].join(' '));
+  await p.evaluate(() => { const cb = document.querySelector('.subject-card input[value="IQO230"]'); if (cb && !cb.checked) cb.click(); }); await p.evaluate(() => { Janelas.closeAll(); openSubjectDetails('FFW242'); }); await p.waitForTimeout(500);
+  await p.locator('.jw-info summary').nth(0).click(); await p.waitForTimeout(150);
+  const azul = await p.evaluate(() => [...document.querySelectorAll('.jw-info .di-item')].filter(e => /Orgânica II/.test(e.textContent)).map(e => getComputedStyle(e).color));
+  R('Card: matéria cursada aparece em azul', azul.length === 1 && azul[0] === 'rgb(37, 99, 235)', azul.join());
+  await p.evaluate(() => Janelas.closeAll());
   // 8 telas pequenas e escuro
   for (const [w2, d] of [[320, 0], [360, 0], [412, 1]]) {
     const o = await abrir(b, w2, { name: 'Maria Fernanda Albuquerque', period: '5', shift: 'integral' }, d);

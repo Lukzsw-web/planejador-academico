@@ -824,25 +824,38 @@ function openSubjectDetails(cod) {
   const m = getDisciplinaByCode(cod);
   if (!m) return;
   const concluidas = getConcludedCodes();
-  document.getElementById('det-nome').innerText = formatName(m);
-  document.getElementById('det-cod').innerText = m.codigo;
-  document.getElementById('det-per').innerText = displayPeriod(m);
-  document.getElementById('det-cred').innerText = creditsOf(m);
-  document.getElementById('det-ch').innerText = `${hoursOf(m)} Horas`;
-  document.getElementById('det-pre').innerHTML = resolveReqsColor(m.pre, concluidas);
-  document.getElementById('det-co').innerHTML = resolveReqsColor(m.co, concluidas);
-  const trancaEl = document.getElementById('det-tranca');
+  const $d = id => document.getElementById(id);
+  const nomeFmt = formatName(m);
+  $d('det-nome').innerText = nomeFmt;
+  $d('det-cod').innerText = m.codigo;
+  $d('det-per').innerText = periodIsCond(m.periodo) ? T('Cond.') : `${m.periodo}°`;
+  $d('det-cred').innerText = String(creditsOf(m)).padStart(2, '0');
+  $d('det-ch').innerText = String(hoursOf(m));
+  // Listas coloridas pelo estado de cada matéria: cursada (azul), puxável (verde), bloqueada (vermelho)
+  const itemHTML = t => `<span class="di-item det-locked det-locked-${getSubjectStatus(t)}">${escapeHTML(formatName(t))}${periodIsCond(t.periodo) ? '' : ` <small>(${escapeHTML(displayPeriod(t))})</small>`}</span>`;
+  const nenhum = txt => `<span class="di-none">${txt}</span>`;
+  const preCods = m.pre ? extractCodes(m.pre) : [];
+  const preSubs = preCods.map(getDisciplinaByCode).filter(Boolean);
+  $d('det-pre-t').innerText = T('{nome} tem como pré-requisito:', { nome: nomeFmt });
+  $d('det-pre').innerHTML = preSubs.length ? preSubs.map(itemHTML).join('') : nenhum(T('Nenhum'));
+  const coBox = $d('det-co-box');
+  if (coBox) coBox.hidden = !m.co;
+  $d('det-co').innerHTML = m.co ? resolveReqsColor(m.co, concluidas) : '';
+  const trancaEl = $d('det-tranca');
   if (trancaEl) {
     const locked = getPrereqLockedSubjects(m.codigo);
-    trancaEl.innerHTML = locked.length
-      ? locked.map(t => `<span class="font-bold block mb-1 det-locked det-locked-${getSubjectStatus(t)}">${escapeHTML(formatName(t))}${periodIsCond(t.periodo) ? '' : ` (${escapeHTML(displayPeriod(t))})`}</span>`).join('')
-      : `<span class='text-gray-500 font-normal'>${T('Nenhuma')}</span>`;
+    trancaEl.innerHTML = locked.length ? locked.map(itemHTML).join('') : nenhum(T('Nenhuma'));
   }
-  const copyBtn = document.getElementById('det-copy-btn');
+  const copyBtn = $d('det-copy-btn');
   if (copyBtn) copyBtn.onclick = (e) => copyCodeToClipboard(m.codigo, e);
+  const copyNome = $d('det-copy-nome');
+  if (copyNome) copyNome.onclick = (e) => copyTextToClipboard(nomeFmt, T('Nome'), e);
   const opened = openInfoWindow('modal-details', 'info:' + m.codigo, m.codigo, T('Informações da disciplina'), wrap => {
     const cp = wrap.querySelector('.subject-code ~ button');
     if (cp) cp.addEventListener('click', e => copyCodeToClipboard(m.codigo, e));
+    const cn = wrap.querySelector('.di-copy-nome');
+    if (cn) cn.addEventListener('click', e => copyTextToClipboard(nomeFmt, T('Nome'), e));
+    wrap.querySelectorAll('details.di-box').forEach(d => d.removeAttribute('open'));
   });
   if (!opened) openModal('modal-details');
 }

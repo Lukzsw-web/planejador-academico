@@ -15,7 +15,7 @@
   var KEY = 'planejador_cartao_v1';
   var MAX_CRED = (typeof SIGA_MAX_CRED === 'number') ? SIGA_MAX_CRED : 32;
   var HORAS_REF = 480;          // 32 créditos × 15 h: escala da barra de horas
-  var LIMITE_PILULA = 18;       // nomes maiores que isto viram "Primeira..." (toque para ver o nome inteiro)
+  var LIMITE_PILULA = 18;       // nomes de optativas maiores que isto são encurtados sem reticências (toque para ver o nome inteiro)
   var ultimo = { selecionadas: [], creditos: 0, horas: 0 };
   var tipAtual = null;
 
@@ -31,28 +31,35 @@
   function limparNome(v) { return String(v || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24); }
   function fotoValida(v) { return typeof v === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v) ? v : ''; }
 
-  /* ---------- apelidos: "Físico-Química II" → "Fisqui II", "Cuidado Integrado em Farmácia I" → "CIF I" ---------- */
-  var EXIBE = { fisqui: 'Fisqui', cif: 'CIF', pcq: 'PCQ', bqm: 'BQM', qfm: 'QFM', orgexp: 'OrgExp' };
+  /* ---------- abreviações das tags (lista definida pela coordenação do projeto; sem reticências) ---------- */
+  var SIGLAS = {
+    BMW103: 'Bases', BQM101: 'BQM I', IQG114: 'Geral I', FFW111: 'F&S', MAC108: 'Cálculo',
+    BQM103: 'BQM II', CFF122: 'Físio', IQF235: 'Fisqui I', IQO120: 'Org I', IQG122: 'Inorg', FFW121: 'Políticas',
+    BMF310: 'F1', FFW232: 'Diagnóstico', FFW231: 'FC', IQA123: 'Anal I', IQF232: 'Fisqui II', IQO230: 'Org II', IQO220: 'Métodos',
+    FFW241: 'PCQ I', FFW242: 'QF I', FFW243: 'MACF', IQA240: 'Anal Exp', IQA233: 'Anal II', IQG241: 'Coord.', IQO242: 'Org Exp',
+    FFW351: 'Tóxico', FFW352: 'QF II', FFW353: 'Gestão', IMW360: 'Micro-imuno', FFW354: 'PCQ II', FFW355: 'Hemato',
+    FFW361: 'CIF I', FFW362: 'CIF II', FFW363: 'Bot', FFW364: 'Gestão', FFW365: 'PCQ III',
+    FFW471: 'CIF III', FFW472: 'CIF IV', FFW473: 'Gnosia', FFW474: 'PCQ IV',
+    FFW481: 'CIF V', FFW483: 'PCQ V', FFW484: 'Biomol', FFW485: 'BioTec', FFW486: 'Metodologia',
+    FFW591: 'CIF VI', FFW592: 'PCQA', FFW593: 'PCQ VI', IEE326: 'Admin', FFWK03: 'TCC',
+    FFW501: 'Terapia', FFW502: 'CIF VII', FFW503: 'PCQ VII'
+  };
+  var LIGACOES = /^(de|da|do|das|dos|e|em|a|à|ao|na|no|para|por|com)$/i;
   function norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
   function apelido(d) {
-    var nome = d.nome || '', m;
-    if ((m = /\(([A-Za-z]{2,6}(?: [IVX]+)?)\)\s*$/.exec(nome))) return m[1];                       // "(PCQ I)", "(MACF)", "(TCC)"
-    if ((m = /^Produ[cç][aã]o e Controle de Qualidade (?:de Produtos Farmac[eê]uticos|em Farm[aá]cia) ([IVX]+)\s*$/.exec(nome))) return 'PCQ ' + m[1];
-    var A = (typeof aliasesPesquisaDisciplinas !== 'undefined') ? aliasesPesquisaDisciplinas : null;
-    if (!A) return '';
-    var nn = norm(nome), melhor = '', tam = 0;
-    Object.keys(A).forEach(function (k) {
-      var exp = A[k]; if (!EXIBE[k] || exp.length <= tam) return;
-      if (nn === exp || nn.indexOf(exp + ' ') === 0) {
-        var resto = nn.slice(exp.length).trim();
-        if (resto === '' || resto === 'ff' || /^[ivx]+$/.test(resto)) { melhor = EXIBE[k] + (resto && resto !== 'ff' ? ' ' + resto.toUpperCase() : ''); tam = exp.length; }
-      }
-    });
-    return melhor;
+    var cod = String(d.codigo || '').toUpperCase();
+    return Object.prototype.hasOwnProperty.call(SIGLAS, cod) ? SIGLAS[cod] : '';
+  }
+  // Disciplinas fora da lista (optativas): nome inteiro se couber; senão as primeiras palavras que cabem, sem pontos de reticências.
+  function encurtar(nome) {
+    if (nome.length <= LIMITE_PILULA) return nome;
+    var ps = nome.split(' '), out = '';
+    for (var k = 0; k < ps.length; k++) { var t = out ? out + ' ' + ps[k] : ps[k]; if (t.length > LIMITE_PILULA && out) break; out = t; }
+    var q = out.split(' '); while (q.length > 1 && LIGACOES.test(q[q.length - 1])) q.pop();
+    return q.join(' ');
   }
   function rotulo(d) {
-    var ap = apelido(d), base = ap || d.nome || d.codigo, completo = d.nome || d.codigo;
-    if (base.length > LIMITE_PILULA) { var p = base.split(' ')[0]; base = (p.length > 12 ? p.slice(0, 12) : p) + '...'; }
+    var completo = d.nome || d.codigo || '', base = apelido(d) || encurtar(completo);
     return { texto: base, completo: completo, reduzido: base !== completo };
   }
 
@@ -82,6 +89,7 @@
   function nomeAtual() { var o = ler(); return limparNome(o.nome) || limparNome(root.UserProfile && root.UserProfile.name()); }
   function fotoAtual() { var o = ler(); return fotoValida(o.foto) || (typeof root.perfilFotoDataUrl === 'function' ? root.perfilFotoDataUrl() : ''); }
 
+  function ehCond(d) { try { return typeof periodIsCond === 'function' ? !!periodIsCond(d.periodo) : /condicionada/i.test(String(d.periodo || '')); } catch (_) { return false; } }
   function renderizar() {
     var card = $('planner-card'); if (!card) return;
     var perfil = root.UserProfile ? root.UserProfile.get() : { period: '', shift: '' };
@@ -99,7 +107,7 @@
       box.textContent = '';
       ultimo.selecionadas.forEach(function (d) {
         var r = rotulo(d), p = doc.createElement(r.reduzido ? 'button' : 'span');
-        p.className = 'pcard-pill'; p.textContent = r.texto; p.setAttribute('data-no-i18n', '');
+        p.className = 'pcard-pill' + (ehCond(d) ? ' is-cond' : ''); p.textContent = r.texto; p.setAttribute('data-no-i18n', '');
         if (r.reduzido) {
           p.type = 'button'; p.setAttribute('aria-label', r.completo);
           p.addEventListener('click', function () { abrirTip(p, r.completo); });

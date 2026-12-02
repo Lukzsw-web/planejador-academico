@@ -939,6 +939,7 @@ html #modal-planner .planner-group { margin-top: .5rem; }
   --pc-bg: #D3E6CE; --pc-ink: #15271d; --pc-soft: #4a6354; --pc-bar: #1A5438; --pc-bar-max: 7.4rem;
   --pc-ph: #E4EBE1; --pc-ph-fg: #fff;
   --pc-pill-ink: #12701F; --pc-pill-ln: #1B8A2B; --pc-pill-bg: rgba(27, 138, 43, .13);
+  --pc-gold-ink: #7A5600; --pc-gold-ln: #B88A1B; --pc-gold-bg: rgba(184, 138, 27, .16);
   --pc-red: #DC143C;
   position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .9rem; row-gap: 1.1rem;
   margin: 0 0 1.4rem; padding: 1.15rem 1.1rem 1.1rem; border-radius: 26px; background: var(--pc-bg); color: var(--pc-ink);
@@ -948,6 +949,7 @@ html #modal-planner .planner-group { margin-top: .5rem; }
   --pc-bg: #1D3226; --pc-ink: #E6EFE8; --pc-soft: #A8BDB0; --pc-bar: #3E9E6F;
   --pc-ph: #2C4538; --pc-ph-fg: #8FB09D;
   --pc-pill-ink: #A6E3B4; --pc-pill-ln: #52B56A; --pc-pill-bg: rgba(82, 181, 106, .16);
+  --pc-gold-ink: #F0D07A; --pc-gold-ln: #D4A93C; --pc-gold-bg: rgba(212, 169, 60, .17);
   --pc-red: #F0486B;
 }
 #modal-planner .pcard-id { grid-column: 1; grid-row: 1; display: flex; align-items: flex-start; gap: .8rem; min-width: 0; }
@@ -972,8 +974,9 @@ html #modal-planner .planner-group { margin-top: .5rem; }
 #modal-planner .pcard-photo:focus-visible, #modal-planner .pcard-edit:focus-visible, #modal-planner .pcard-share:focus-visible, #modal-planner .pcard-name:focus-visible, #modal-planner .pcard-pill:focus-visible, #modal-planner .pcard-warn:focus-visible { outline: 2px solid var(--pc-bar); outline-offset: 2px; }
 #modal-planner .pcard-mat { grid-column: 1; grid-row: 2; min-width: 0; align-self: end; }
 #modal-planner .pcard-mat-t { font-size: 1.05rem; font-weight: 750; color: var(--pc-ink); margin: 0 0 .55rem; }
-#modal-planner .pcard-pills { display: flex; flex-wrap: wrap; gap: .4rem .4rem; }
-#modal-planner .pcard-pill { display: inline-block; max-width: 100%; box-sizing: border-box; padding: .2rem .62rem; border: 1.5px solid var(--pc-pill-ln); border-radius: 999px; background: var(--pc-pill-bg); color: var(--pc-pill-ink); font: inherit; font-size: .82rem; line-height: 1.25; font-weight: 800; letter-spacing: -.005em; white-space: nowrap; }
+#modal-planner .pcard-pills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; align-items: start; }
+#modal-planner .pcard-pill { display: block; justify-self: start; max-width: 100%; box-sizing: border-box; padding: .2rem .62rem; border: 1.5px solid var(--pc-pill-ln); border-radius: 999px; background: var(--pc-pill-bg); color: var(--pc-pill-ink); font: inherit; font-size: .82rem; line-height: 1.25; font-weight: 800; letter-spacing: -.005em; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+#modal-planner .pcard-pill.is-cond { color: var(--pc-gold-ink); border-color: var(--pc-gold-ln); background: var(--pc-gold-bg); }
 #modal-planner button.pcard-pill { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #modal-planner .pcard-empty { margin: 0; font-size: .84rem; color: var(--pc-soft); line-height: 1.35; }
 #modal-planner .pcard-bars { grid-column: 2; grid-row: 2; display: flex; align-items: flex-end; gap: .7rem; height: 10.4rem; align-self: end; }
@@ -1016,3 +1019,19 @@ html.no-anim #modal-planner .pcard-fill { transition: none; }
 .pcard-sheet-x { background: transparent; opacity: .8; }
 .pcard-sheet-b:focus-visible, .pcard-sheet-x:focus-visible { outline: 2px solid #1A5438; outline-offset: 2px; }
 @media (min-width: 640px) { .pcard-sheet { align-items: center; } .pcard-sheet-box { border-radius: 22px; } }
+
+/* telas estreitas: barras mais finas para dar espaço às duas colunas de tags */
+@media (max-width: 400px) {
+  #modal-planner .pcard-bars { gap: .45rem; }
+  #modal-planner .pcard-bar { width: 2rem; }
+  #modal-planner .pcard-bar-lab { font-size: .7rem; }
+  #modal-planner .pcard-pill { font-size: .78rem; padding: .18rem .5rem; }
+  #modal-planner .pcard { column-gap: .6rem; padding-left: .9rem; padding-right: .9rem; }
+}
+@media (max-width: 360px) {
+  #modal-planner .pcard-value { font-size: .9rem; }
+  #modal-planner .pcard-label { font-size: .72rem; }
+  #modal-planner .pcard-turn { min-width: 0; }
+  #modal-planner .pcard-bars { gap: .3rem; }
+  #modal-planner .pcard-pill { font-size: .74rem; padding: .16rem .42rem; }
+}

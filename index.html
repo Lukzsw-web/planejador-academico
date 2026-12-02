@@ -299,45 +299,43 @@
 
   <!-- Modal Detalhes (Card longo) -->
   <div id="modal-details" class="fixed inset-0 modal-overlay justify-center items-center z-[100] transition-opacity opacity-0 pointer-events-none" role="dialog" aria-modal="true" aria-hidden="true">
-    <div class="bg-white dark:bg-darkCard w-[92%] max-w-md rounded-[2rem] p-7 shadow-2xl relative border border-gray-100 dark:border-darkBorder modal-content transform scale-95 transition-all duration-300" onclick="event.stopPropagation()">
+    <div class="bg-white dark:bg-darkCard w-[92%] max-w-md rounded-[2rem] p-3 shadow-2xl relative border border-gray-100 dark:border-darkBorder modal-content di-card transform scale-95 transition-all duration-300" onclick="event.stopPropagation()">
       <button aria-label="Fechar" onclick="closeModal('modal-details')" class="absolute top-5 right-5 text-gray-400 hover:text-red-500 bg-gray-50 dark:bg-gray-800 hover:bg-red-50 p-2 rounded-full transition-colors" type="button">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
       </button>
-      <h3 id="det-nome" class="text-2xl font-black text-gray-800 dark:text-white mb-5 pr-8 leading-tight"></h3>
-      
-      <div class="space-y-4 text-sm">
-        <div class="flex justify-between items-center py-2 border-b border-gray-100 dark:border-darkBorder">
-          <span class="text-gray-500 font-semibold">Código</span>
-          <div class="flex items-center gap-2">
-             <span id="det-cod" class="subject-code font-bold"></span>
-             <button id="det-copy-btn" class="text-yellowTheme-600 hover:text-yellowTheme-800"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2-2v1"></path></svg></button>
+      <div class="di-body">
+        <header class="di-head">
+          <div class="di-title">
+            <h3 id="det-nome"></h3>
+            <button id="det-copy-nome" class="di-copy di-copy-nome" type="button" aria-label="Copiar nome da disciplina"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2"></path></svg></button>
           </div>
+          <div class="di-codeline">
+            <span id="det-cod" class="subject-code"></span>
+            <button id="det-copy-btn" class="di-copy" type="button" aria-label="Copiar código da disciplina"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2"></path></svg></button>
+          </div>
+        </header>
+        <div class="di-stats">
+          <div class="di-stat"><span class="di-stat-l">Créd.</span><span id="det-cred" class="di-stat-v"></span></div>
+          <div class="di-stat"><span class="di-stat-l">Horas</span><span id="det-ch" class="di-stat-v"></span></div>
+          <div class="di-stat"><span class="di-stat-l">Períod.</span><span id="det-per" class="di-stat-v"></span></div>
         </div>
-        <div class="flex justify-between items-center py-2 border-b border-gray-100 dark:border-darkBorder">
-          <span class="text-gray-500 font-semibold">Período</span>
-          <span id="det-per" class="font-bold text-gray-800 dark:text-gray-200"></span>
+        <details class="di-box" id="det-pre-box">
+          <summary><span id="det-pre-t">Pré-requisitos:</span><svg class="di-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></summary>
+          <div id="det-pre" class="di-list"></div>
+        </details>
+        <div class="di-box di-box-static" id="det-co-box">
+          <span class="di-box-t">Co-requisitos:</span>
+          <div id="det-co" class="di-list"></div>
         </div>
-        <div class="flex justify-between items-center py-2 border-b border-gray-100 dark:border-darkBorder">
-          <span class="text-gray-500 font-semibold">Créditos</span>
-          <span id="det-cred" class="font-bold text-gray-800 dark:text-gray-200"></span>
-        </div>
-        <div class="flex justify-between items-center py-2 border-b border-gray-100 dark:border-darkBorder">
-          <span class="text-gray-500 font-semibold">Carga Horária</span>
-          <span id="det-ch" class="font-bold text-gray-800 dark:text-gray-200"></span>
-        </div>
-        
-        <div class="pt-2">
-          <span class="text-gray-500 font-semibold block mb-2">Pré-requisitos:</span>
-          <div id="det-pre" class="text-sm"></div>
-        </div>
-        <div class="pt-2">
-          <span class="text-gray-500 font-semibold block mb-2">Co-requisitos:</span>
-          <div id="det-co" class="text-sm"></div>
-        </div>
-        <div class="pt-2">
-          <span class="text-gray-500 font-semibold block mb-2">Tranca:</span>
-          <div id="det-tranca" class="text-sm"></div>
-        </div>
+        <details class="di-box" id="det-tranca-box">
+          <summary><span>Essa matéria tranca:</span><svg class="di-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></summary>
+          <div id="det-tranca" class="di-list"></div>
+        </details>
+        <ul class="di-legend" aria-label="Legenda das cores">
+          <li class="di-lg-passed"><i></i>Cursada</li>
+          <li class="di-lg-eligible"><i></i>Puxável</li>
+          <li class="di-lg-blocked"><i></i>Bloqueada</li>
+        </ul>
       </div>
     </div>
   </div>
