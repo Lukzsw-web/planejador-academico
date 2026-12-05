@@ -1003,7 +1003,7 @@ html #modal-planner .planner-page-subtitle { text-align: center; margin: 0 auto 
 .ag-star:active, .ag-del:active { background: var(--pa-line); }
 .ag-del.is-sure { background: var(--pa-danger); color: #fff; }
 .ag-star:focus-visible, .ag-del:focus-visible { outline: none; box-shadow: var(--pa-focus); }
-.ag-item.is-fav .ag-bubble { box-shadow: inset 3px 0 0 var(--pa-accent); }
+.ag-item.is-fav .ag-bubble { box-shadow: inset 0 0 0 1.5px var(--pa-accent); }
 
 /* Planejador: a faixa antiga (amarela, arredondada, com título grande) cede lugar à mesma faixa das outras abas.
    As regras antigas de "#home-page > header" usam !important, então as de baixo repetem o seletor e a propriedade. */

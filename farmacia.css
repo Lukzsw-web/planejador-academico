@@ -407,7 +407,7 @@ html.dark [data-farma-theme="verde"] {
 .fm-opt { display: grid; gap: .05rem; padding: .55rem .75rem; border: 1px solid var(--fm-line); border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; min-height: 48px; }
 .fm-opt-n { font-size: .88rem; font-weight: 700; }
 .fm-opt small { font-size: .73rem; color: var(--fm-soft); }
-.fm-opt.is-on { border-color: var(--fm-deep); background: var(--fm-chip); box-shadow: inset 3px 0 0 var(--fm-deep); }
+.fm-opt.is-on { border-color: var(--fm-deep); background: var(--fm-chip); }
 .fm-preview-label { margin: .65rem .3rem .25rem; font-size: .66rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--fm-soft); }
 #modal-farmacia .fm-menu .fm-preview { position: relative; margin: 0 .2rem .3rem; padding: .7rem .85rem 0; max-height: 17rem; max-width: none; overflow: hidden; border: 1px dashed var(--fm-line); border-radius: 8px; background: var(--fm-paper); pointer-events: none;
   -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }

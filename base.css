@@ -2956,3 +2956,9 @@ html.dark #home-page .dashboard-panel .text-gray-400 { color: var(--home-sub) !i
 #accordions-container details:not([open]) > summary .accordion-chevron,
 #accordions-container details.is-closing > summary .accordion-chevron { rotate: 0deg !important; }
 #accordions-container details[open]:not(.is-closing) > summary .accordion-chevron { rotate: 180deg !important; }
+
+/* Sem vidro nos modais: no claro o fundo já era opaco (o blur não aparecia e só custava GPU no Android);
+   no escuro o fundo translúcido virava vidro. Agora ambos são sólidos. O desfoque leve do .modal-overlay permanece. */
+.info-modal-content, .choice-info-modal,
+.modal-overlay .modal-content:not(.info-modal-content):not(.choice-info-modal) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.dark .modal-overlay .modal-content:not(.info-modal-content):not(.choice-info-modal) { background: #1b1e25 !important; }

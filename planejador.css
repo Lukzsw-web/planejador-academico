@@ -449,7 +449,7 @@ button:not(.bottom-nav-item):not(.coreq-button):not(.planner-coreq-button) {
 #modal-planner .planner-card.planner-search-highlight {
   border-color: #78a687 !important;
   background: #edf5ee !important;
-  box-shadow: inset 3px 0 0 #4f8060 !important;
+  box-shadow: inset 0 0 0 1.5px #4f8060 !important;
 }
 .dark #modal-planner .planner-card.planner-search-highlight { background: #233b2b !important; border-color: #628f6d !important; }
 /* O número do período permanece no DOM para compatibilidade, mas não ocupa a interface. */
@@ -582,7 +582,6 @@ button:not(.bottom-nav-item):not(.coreq-button):not(.planner-coreq-button) {
 #modal-planner .planner-limit-warning {
   padding: .65rem .8rem;
   border: 1px solid var(--pa-line);
-  border-left-width: 3px;
   border-radius: 10px;
   background: var(--pa-surface-soft);
   color: var(--pa-ink);
@@ -591,8 +590,8 @@ button:not(.bottom-nav-item):not(.coreq-button):not(.planner-coreq-button) {
   line-height: 1.45;
 }
 #modal-planner .planner-limit-warning strong { font-weight: 700; }
-#modal-planner .planner-limit-warning-attention { border-left-color: var(--pa-accent); background: var(--pa-accent-soft); }
-#modal-planner .planner-limit-warning-danger { border-left-color: var(--pa-danger); background: rgba(169, 68, 66, .08); }
+#modal-planner .planner-limit-warning-attention { border-color: var(--pa-accent); background: var(--pa-accent-soft); }
+#modal-planner .planner-limit-warning-danger { border-color: var(--pa-danger); background: rgba(169, 68, 66, .08); }
 .dark #modal-planner .planner-limit-warning-danger { background: rgba(240, 160, 155, .10); }
 @media (max-width: 380px) {
   #modal-planner .planner-summary-panel { padding: 1rem; }
@@ -727,7 +726,7 @@ html.has-fsearch #modal-planner #planner-search-input { scroll-margin-top: 70px;
   display: flex; align-items: center; gap: .6rem; margin: 1.35rem 0 .6rem; padding: .5rem .8rem;
   font-size: .82rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
   color: var(--pa-primary-strong); background: var(--pa-primary-soft);
-  border-left: 5px solid var(--pa-primary); border-radius: 10px;
+  border: 1px solid var(--pa-primary); border: 1px solid color-mix(in srgb, var(--pa-primary) 38%, transparent); border-radius: 10px;
 }
 .planner-period-head::after { content: ""; flex: 1 1 auto; height: 2px; border-radius: 2px; background: var(--pa-primary); opacity: .28; }
 .planner-period-head:first-child { margin-top: .3rem; }
