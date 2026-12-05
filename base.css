@@ -1348,7 +1348,7 @@ html.dark body {
   --pa-surface: #FBFAF5;
   --pa-surface-soft: #f0f2eb;
   --pa-ink: #202c27;
-  --pa-muted: #66736b;
+  --pa-muted: #5f6c64;
   --pa-line: #dfe5dc;
   --pa-primary: #24564b;
   --pa-primary-strong: #193f36;
@@ -1470,7 +1470,7 @@ html.dark #home-page > header {
   font-size: .94rem !important;
   font-weight: 500 !important;
 }
-.search-input::placeholder { color: #87928b !important; }
+.search-input::placeholder { color: #66736b !important; }
 .search-button { right: 1rem !important; color: var(--pa-primary) !important; }
 #clear-search-button { left: 1rem !important; }
 #search-suggestions {

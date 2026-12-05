@@ -152,7 +152,7 @@ button:not(.bottom-nav-item):not(.coreq-button):not(.planner-coreq-button) {
    ========================================================= */
 #modal-planner.planner-page {
   --planner-ink: #1e332d;
-  --planner-muted: #738078;
+  --planner-muted: #5f6c64;
   --planner-line: #e4eae5;
   --planner-paper: #f7f8f5;
   --planner-green: #24564b;
@@ -333,7 +333,7 @@ button:not(.bottom-nav-item):not(.coreq-button):not(.planner-coreq-button) {
   font-size: .9rem;
   box-shadow: none;
 }
-#modal-planner #planner-search-input::placeholder { color: #9aa69e; }
+#modal-planner #planner-search-input::placeholder { color: #66736b; }
 #modal-planner #planner-search-input::-webkit-search-cancel-button { display: none; }
 #modal-planner #planner-search-clear {
   display: inline-flex;

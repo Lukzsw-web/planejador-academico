@@ -1254,7 +1254,7 @@ html.dark .di-lg-passed { color: #93c5fd; } html.dark .di-lg-eligible { color: #
 .jw-info .di-stat-v { font-size: 1.12rem; }
 .di-stat, .di-box { border-radius: 6px; }
 .di-stat { background: var(--di-box); border: 1px solid var(--di-box-ln); }
-.di-box { border: 1px solid var(--di-box-ln); border-left: 4px solid var(--di-head); }
+.di-box { border: 1px solid var(--di-box-ln); clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); }
 .di-box > summary:focus-visible { border-radius: 4px; }
 .di-box > summary { min-height: 2.6rem; padding: .5rem .75rem; font-size: .88rem; }
 .di-head { border-radius: 12px; }
