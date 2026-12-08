@@ -22,7 +22,8 @@
   // O identificador é formado somente por entidades acadêmicas já reconhecidas pelo interpretador.
   // Nunca usamos o texto bruto, mensagens anteriores, nome, foto, período ou turno.
   function consultaDe(interp) {
-    if (!interp || !interp.v3 || interp.v3.seguranca || interp.v3.risco !== 'none') return '';
+    if (!interp || !interp.v3 || interp.v3.seguranca || interp.v3.risco !== 'none' ||
+        interp.v3.id === 'academico' || (!interp.pedagogica && !interp.seguimento)) return '';
     var termos = [];
     (interp.conceitos || []).forEach(function (c) { if (c && c.termo) termos.push(c.termo); });
     (interp.farmacos || []).forEach(function (f) { if (f) termos.push(f); });
