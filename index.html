@@ -21,7 +21,7 @@
       const useDark = savedTheme === 'dark' || (!savedTheme && prefersDark);
       // aba aberta da última vez: o CSS esconde as outras até o JS posicionar as telas (evita piscar a tela errada ao recarregar)
       const bootTab = localStorage.getItem('planejador_active_tab_v1');
-      document.documentElement.dataset.boot = ['home-page', 'modal-planner', 'modal-farmacia', 'modal-comunicados', 'modal-settings'].includes(bootTab) ? bootTab : 'home-page';
+      document.documentElement.dataset.boot = ['home-page', 'modal-planner', 'modal-farmacia', 'modal-comunicados', 'modal-perfil', 'modal-settings'].includes(bootTab) ? bootTab : 'home-page';
       document.documentElement.classList.toggle('dark', useDark);
       document.documentElement.classList.toggle('light', !useDark);
       const ts = localStorage.getItem('planejador_textsize_v1');
@@ -44,6 +44,7 @@
   <link rel="stylesheet" href="farmacia.css">
   <link rel="stylesheet" href="paginas.css">
   <link rel="stylesheet" href="calendario.css">
+  <link rel="stylesheet" href="perfil.css">
 </head>
 <body class="bg-gray-50 text-gray-800 dark:bg-darkBg dark:text-gray-200 font-sans antialiased selection:bg-yellowTheme-500 selection:text-white transition-colors duration-200">
   
@@ -67,7 +68,7 @@
             <circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path>
           </svg>
         </button>
-        <input type="text" id="search-input" placeholder="Buscar disciplina, código ou período..." inputmode="search" autocomplete="off" class="search-input w-full pl-14 pr-14 py-4 bg-transparent border-none rounded-full text-gray-800 dark:text-gray-100 font-medium focus:outline-none focus:ring-0 transition-all placeholder-gray-400 dark:placeholder-gray-500">
+        <input type="text" id="search-input" placeholder="Buscar disciplina" aria-label="Buscar disciplina, código ou período" inputmode="search" autocomplete="off" class="search-input w-full pl-14 pr-14 py-4 bg-transparent border-none rounded-full text-gray-800 dark:text-gray-100 font-medium focus:outline-none focus:ring-0 transition-all placeholder-gray-400 dark:placeholder-gray-500">
         <button id="clear-search-button" class="absolute right-5 text-gray-400 hover:text-red-500 transition-colors hidden" type="button" aria-label="Limpar texto">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
@@ -216,15 +217,9 @@
         <span class="bottom-nav-label">Comunicados</span>
       </button>
 
-      <button id="bottom-nav-settings" class="bottom-nav-item" type="button" role="tab" onclick="openBottomSettings()" aria-label="Configurações" aria-selected="false" aria-controls="modal-settings">
-        <span class="bottom-nav-icon" aria-hidden="true">
-          <svg class="ico-o" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
-          <svg class="ico-f" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" fill="currentColor" stroke="currentColor"></path><circle cx="12" cy="12" r="3" fill="var(--ico-cut)" stroke="var(--ico-cut)"></circle></svg>
-        </span>
-        <span class="bottom-nav-label">Configurações</span>
+      <button id="bottom-nav-perfil" class="bottom-nav-item" type="button" role="tab" onclick="openBottomPerfil()" aria-label="Perfil" aria-selected="false" aria-controls="modal-perfil">
+        <span class="bottom-nav-icon" aria-hidden="true"><span class="profile-avatar bottom-nav-avatar"><svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="36" r="15"></circle><path d="M17 88c2-17 14-26 31-26s29 9 31 26z"></path></svg></span></span>
+        <span class="bottom-nav-label">Perfil</span>
       </button>
     </div>
   </nav>
@@ -691,6 +686,40 @@
     </div>
   </div>
 
+  <!-- Perfil (aba da dock): foto, nome, Faltômetro e Grade Atual -->
+  <div id="modal-perfil" class="bottom-tab-page perfil-page" role="tabpanel" aria-label="Perfil" aria-hidden="true">
+    <div class="pf2" onclick="event.stopPropagation()">
+      <div id="pf2-main" class="pf2-main">
+        <header class="pf2-hero">
+          <div class="pf2-band" aria-hidden="true"></div>
+          <button type="button" id="pf2-edit" class="pf2-circ pf2-circ-l" aria-label="Editar perfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3l4 4L8 20l-5 1 1-5L17 3z"></path></svg></button>
+          <button type="button" id="pf2-banner" class="pf2-circ pf2-circ-l2" aria-label="Trocar o banner do perfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"></rect><circle cx="9" cy="10" r="1.7"></circle><path d="m21 16-5-5-8 8.5"></path></svg></button>
+          <button type="button" id="pf2-banner-reset" class="pf2-circ pf2-circ-l3" aria-label="Voltar ao banner padrão" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5"></path></svg></button>
+          <input id="pf2-banner-input" type="file" accept="image/*" hidden>
+          <button type="button" id="pf2-menu" class="pf2-circ pf2-circ-r" aria-label="Abrir configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M7 12h13M10 17h10"></path></svg></button>
+          <button type="button" id="pf2-name" class="pf2-name" aria-label="Editar perfil"><span id="pf2-name-txt" class="pf2-name-txt" data-no-i18n>Sem nome</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+          <div class="pf2-photo-wrap">
+            <button type="button" id="pf2-photo" class="pf2-photo" aria-label="Trocar foto do perfil"><span class="profile-avatar pf2-avatar" aria-hidden="true"><svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="36" r="15"></circle><path d="M17 88c2-17 14-26 31-26s29 9 31 26z"></path></svg></span></button>
+            <span class="pf2-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3l4 4L8 20l-5 1 1-5L17 3z"></path></svg></span>
+          </div>
+          <p id="pf2-sub" class="pf2-sub" data-no-i18n>Não informado</p>
+        </header>
+        <div class="pf2-tabs" role="tablist" aria-label="Seções do perfil">
+          <button type="button" role="tab" id="pf2-tab-falt" class="pf2-tab is-on" aria-selected="true" aria-controls="pf2-pane-falt" data-pf2-tab="0">Faltômetro</button>
+          <button type="button" role="tab" id="pf2-tab-grade" class="pf2-tab" aria-selected="false" aria-controls="pf2-pane-grade" data-pf2-tab="1" tabindex="-1">Grade Atual</button>
+          <i class="pf2-ind" aria-hidden="true"></i>
+        </div>
+        <div id="pf2-pager" class="pf2-pager" data-no-tab-swipe="true">
+          <div id="pf2-track" class="pf2-track">
+            <section id="pf2-pane-falt" class="pf2-pane" role="tabpanel" aria-labelledby="pf2-tab-falt"></section>
+            <section id="pf2-pane-grade" class="pf2-pane" role="tabpanel" aria-labelledby="pf2-tab-grade" aria-hidden="true"></section>
+          </div>
+        </div>
+      </div>
+      <div id="pf2-detail" class="pf2-detail" role="region" aria-label="Faltômetro da disciplina" hidden></div>
+    </div>
+  </div>
+
   <!-- Configurações -->
   <div id="modal-settings" class="bottom-tab-page settings-page" role="tabpanel" aria-hidden="true">
     <div class="settings-screen" onclick="event.stopPropagation()">
@@ -1006,6 +1035,7 @@
   <script src="conversor-pdf.js"></script>
   <script src="cartao-planejador.js"></script>
   <script src="farmacia-menu.js"></script>
+  <script src="perfil.js"></script>
   <script src="selecao.js"></script>
   <script src="calendario.js"></script>
   <script src="relogio.js"></script>

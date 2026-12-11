@@ -4,13 +4,16 @@
 // =====================================================================
 // Navegação: abas inferiores (dock), arrastar de lado entre abas e atalhos para abrir cada aba.
 // =====================================================================
-const bottomTabIds = ['home-page', 'modal-planner', 'modal-farmacia', 'modal-comunicados', 'modal-settings'];
+// A dock tem cinco botões (Perfil no lugar de Configurações). 'modal-settings' continua sendo uma página do trilho,
+// sempre no fim e fora da dock: abre pelo ☰ do Perfil (e pelo menu lateral) e fica marcada como "Perfil" na dock.
+const bottomTabIds = ['home-page', 'modal-planner', 'modal-farmacia', 'modal-comunicados', 'modal-perfil', 'modal-settings'];
 const bottomTabNavIds = {
   'home-page': 'bottom-nav-home',
   'modal-planner': 'bottom-nav-planner',
   'modal-farmacia': 'bottom-nav-farmacia',
   'modal-comunicados': 'bottom-nav-comunicados',
-  'modal-settings': 'bottom-nav-settings'
+  'modal-perfil': 'bottom-nav-perfil',
+  'modal-settings': 'bottom-nav-perfil'
 };
 
 let activeBottomTabId = 'home-page';
@@ -118,10 +121,13 @@ function beginBottomSwipe(direction) {
   const current = getBottomTabElement(activeBottomTabId);
   const target = getBottomTabElement(bottomTabIds[nextIndex]);
   if (!current || !target) return false;
+  // Configurações não faz parte do deslizar entre abas (só abre pelo ☰ do Perfil ou pelo menu lateral).
+  if (current.id === 'modal-settings' || target.id === 'modal-settings') return false;
 
   if (target.id === 'modal-planner') renderPlanner();
   if (target.id === 'modal-farmacia') window.FarmacIA?.show();
   if (target.id === 'modal-comunicados') window.Comunicados?.show?.();
+  if (target.id === 'modal-perfil') window.Perfil?.show?.();
 
   bottomSwipeStartIndex = currentIndex;
   bottomSwipeDirection = direction;
@@ -444,6 +450,7 @@ function activateBottomTab(id, instant = false) {
   if (id === 'modal-planner') renderPlanner();
   if (id === 'modal-farmacia') window.FarmacIA?.show();
   if (id === 'modal-comunicados') window.Comunicados?.show?.();
+  if (id === 'modal-perfil') window.Perfil?.show?.();
 
   // O clique também usa o mesmo trilho do swipe. As quatro telas ficam
   // sempre nas posições 0, 1, 2 e 3; só deslocamos o trilho inteiro.
@@ -504,6 +511,10 @@ function openContactsPage(instant) {
   showSettingsView('contacts');
 }
 function openBottomContacts() { openContactsPage(); }
+function openBottomPerfil() {
+  if (activeBottomTabId === 'modal-settings' && settingsView !== 'hub') { closeSettingsView(); return; }
+  activateBottomTab('modal-perfil');
+}
 function openBottomSettings() {
   if (activeBottomTabId === 'modal-settings' && settingsView !== 'hub') { closeSettingsView(); return; }
   activateBottomTab('modal-settings');
@@ -980,4 +991,19 @@ else { initNavDrawer(); initNavHandle(); }
     if (e.key === 'Tab' || e.key.startsWith('Arrow')) raiz.classList.remove('sem-teclado');
   }, true);
   window.addEventListener('pointerdown', () => raiz.classList.add('sem-teclado'), true);
+})();
+
+// Busca do Planejador presa no topo: só avisa o CSS quando ela encosta (aí ganha o filete e o respiro do recorte da tela).
+(function initBuscaPresa() {
+  const page = document.getElementById('home-page'), box = document.getElementById('search-wrapper');
+  if (!page || !box) return;
+  let raf = 0;
+  const check = () => {
+    raf = 0;
+    const top = page.getBoundingClientRect().top;
+    box.classList.toggle('is-stuck', box.getBoundingClientRect().top - top <= 1 && page.scrollTop > 1);
+  };
+  page.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(check); }, { passive: true });
+  window.addEventListener('resize', check);
+  check();
 })();

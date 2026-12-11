@@ -199,7 +199,8 @@ function initSettings() {
 // A ordem da barra é a mesma ordem das telas no trilho horizontal (bottomTabIds).
 // ----------------------------------------------------
 const DOCK_KEY = 'planejador_dock_v1';
-const DOCK_DEFAULT_ORDER = ['home-page', 'modal-planner', 'modal-farmacia', 'modal-comunicados', 'modal-settings'];
+const DOCK_DEFAULT_ORDER = ['home-page', 'modal-planner', 'modal-farmacia', 'modal-comunicados', 'modal-perfil'];
+const dockIds = () => bottomTabIds.filter(id => id !== 'modal-settings');   // Configurações fica no trilho, mas não na dock
 const DOCK_LIMITS = { radius: [8, 36], size: [85, 120], lift: [0, 40] };
 const DOCK_RADIUS_DEFAULT = 12;
 const DOCK_GRIP = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
@@ -228,7 +229,9 @@ function loadDockPrefs() {
     const v = dockClamp(k, raw[k]);
     if (v !== null) out[k] = v;
   });
-  if (dockValidOrder(raw.order)) out.order = raw.order.slice();
+  // Quem já tinha a ordem salva com Configurações na dock: o lugar dela passa a ser do Perfil.
+  const savedOrder = Array.isArray(raw.order) ? raw.order.map(id => id === 'modal-settings' ? 'modal-perfil' : id) : null;
+  if (dockValidOrder(savedOrder)) out.order = savedOrder.slice();
   return out;
 }
 function saveDockPrefs() {
@@ -247,7 +250,7 @@ function dockEffective() {
 // Reordena a barra e o trilho de telas ao mesmo tempo.
 function applyDockOrder(order) {
   const next = dockValidOrder(order) ? order : DOCK_DEFAULT_ORDER;
-  bottomTabIds.splice(0, bottomTabIds.length, ...next);
+  bottomTabIds.splice(0, bottomTabIds.length, ...next, 'modal-settings');
   const inner = document.querySelector('.bottom-liquid-nav-inner');
   if (inner) next.forEach(id => { const btn = document.getElementById(bottomTabNavIds[id]); if (btn) inner.appendChild(btn); });
 }
@@ -279,18 +282,18 @@ function dockNavParts(id) {
 function renderDockPreview() {
   const box = document.getElementById('dockpref-preview');
   if (!box) return;
-  box.innerHTML = bottomTabIds.map(id => {
+  box.innerHTML = dockIds().map(id => {
     const { icon, label } = dockNavParts(id);
     const beta = id === 'modal-farmacia' ? '<em class="dockpref-beta">(beta)</em>' : '';
-    return `<div class="dockpref-dock-item${id === 'modal-settings' ? ' is-active' : ''}">${icon}<span>${escapeHTML(label)}</span>${beta}</div>`;
+    return `<div class="dockpref-dock-item${id === 'modal-perfil' ? ' is-active' : ''}">${icon}<span>${escapeHTML(label)}</span>${beta}</div>`;
   }).join('');
 }
 
 function renderDockOrderList(focusSel) {
   const list = document.getElementById('dockpref-order');
   if (!list) return;
-  const last = bottomTabIds.length - 1;
-  list.innerHTML = bottomTabIds.map((id, i) => {
+  const last = dockIds().length - 1;
+  list.innerHTML = dockIds().map((id, i) => {
     const { icon, label } = dockNavParts(id);
     const lab = escapeHTML(label);
     return `<li class="dockpref-item" data-dock-id="${id}">
@@ -368,7 +371,7 @@ function initDockSettings() {
     if (!btn || btn.disabled) return;
     const id = btn.closest('[data-dock-id]').dataset.dockId;
     const dir = Number(btn.dataset.dockMove);
-    const order = bottomTabIds.slice();
+    const order = dockIds();
     const from = order.indexOf(id), to = from + dir;
     if (to < 0 || to >= order.length) return;
     [order[from], order[to]] = [order[to], order[from]];
@@ -401,7 +404,7 @@ function initDockSettings() {
     row.classList.remove('is-dragging');
     try { grip.releasePointerCapture(event.pointerId); } catch (_) {}
     const order = domOrder();
-    if (order.join() !== bottomTabIds.join()) commitDockOrder(order);
+    if (order.join() !== dockIds().join()) commitDockOrder(order);
   };
   list.addEventListener('pointerup', finish);
   list.addEventListener('pointercancel', finish);
@@ -705,7 +708,11 @@ function showSettingsView(name) {
   if (target === 'hub') document.querySelector('#modal-settings .settings-hub-item')?.focus?.({ preventScroll: true });
 }
 function openSettingsView(name) { showSettingsView(name); }
-function closeSettingsView() { showSettingsView('hub'); }
+function closeSettingsView() {
+  // Se o editor de perfil foi aberto pelo lápis da aba Perfil, "Voltar" devolve a pessoa à aba Perfil.
+  if (window.Perfil && window.Perfil.voltarAoPerfil && window.Perfil.voltarAoPerfil(settingsView)) return;
+  showSettingsView('hub');
+}
 
 // =====================================================================
 // Configurações: acessibilidade (animações, busca fixa e botão flutuante da agenda).

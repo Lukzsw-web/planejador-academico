@@ -956,6 +956,7 @@ html[data-boot="modal-planner"] :is(.home-tab-page, .bottom-tab-page):not(#modal
 html[data-boot="modal-farmacia"] :is(.home-tab-page, .bottom-tab-page):not(#modal-farmacia) { visibility: hidden !important; }
 html[data-boot="modal-comunicados"] :is(.home-tab-page, .bottom-tab-page):not(#modal-comunicados) { visibility: hidden !important; }
 html[data-boot="modal-settings"] :is(.home-tab-page, .bottom-tab-page):not(#modal-settings) { visibility: hidden !important; }
+html[data-boot="modal-perfil"] :is(.home-tab-page, .bottom-tab-page):not(#modal-perfil) { visibility: hidden !important; }
 
 /* =========================================================
    v0.6.3 — faixas em destaque, botão da agenda, busca/estrela/excluir da agenda
@@ -1267,3 +1268,34 @@ html.dark .jw.has-di { --di-head: #234B37; --di-head-ink: #E6EFE8; --di-box: #1B
 .di-head h3, .jw .di-head h3 { flex: 0 1 auto; }
 .di-stat, .di-box { border-radius: 3px; }
 .jw-head.has-di .di-title { padding-right: .2rem; }
+
+/* =========================================================
+   Planejador: a busca é a segunda linha da faixa do topo (a linha do filete divide as duas).
+   Parada no alto = faixa + filete + busca. Ao rolar, a linha de cima sobe junto com o dedo e a busca
+   fica presa no topo, já com o fundo e o filete da faixa; ao voltar ao alto, tudo se recompõe.
+   ========================================================= */
+html #home-page > header.tab-band { position: relative !important; }
+html #home-page #search-wrapper {
+  position: sticky !important; top: 0 !important; z-index: 65 !important;
+  box-sizing: border-box; width: 100vw; max-width: none;
+  margin: 0 0 1rem calc(50% - 50vw) !important;
+  padding: 8px max(.75rem, calc((100vw - 48rem) / 2 + .75rem)) 9px;
+  background: var(--band-bg); border-bottom: 1px solid transparent; transition: border-color .15s ease;
+}
+html #home-page #search-wrapper.is-stuck { padding-top: max(8px, env(safe-area-inset-top)); border-bottom-color: var(--band-line); }
+html #home-page #search-wrapper .search-bar-shell {
+  min-height: 46px !important; border: 0 !important; border-radius: 999px !important; background: var(--band-chip) !important;
+  box-shadow: none !important; transform: none !important; justify-content: center;
+}
+html #home-page #search-wrapper .search-bar-shell:focus-within { box-shadow: none !important; border: 0 !important; outline: 0 !important; }
+html #home-page #search-wrapper .search-input, html #home-page #search-wrapper .search-input:focus, html #home-page #search-wrapper .search-input:focus-visible { outline: 0 !important; box-shadow: none !important; }
+html #home-page #search-wrapper .search-input { min-height: 46px !important; height: 46px; text-align: center; padding-left: 3rem !important; padding-right: 3rem !important; font-size: .95rem !important; }
+html #home-page #search-wrapper .search-input:focus, #home-page #search-wrapper .search-input:not(:placeholder-shown) { text-align: left; }
+/* a lupa acompanha o texto: no meio enquanto vazio, à esquerda quando se digita */
+html #home-page #search-wrapper .search-button { left: calc(50% - 5.7rem) !important; color: var(--pa-muted) !important; pointer-events: none; transition: left .2s cubic-bezier(.22,1,.36,1); }
+html #home-page #search-wrapper .search-bar-shell:focus-within .search-button,
+html #home-page #search-wrapper .search-bar-shell:has(.search-input:not(:placeholder-shown)) .search-button { left: 1rem !important; pointer-events: auto; }
+html #home-page #search-wrapper .search-input::placeholder { color: var(--pa-muted) !important; font-weight: 600; }
+html #home-page #search-wrapper #search-suggestions { margin-top: 6px; margin-inline: auto; max-width: calc(48rem - 1.5rem); }
+html.no-anim #home-page #search-wrapper .search-button, html.no-anim #home-page #search-wrapper { transition: none; }
+@media (max-width: 380px) { #home-page #search-wrapper .search-button { left: calc(50% - 5.2rem) !important; } }

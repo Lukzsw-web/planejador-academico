@@ -13,6 +13,7 @@ window.I18N_ROWS = [
     ['Farmácia - UFRJ', 'Pharmacy - UFRJ', 'Farmacia - UFRJ'],
     ['Pesquisar', 'Search', 'Buscar'],
     ['Buscar disciplina, código ou período...', 'Search course, code or term...', 'Buscar asignatura, código o período...'],
+    ['Buscar disciplina', 'Search course', 'Buscar asignatura'],
     ['Limpar texto', 'Clear text', 'Borrar texto'],
     ['Salvo', 'Saved', 'Guardado'],
     ['Créditos', 'Credits', 'Créditos'],
