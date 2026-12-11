@@ -1795,22 +1795,27 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea {
   outline: 1px solid rgba(76, 133, 91, .48);
   outline-offset: 1px;
 }
-#accordions-container .subject-card.search-focus-target {
-  position: relative;
-  z-index: 1;
-  outline: 3px solid #79a987 !important;
-  outline-offset: 3px;
-  background: #e6f2e7 !important;
-  box-shadow: 0 0 0 7px rgba(121, 169, 135, .18), 0 12px 30px rgba(38, 85, 52, .16) !important;
-  animation: mainSearchFocusPulse 850ms ease-out 1;
+/* Resultado da busca: um halo azul-aço (cor que não significa nada no app: verde/vermelho/dourado já têm sentido) acende rápido
+   e se apaga devagar. O card NÃO muda de cor, então um card bloqueado continua parecendo bloqueado. */
+html #accordions-container .subject-card.search-focus-target {
+  position: relative; z-index: 2; outline: 0 !important; animation: none !important; transform: none !important;
 }
-.dark #accordions-container .subject-card.search-focus-target {
-  background: #2a4030 !important;
-  outline-color: #8dc69a !important;
-  box-shadow: 0 0 0 7px rgba(141, 198, 154, .16), 0 12px 30px rgba(0, 0, 0, .24) !important;
+html #accordions-container .subject-card.search-focus-target::after {
+  content: ""; position: absolute; inset: -4px; border-radius: inherit; pointer-events: none;
+  border: 2px solid #4f7fb0; box-shadow: 0 0 0 6px rgba(79, 127, 176, .16), 0 10px 28px rgba(79, 127, 176, .30);
+  opacity: 0; animation: buscaAchou 1.6s cubic-bezier(.33, .1, .25, 1) both;
+}
+html.dark #accordions-container .subject-card.search-focus-target::after {
+  border-color: #8db6e0; box-shadow: 0 0 0 6px rgba(141, 182, 224, .16), 0 10px 28px rgba(141, 182, 224, .22);
+}
+@keyframes buscaAchou {
+  0%   { opacity: 0;  transform: scale(.985); }
+  14%  { opacity: 1;  transform: scale(1); }
+  38%  { opacity: 1; }
+  100% { opacity: 0;  transform: scale(1.004); }
 }
 @media (prefers-reduced-motion: reduce) {
-  #accordions-container .subject-card.search-focus-target { animation: none !important; }
+  html #accordions-container .subject-card.search-focus-target::after { animation: none; opacity: 1; }
 }
 @media (max-width: 640px) {
   #search-wrapper .search-button { left: .85rem !important; }

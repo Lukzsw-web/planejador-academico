@@ -9,11 +9,11 @@
 .pf2-main.is-away { transform: translate3d(-14%, 0, 0); opacity: 0; }
 
 /* Cabeçalho */
-.pf2-hero { position: relative; height: calc(268px + env(safe-area-inset-top)); }
+.pf2-hero { position: relative; height: calc(192px + env(safe-area-inset-top)); }
 /* Banner: o mesmo das Configurações por padrão. Some no fundo da página em degradê longo + desfoque que cresce para baixo;
    foto, nome e textos ficam fora da máscara, nítidos. */
 .pf2-band {
-  position: absolute; top: 0; left: 0; right: 0; height: calc(212px + env(safe-area-inset-top)); background: #cdd1cc url("banner-ccs.jpg") 50% 30% / cover no-repeat;
+  position: absolute; top: 0; left: 0; right: 0; height: calc(124px + env(safe-area-inset-top)); background: #cdd1cc url("banner-ccs.jpg") 50% 30% / cover no-repeat;
   -webkit-mask-image: linear-gradient(#000 0, #000 34%, rgba(0,0,0,.72) 58%, rgba(0,0,0,.28) 80%, transparent 100%);
   mask-image: linear-gradient(#000 0, #000 34%, rgba(0,0,0,.72) 58%, rgba(0,0,0,.28) 80%, transparent 100%);
 }
@@ -27,22 +27,22 @@
 .dark .pf2-band { background-color: #2a312e; }
 .dark .pf2-band::before { background: linear-gradient(rgba(10, 18, 15, .4), rgba(10, 18, 15, .08) 55%); }
 .pf2-circ {
-  position: absolute; top: calc(10px + env(safe-area-inset-top)); z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  position: absolute; top: calc(8px + env(safe-area-inset-top)); z-index: 2; display: grid; place-items: center; width: 34px; height: 34px; padding: 0;
   border: 0; border-radius: 50%; background: rgba(255, 255, 255, .12); color: var(--pf-band-ink); cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
-.pf2-circ svg { width: 20px; height: 20px; }
-.pf2-circ-l { left: 10px; } .pf2-circ-l2 { left: 62px; } .pf2-circ-l3 { left: 114px; } .pf2-circ-r { right: 10px; }
+.pf2-circ svg { width: 17px; height: 17px; }
+.pf2-circ-l { left: 10px; } .pf2-circ-l2 { left: 52px; } .pf2-circ-l3 { left: 94px; } .pf2-circ-r { right: 10px; }
 .pf2-circ[hidden] { display: none; }
 .pf2-circ { background: rgba(10, 18, 15, .38); }
 .pf2-circ:active { background: rgba(10, 18, 15, .6); }
 .pf2-circ:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .pf2-name {
-  position: absolute; left: 14px; bottom: 54px; z-index: 2; max-width: calc(100% - 150px); display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 0 6px 0 4px;
+  position: absolute; left: 14px; bottom: 46px; z-index: 2; max-width: calc(100% - 150px); display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 0 6px 0 4px;
   border: 0; background: transparent; color: var(--pa-ink); font: inherit; font-size: 2.1rem; font-weight: 800; letter-spacing: -.025em; line-height: 1.1; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent;
 }
 .pf2-name:focus-visible { outline: 2px solid var(--pa-primary); border-radius: 8px; }
-.pf2-sub { position: absolute; left: 18px; bottom: 30px; z-index: 2; max-width: calc(100% - 150px); margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .95rem; font-weight: 600; color: var(--pa-muted); }
-.pf2-photo-wrap { position: absolute; right: 18px; bottom: 16px; z-index: 3; width: 108px; height: 108px; }
+.pf2-sub { position: absolute; left: 18px; bottom: 22px; z-index: 2; max-width: calc(100% - 150px); margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .95rem; font-weight: 600; color: var(--pa-muted); }
+.pf2-photo-wrap { position: absolute; right: 18px; bottom: 10px; z-index: 3; width: 96px; height: 96px; }
 .pf2-name-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pf2-name-txt.is-empty { opacity: .75; font-weight: 600; }
 .pf2-name svg { flex: 0 0 auto; width: 22px; height: 22px; opacity: .85; }
