@@ -96,7 +96,7 @@
     return { codigo: cod, horas: H, duracaoMin: dur, horarioInformado: !!(it.i && it.e && duracaoOk(it.i, it.e)), inicio: it.i || '', fim: it.e || '', faltas: n, horasFaltadas: descMin / 60, limiteHoras: limMin / 60, faltasPct: faltasPct, presenca: Math.round((100 - faltasPct) * 10) / 10, limite: limite, restam: restam, estado: estado, datas: it.f.slice() };
   }
   function registrar(cod, iso) {
-    if (!porCodigo(cod)) return false;
+    if (!porCodigo(cod) || !calcular(cod).horarioInformado) return false;   // sem horário da aula não há conversão em horas
     var data = iso && dataValida(iso) ? iso : hoje();
     var it = dados.d[cod] || (dados.d[cod] = { f: [] });
     if (it.f.length >= MAX_FALTAS) return false;
@@ -176,7 +176,14 @@
   function bannerEscolhido(file) {
     if (!file || !/^image\//.test(file.type)) { try { showToast({ text: tr('Escolha um arquivo de imagem.'), mode: 'error' }); } catch (_) {} return; }
     if (win.EditorImagem && win.EditorImagem.abrir && !win.EditorImagem.aberto()) {
-      try { win.EditorImagem.abrir(file, { aoConfirmar: function (blob) { reduzirBanner(blob || file); }, aoCancelar: function () {} }); return; } catch (_) { /* segue direto */ }
+      try {
+        // a moldura do editor tem o formato exato do banner: o que está dentro dela é o que aparece
+        var band = doc.querySelector('.pf2-band'), r = band ? band.getBoundingClientRect() : null;
+        var prop = r && r.width > 0 && r.height > 0 ? Math.min(4, Math.max(1.2, r.width / r.height)) : 1.84;
+        win.EditorImagem.abrir(file, { proporcao: prop, aoConfirmar: function (blob) { reduzirBanner(blob || file); }, aoCancelar: function () {} });
+        try { showToast({ text: tr('Mova a moldura: o banner mostra exatamente o que estiver dentro dela.') }); } catch (_) {}
+        return;
+      } catch (_) { /* segue direto */ }
     }
     reduzirBanner(file);
   }
@@ -293,7 +300,7 @@
         var row = mk('button', 'pf2-row', null, { type: 'button', 'data-cod': d.codigo });
         var txt = mk('span', 'pf2-row-txt'); txt.appendChild(mk('span', 'pf2-row-name', nomeDe(d))); txt.appendChild(mk('span', 'pf2-row-code', d.codigo));
         row.appendChild(txt);
-        if (n) { var c = calcular(d.codigo); row.appendChild(mk('span', 'pf2-badge-f is-' + c.estado, n + '/' + c.limite + ' ' + tr(c.limite === 1 ? 'falta' : 'faltas'))); }
+        if (n && calcular(d.codigo).horarioInformado) { var c = calcular(d.codigo); row.appendChild(mk('span', 'pf2-badge-f is-' + c.estado, n + '/' + c.limite + ' ' + tr(c.limite === 1 ? 'falta' : 'faltas'))); }
         row.insertAdjacentHTML('beforeend', svg(ICO.chev, 'pf2-row-chev'));
         row.addEventListener('click', function () { abrirDetalhe(d.codigo, row); });
         inner.appendChild(row);
@@ -308,7 +315,7 @@
   }
 
   /* ---------- Faltômetro: detalhe da disciplina ---------- */
-  var atual = null, gaugeEls = null, ultimoGatilho = null;
+  var atual = null, gaugeEls = null, ultimoGatilho = null, rolagemAntes = 0;
   var NS = 'http://www.w3.org/2000/svg';
   function pol(cx, cy, r, pct) { var a = Math.PI * (1 - pct / 100); return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; }
   function criarGauge() {
@@ -334,27 +341,32 @@
   function angulo(pres) { return -180 + Math.max(0, Math.min(100, pres)) * 1.8; }
   function pintarDetalhe(animar) {
     var c = calcular(atual); if (!c || !gaugeEls) return;
-    var ang = angulo(c.presenca);
-    gaugeEls.ok.setAttribute('stroke-dasharray', c.presenca + ' 100');
-    gaugeEls.bad.setAttribute('stroke-dasharray', '0 ' + c.presenca + ' ' + Math.max(0, 100 - c.presenca) + ' 100');
+    var lib = c.horarioInformado;   // sem o horário da aula não há como converter faltas em horas: o Faltômetro fica travado
+    var pres = lib ? c.presenca : 100;
+    gaugeEls.svg.classList.toggle('is-vazio', !lib);
+    gaugeEls.ok.setAttribute('stroke-dasharray', lib ? pres + ' 100' : '0 100');
+    gaugeEls.bad.setAttribute('stroke-dasharray', lib ? '0 ' + pres + ' ' + Math.max(0, 100 - pres) + ' 100' : '0 100');
     var n = gaugeEls.needle;
     n.style.transition = animar && !semAnim() ? 'transform .7s cubic-bezier(.22,1,.36,1)' : 'none';
-    n.style.transform = 'rotate(' + ang + 'deg)';
-    gaugeEls.svg.setAttribute('aria-label', tr('Presença de {p}%. Limite mínimo de 75%.', { p: String(c.presenca).replace('.', ',') }));
-    var f = function (v) { return String(v).replace('.', ',') + '%'; };
+    n.style.transform = 'rotate(' + angulo(lib ? pres : 0) + 'deg)';
+    gaugeEls.svg.setAttribute('aria-label', lib ? tr('Presença de {p}%. Limite mínimo de 75%.', { p: String(c.presenca).replace('.', ',') }) : tr('Faltômetro aguardando o horário da aula.'));
+    var f = function (v) { return lib ? String(v).replace('.', ',') + '%' : '—'; };
     $('pf2-v-pres').textContent = f(c.presenca); $('pf2-v-falt').textContent = f(c.faltasPct);
     var sp = $('pf2-s-pres'), sf = $('pf2-s-falt');
-    var tPres = c.estado === 'out' ? tr('Reprovado por falta') : (c.estado === 'edge' ? tr('No limite') : tr('Regular'));
-    var tFalt = c.estado === 'out' ? tr('Limite atingido') : (c.estado === 'edge' ? tr('No limite') : tr('{n} de {l} faltas', { n: c.faltas, l: c.limite }));
+    var tPres = !lib ? tr('Sem horário') : (c.estado === 'out' ? tr('Reprovado por falta') : (c.estado === 'edge' ? tr('No limite') : tr('Regular')));
+    var tFalt = !lib ? tr('Sem horário') : (c.estado === 'out' ? tr('Limite atingido') : (c.estado === 'edge' ? tr('No limite') : tr('{n} de {l} faltas', { n: c.faltas, l: c.limite })));
     sp.textContent = tPres; sf.textContent = tFalt;
-    sp.className = 'pf2-chip is-' + c.estado; sf.className = 'pf2-chip is-bad';
-    $('pf2-n-pos').textContent = String(c.limite); $('pf2-n-atual').textContent = String(c.faltas); $('pf2-n-rest').textContent = String(Math.max(0, c.restam));
-    $('pf2-n-rest').parentNode.className = 'pf2-stat is-' + (c.estado === 'ok' ? 'ok' : (c.estado === 'edge' ? 'edge' : 'out'));
-    $('pf2-resumo').textContent = tr('{f} h faltadas · reprova ao atingir 25% ({l} h de {h} h).', { f: fmtH(c.faltas * c.duracaoMin), l: fmtH(c.horas * 15), h: c.horas });
-    var vi = $('pf2-t-ini'), vf = $('pf2-t-fim');
+    sp.className = 'pf2-chip is-' + (lib ? c.estado : 'idle'); sf.className = 'pf2-chip is-' + (lib ? 'bad' : 'idle');
+    $('pf2-n-pos').textContent = lib ? String(c.limite) : '—'; $('pf2-n-atual').textContent = lib ? String(c.faltas) : '—'; $('pf2-n-rest').textContent = lib ? String(Math.max(0, c.restam)) : '—';
+    $('pf2-n-rest').parentNode.className = 'pf2-stat is-rest is-' + (!lib ? 'idle' : (c.estado === 'ok' ? 'ok' : (c.estado === 'edge' ? 'edge' : 'out')));
+    $('pf2-resumo').textContent = lib ? tr('{f} h faltadas · reprova ao atingir 25% ({l} h de {h} h).', { f: fmtH(c.faltas * c.duracaoMin), l: fmtH(c.horas * 15), h: c.horas })
+      : tr('Informe abaixo o horário em que a aula começa e termina. Com ele, o Faltômetro calcula quantas faltas cabem em {h} h de carga horária.', { h: c.horas });
     $('pf2-lab-ini').textContent = c.inicio || tr('Início'); $('pf2-lab-fim').textContent = c.fim || tr('Fim');
-    $('pf2-dur').textContent = c.horarioInformado ? tr('Cada falta = {x} h (das {a} às {b})', { x: fmtH(c.duracaoMin), a: c.inicio, b: c.fim }) : tr('Informe o horário da aula para o cálculo exato. Enquanto isso, cada falta vale 2 h.');
-    vi.value = c.inicio; vf.value = c.fim;
+    $('pf2-dur').textContent = lib ? tr('Cada falta = {x} h (das {a} às {b})', { x: fmtH(c.duracaoMin), a: c.inicio, b: c.fim }) : '';
+    $('pf2-t-ini').value = c.inicio; $('pf2-t-fim').value = c.fim;
+    $('pf2-horas').classList.toggle('is-precisa', !lib);
+    var mb = $('pf2-marcar'); mb.disabled = !lib; mb.textContent = lib ? tr('Marcar falta') : tr('Informe o horário da aula');
+    if (!lib && !$('pf2-painel').hidden) { $('pf2-painel').hidden = true; mb.setAttribute('aria-expanded', 'false'); }
     renderRegistradas(c);
   }
   function renderRegistradas(c) {
@@ -419,10 +431,10 @@
       abrirPainel(false); pintarDetalhe(true); renderLista();
       try { showToast({ text: tr('Falta registrada em {d}.', { d: fmtData(iso) }), icon: 'check' }); } catch (_) {}
     });
-    acao.appendChild(marcar); acao.appendChild(painel); corpo.appendChild(acao);
+    acao.appendChild(marcar); acao.appendChild(painel);
 
     // Horário da aula: a duração (fim − início) é o quanto vale cada falta
-    var hh = mk('div', 'pf2-horas');
+    var hh = mk('div', 'pf2-horas', null, { id: 'pf2-horas' });
     hh.appendChild(mk('span', 'pf2-horas-l', tr('Horário da aula')));
     var tl = mk('div', 'pf2-tempos');
     function tempo(rotuloId, idInp, aria) {
@@ -447,13 +459,15 @@
     limpar.addEventListener('click', function () { definirHorario(atual, '', ''); pintarDetalhe(true); renderLista(); });
     hh.appendChild(limpar);
     corpo.appendChild(hh);
+    corpo.appendChild(acao);
 
     corpo.appendChild(mk('h3', 'pf2-regs-t', tr('Faltas registradas'), { id: 'pf2-regs-t' }));
     corpo.appendChild(mk('ul', 'pf2-regs', null, { id: 'pf2-regs' }));
     box.appendChild(corpo);
 
     // entrada: a lista sai para o lado e o detalhe entra (continuidade); a agulha varre do 100% até o valor real
-    box.hidden = false; $('pf2-main').setAttribute('inert', ''); $('pf2-main').classList.add('is-away');
+    var pg = $('modal-perfil'); rolagemAntes = pg ? pg.scrollTop : 0;
+    box.hidden = false; $('pf2-main').hidden = true;   // a lista sai de cena de vez: não sobra altura para rolar além do conteúdo
     pintarDetalheInicial();
     box.classList.remove('is-in'); void box.offsetWidth; box.classList.add('is-in');
     var page = $('modal-perfil'); if (page) page.scrollTop = 0; box.scrollTop = 0;
@@ -469,8 +483,9 @@
   function fecharDetalhe() {
     var box = $('pf2-detail'); if (!box || box.hidden) return;
     box.hidden = true; box.classList.remove('is-in'); atual = null; gaugeEls = null;
-    var m = $('pf2-main'); m.removeAttribute('inert'); m.classList.remove('is-away');
+    var m = $('pf2-main'); m.hidden = false; m.removeAttribute('inert'); m.classList.remove('is-away');
     renderLista();
+    var pg = $('modal-perfil'); if (pg) pg.scrollTop = rolagemAntes;
     if (ultimoGatilho && doc.contains(ultimoGatilho)) { try { var novo = doc.querySelector('.pf2-row[data-cod="' + ultimoGatilho.getAttribute('data-cod') + '"]'); (novo || ultimoGatilho).focus({ preventScroll: true }); } catch (_) {} }
   }
 

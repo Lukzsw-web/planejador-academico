@@ -1024,6 +1024,7 @@ html.no-anim .farma-sheet-scrim, html.no-anim .farma-sheet-panel { transition: n
 .fed-h-ne { right: -2px; top: -2px; border-width: 4px 4px 0 0; }
 .fed-h-sw { left: -2px; bottom: -2px; border-width: 0 0 4px 4px; }
 .fed-h-se { right: -2px; bottom: -2px; border-width: 0 4px 4px 0; }
+.fed-crop.is-fixa .fed-e { display: none; }
 .fed-e { position: absolute; background: #fff; border-radius: 2px; }
 .fed-e-n, .fed-e-s { left: 50%; width: 26px; height: 4px; margin-left: -13px; }
 .fed-e-n { top: -2px; } .fed-e-s { bottom: -2px; }

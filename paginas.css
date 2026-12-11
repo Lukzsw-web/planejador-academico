@@ -1143,8 +1143,10 @@ html #total-creditos, html #total-horas, html #percent-total, html #percent-obri
 html #text-cond-progress, html #planner-selected-credits, html #planner-selected-hours,
 html .subject-meta-text, html .unlock-chip { font-variant-numeric: tabular-nums; }
 
-html .bottom-liquid-nav .bottom-nav-item { justify-content: flex-start; padding-top: 6px; }
-html .bottom-liquid-nav .bottom-nav-item .bottom-nav-text { min-height: 2.1em; }
+/* Ícone + rótulo formam um bloco centrado na altura do item. O "(beta)" da FarmacIA pendura abaixo do rótulo, sem empurrar o ícone. */
+html .bottom-liquid-nav .bottom-nav-item { justify-content: center; padding-top: 0; padding-bottom: 0; }
+html .bottom-liquid-nav .bottom-nav-item .bottom-nav-text { min-height: 0; position: relative; }
+html .bottom-liquid-nav .bottom-nav-item .bottom-nav-text > :not(.bottom-nav-label) { position: absolute; left: 0; right: 0; top: 100%; text-align: center; white-space: nowrap; }
 html #accordions-container .subject-card .unlock-chip, html #text-cond-meta { font-size: .6875rem; }
 html #home-page #text-cond-meta, html .coreq-button { font-size: .6875rem !important; }
 

@@ -2,7 +2,7 @@
    Editor de imagem da FarmacIA (v0.6.9)
    Tela cheia: cortar (moldura livre), girar 90°, desenhar (caneta), apagar (borracha),
    desfazer/refazer (até 5 passos), compartilhar e baixar.
-   Uso: EditorImagem.abrir(arquivo, { aoConfirmar(blob, nome), aoCancelar() })
+   Uso: EditorImagem.abrir(arquivo, { aoConfirmar(blob, nome), aoCancelar(), proporcao })   // proporcao = largura/altura: moldura de corte travada nesse formato (move e escala, não deforma)
    Não depende de bibliotecas e funciona offline.
    ========================================================= */
 (function () {
@@ -166,6 +166,17 @@
 
     var ctx = cv.getContext('2d');
 
+    /* ----- proporção fixa (opcoes.proporcao = largura/altura): a moldura mantém o formato do destino e só se move/escala ----- */
+    var RAZAO = opcoes.proporcao > 0 ? Number(opcoes.proporcao) : 0;
+    if (RAZAO) moldura.classList.add('is-fixa');
+    function kAlt() { return S.base.width / (S.base.height * RAZAO); }       // fração de altura por fração de largura
+    function corteInicial() {
+      if (!RAZAO || !S.base) return { x: 0, y: 0, w: 1, h: 1 };
+      var k = kAlt(), w = 1, h = k;
+      if (h > 1) { h = 1; w = 1 / k; }
+      return { x: (1 - w) / 2, y: (1 - h) / 2, w: w, h: h };
+    }
+
     /* ----- geometria ----- */
     function ajustarVista() {
       if (!S.base) return;
@@ -212,7 +223,7 @@
     function aplicarEstado(e) {
       var mudou = !S.base || S.base.width !== e.base.width || S.base.height !== e.base.height || S.base !== e.base;
       S.base = e.base; S.draw = e.draw; camadas();
-      if (mudou) { S.corte = { x: 0, y: 0, w: 1, h: 1 }; ajustarVista(); }
+      if (mudou) { S.corte = corteInicial(); ajustarVista(); }
       pintar();
     }
     function desfazer() {
@@ -274,12 +285,24 @@
       if (!dentroX || !dentroY) return '';
       var n = perto(y, 0), s = perto(y, r.height), w = perto(x, 0), l = perto(x, r.width);
       if (n && w) return 'nw'; if (n && l) return 'ne'; if (s && w) return 'sw'; if (s && l) return 'se';
+      if (RAZAO) return x >= 0 && x <= r.width && y >= 0 && y <= r.height ? 'mv' : '';   // proporção fixa: o miolo move a moldura
       if (n) return 'n'; if (s) return 's'; if (w) return 'w'; if (l) return 'e';
       return '';
     }
     function moverMoldura(e) {
       var a = arrasto, w = S.vista.w, h = S.vista.h;
       var dx = (e.clientX - a.x) / w, dy = (e.clientY - a.y) / h, c = a.ini, z = a.z;
+      if (RAZAO) {
+        var k = kAlt(), nx, ny, nw;
+        if (z === 'mv') { nx = Math.min(Math.max(0, c.x + dx), 1 - c.w); ny = Math.min(Math.max(0, c.y + dy), 1 - c.h); S.corte = { x: nx, y: ny, w: c.w, h: c.h }; posicionarMoldura(); return; }
+        var ancX = z.indexOf('w') >= 0 ? c.x + c.w : c.x, ancY = z.indexOf('n') >= 0 ? c.y + c.h : c.y;   // o canto oposto fica parado
+        var cresce = (z.indexOf('e') >= 0 ? dx : -dx);
+        var livreX = z.indexOf('e') >= 0 ? 1 - ancX : ancX, livreY = z.indexOf('s') >= 0 ? 1 - ancY : ancY;
+        nw = Math.max(MIN_CORTE, Math.min(c.w + cresce, livreX, livreY / k));
+        var nh = nw * k;
+        nx = z.indexOf('e') >= 0 ? ancX : ancX - nw; ny = z.indexOf('s') >= 0 ? ancY : ancY - nh;
+        S.corte = { x: nx, y: ny, w: nw, h: nh }; posicionarMoldura(); return;
+      }
       var x0 = c.x, y0 = c.y, x1 = c.x + c.w, y1 = c.y + c.h;
       if (z.indexOf('w') >= 0) x0 = Math.min(Math.max(0, c.x + dx), x1 - MIN_CORTE);
       if (z.indexOf('e') >= 0) x1 = Math.max(Math.min(1, c.x + c.w + dx), x0 + MIN_CORTE);
@@ -480,13 +503,13 @@
       finalizarTraco();
       empilhar(S.undo, estadoAtual(false)); S.redo = [];
       S.base = fn(S.base); S.draw = fn(S.draw); camadas();
-      S.corte = { x: 0, y: 0, w: 1, h: 1 }; atualizarMoldura(); ajustarVista(); pintar(); atualizarHist();
+      S.corte = corteInicial(); atualizarMoldura(); ajustarVista(); pintar(); atualizarHist();
     }
     giro.appendChild(item(I.esq, 'Esquerda', function () { transformar(girar90); }));
     giro.appendChild(item(I.dir, 'Direita', function () { transformar(girar90dir); }));
     giro.appendChild(item(I.horiz, 'Horizontal', function () { transformar(function (c) { return espelhar(c, true); }); }));
     giro.appendChild(item(I.vert, 'Vertical', function () { transformar(function (c) { return espelhar(c, false); }); }));
-    corteP.appendChild(item(I.cortar, 'Redefinir corte', function () { S.corte = { x: 0, y: 0, w: 1, h: 1 }; posicionarMoldura(); atualizarMoldura(); }));
+    corteP.appendChild(item(I.cortar, 'Redefinir corte', function () { S.corte = corteInicial(); posicionarMoldura(); atualizarMoldura(); }));
     bGirar.addEventListener('click', function () { definirModo(S.modo === 'girar' ? 'desenho' : 'girar'); });
     bCortar.addEventListener('click', function () { definirModo(S.modo === 'cortar' ? 'desenho' : 'cortar'); });
     root.addEventListener('pointerdown', function (ev) { if (S.traco && !palco.contains(ev.target)) finalizarTraco(); }, true);
@@ -507,6 +530,7 @@
       if (ativo !== S) return;
       S.base = c; S.draw = canvas(c.width, c.height); camadas();
       root.classList.remove('is-carregando');
+      if (RAZAO) { S.corte = corteInicial(); definirModo('cortar'); }
       ajustarVista(); pintar();
       bX.focus({ preventScroll: true });
     }, function () {

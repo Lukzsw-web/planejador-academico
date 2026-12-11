@@ -95,7 +95,7 @@ html.dark .pf2-photo .pf2-avatar { background-color: var(--pf-ph); }
 .pf2-badge-f.is-out { background: var(--pf-bad-bg); color: var(--pf-bad); }
 
 /* Detalhe */
-.pf2-detail { position: absolute; top: 0; left: 0; right: 0; min-height: 100%; z-index: 5; background: var(--pa-bg); padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+.pf2-detail { position: relative; z-index: 5; background: var(--pa-bg); padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
 .dark .pf2-detail { background: #0f1115; }
 .pf2-detail[hidden] { display: none; }
 .pf2-detail.is-in { animation: pf2-in .26s cubic-bezier(.22,1,.36,1); }
@@ -210,3 +210,11 @@ html .bottom-nav-item .bottom-nav-avatar:not(.has-photo) { background-color: tra
 }
 html.no-anim .pf2-main, html.no-anim .pf2-acc-body, html.no-anim .pf2-acc-chev { transition: none; }
 html.no-anim .pf2-detail.is-in { animation: none; }
+
+.pf2-main[hidden] { display: none; }
+.pf2-chip.is-idle { background: var(--pa-surface-soft); color: var(--pa-muted); }
+.pf2-stat.is-idle .pf2-stat-n, .pf2-stat.is-atual .pf2-stat-n:empty { color: var(--pa-muted); }
+.pf2-gauge.is-vazio .pf2-g-needle { opacity: .35; }
+.pf2-horas.is-precisa { border-color: var(--pf-warn); background: var(--pf-warn-bg); }
+.pf2-primary:disabled { background: var(--pa-surface-soft); color: var(--pa-muted); cursor: default; }
+.pf2-primary:disabled:active { transform: none; }
