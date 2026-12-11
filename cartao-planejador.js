@@ -15,6 +15,7 @@
   var KEY = 'planejador_cartao_v1';
   var MAX_CRED = (typeof SIGA_MAX_CRED === 'number') ? SIGA_MAX_CRED : 32;
   var HORAS_REF = 480;          // 32 créditos × 15 h: escala da barra de horas
+  var TEXTURA_PASSO = 44;       // lado da malha de fundo (igual ao CSS do cartão)
   var LIMITE_PILULA = 18;       // nomes de optativas maiores que isto são encurtados sem reticências (toque para ver o nome inteiro)
   var ultimo = { selecionadas: [], creditos: 0, horas: 0 };
   var tipAtual = null;
@@ -218,6 +219,20 @@
       var c = cv.getContext('2d'); c.scale(S, S);
       var cs = getComputedStyle(card);
       arredondado(c, 0, 0, cr.width, cr.height, raios(cs)); c.fillStyle = cs.backgroundColor; c.fill();
+      // textura (mesma malha do CSS) e fundo liso sob os textos
+      var ink = cs.getPropertyValue('--pc-ink').trim() || '#15271d', escuro = doc.documentElement.classList.contains('dark');
+      c.save(); arredondado(c, 0, 0, cr.width, cr.height, raios(cs)); c.clip();
+      c.globalAlpha = escuro ? .08 : .075; c.strokeStyle = ink; c.lineWidth = 1; c.beginPath();
+      var P = TEXTURA_PASSO, h = P / 2;
+      for (var ty = 0; ty < cr.height + P; ty += P) for (var tx = 0; tx < cr.width + P; tx += P) {
+        c.moveTo(tx + h, ty); c.lineTo(tx + P, ty + h); c.lineTo(tx + h, ty + P); c.lineTo(tx, ty + h); c.closePath();
+        c.moveTo(tx, ty); c.lineTo(tx + P, ty + P); c.moveTo(tx + P, ty); c.lineTo(tx + h, ty + h);
+      }
+      c.stroke(); c.restore();
+      c.fillStyle = cs.backgroundColor;
+      card.querySelectorAll('.pcard-names, .pcard-turn, .pcard-mat, .pcard-bar-num, .pcard-bar-lab').forEach(function (el) {
+        var q = el.getBoundingClientRect(), m = 4.8; arredondado(c, q.left - cr.left - m, q.top - cr.top - m, q.width + 2 * m, q.height + 2 * m, 6.4 + m); c.fill();
+      });
       var rel = function (el) { var r = el.getBoundingClientRect(); return { x: r.left - cr.left, y: r.top - cr.top, w: r.width, h: r.height }; };
 
       // foto

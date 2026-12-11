@@ -214,7 +214,7 @@
     if (!f.titulo && !f.mensagem) { box.appendChild(h('p', { class: 'staff-hint', text: 'Comece a escrever para ver a prévia.' })); return; }
     const iso = S.mode === 'schedule' ? brtToIso(f.when) : new Date().toISOString();
     const c = C.clean({ id: 'previa', titulo: f.titulo || 'Sem título', mensagem: f.mensagem || '…', categoria: f.categoria, prioridade: f.prioridade, status: 'publicado', fixado: f.fixado, link_url: f.link_url || null, origem: ORIGEM[S.perfil.papel], publicado_em: iso, criado_em: iso });
-    if (c) box.appendChild(C.card(c));
+    if (c) box.appendChild((C.post || C.card)(c));
   }
 
   async function submit(ev) {

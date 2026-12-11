@@ -163,44 +163,27 @@
     return total / words.length;
   }
   function appendRich(node, text, ctr) {
-    // URLs digitadas diretamente na mensagem também viram links clicáveis.
-    // A validação aceita somente HTTPS e o texto continua sendo inserido como nó de texto.
-    const tokenRe = /https:\/\/[^\s<>"']+|(?<![A-Za-z0-9])(?=[A-Za-z0-9]*\d)[A-Za-z]{3}[A-Za-z0-9]{3}(?![A-Za-z0-9])/gi;
     let last = 0, m;
-    while ((m = tokenRe.exec(text))) {
-      const raw = m[0];
-      let value = raw, suffix = '';
-      if (/^https:\/\//i.test(raw)) {
-        // Retira pontuação final da frase sem removê-la do texto exibido.
-        while (/[),.!?;:\]}]$/.test(value)) { suffix = value.slice(-1) + suffix; value = value.slice(0, -1); }
-        let parsed = null;
-        try { parsed = new URL(value); } catch (_) {}
-        if (!parsed || parsed.protocol !== 'https:' || !parsed.hostname) continue;
-        if (m.index > last) node.appendChild(document.createTextNode(text.slice(last, m.index)));
-        const a = el('a', 'com-inline-link', value);
-        a.href = parsed.href; a.target = '_blank'; a.rel = 'noopener noreferrer';
-        a.setAttribute('aria-label', tr('Abrir link em nova aba') + ': ' + value);
-        a.style.color = '#1677cc'; a.style.textDecoration = 'underline';
-        node.appendChild(a);
-        if (suffix) node.appendChild(document.createTextNode(suffix));
-        last = m.index + raw.length;
-        continue;
-      }
-      const name = codeName(raw);
+    CODE_RE.lastIndex = 0;
+    while ((m = CODE_RE.exec(text))) {
+      const name = codeName(m[0]);
       if (!name) continue;
-      const start = m.index, finish = start + raw.length;
-      if (text.slice(Math.max(0, start - name.length - 2), start).toLowerCase() === (name + ' (').toLowerCase() && text[finish] === ')') continue;
-      let skipTo = finish;
-      const par = /^\s*\(\s*([^)]{1,120})\)/.exec(text.slice(finish));
-      if (par && plain(par[1]) === plain(name)) skipTo = finish + par[0].length;
+      const start = m.index, end = start + m[0].length;
+      // "Nome (CÓDIGO)": já tem o nome por perto, mantém como está.
+      if (text.slice(Math.max(0, start - name.length - 2), start).toLowerCase() === (name + ' (').toLowerCase() && text[end] === ')') continue;
+      let skipTo = end;
+      // "CÓDIGO (Nome)": evita repetir o nome.
+      const par = /^\s*\(\s*([^)]{1,120})\)/.exec(text.slice(end));
+      if (par && plain(par[1]) === plain(name)) skipTo = end + par[0].length;
       if (start > last) node.appendChild(document.createTextNode(text.slice(last, start)));
-      const span = el('span', 'com-disc', name); span.title = raw.toUpperCase();
+      const span = el('span', 'com-disc', name); span.title = m[0].toUpperCase();
       if (ctr) span.style.setProperty('--i', String(ctr.i++));
       node.appendChild(span);
-      last = skipTo; tokenRe.lastIndex = skipTo;
+      last = skipTo; CODE_RE.lastIndex = skipTo;
     }
     if (last < text.length) node.appendChild(document.createTextNode(text.slice(last)));
   }
+
   // Dia, mês e hora sempre no horário de Brasília (o ano só aparece quando não é o ano atual).
   function dateParts(isoStr) {
     const d = new Date(isoStr); if (Number.isNaN(d.getTime())) return null;
@@ -251,6 +234,76 @@
     return art;
   }
 
+
+  // ---- Balão no estilo de post: avatar + nome em cima, texto embaixo; foto (se houver) em moldura; ⋮ abre o menu ----
+  const AUTOR = 'Administração do Planejador';
+  const IMG_RE = /^https:\/\/\S+\.(?:png|jpe?g|webp|gif|avif)(?:\?\S*)?$/i;
+  function avatarSvg() {
+    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2'); svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round'); svg.setAttribute('aria-hidden', 'true');
+    ['M5.5 3.5h13v5.2a6.5 6.5 0 0 1-13 0z', 'M12 15.2V19M8.2 20.5h7.6'].forEach(d => { const p = document.createElementNS(ns, 'path'); p.setAttribute('d', d); svg.appendChild(p); });
+    return svg;
+  }
+  function iconSvg(paths, cls) {
+    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'currentColor'); svg.setAttribute('aria-hidden', 'true'); if (cls) svg.setAttribute('class', cls);
+    paths.forEach(d => { const p = document.createElementNS(ns, 'path'); p.setAttribute('d', d); svg.appendChild(p); }); return svg;
+  }
+  // A tabela não tem coluna de imagem: a foto vem de um link de imagem (https) no campo "link" ou numa linha só com a URL da imagem.
+  function imageOf(c) {
+    if (c.link_url && IMG_RE.test(c.link_url)) return { url: c.link_url, lines: c.mensagem, link: null };
+    const lines = c.mensagem.split(/\n/); const i = lines.findIndex(l => IMG_RE.test(l.trim()));
+    if (i >= 0) { const url = safeLink(lines[i].trim()); if (url) { lines.splice(i, 1); return { url, lines: lines.join('\n'), link: c.link_url }; } }
+    return { url: null, lines: c.mensagem, link: c.link_url };
+  }
+  function post(c, opts) {
+    opts = opts || {};
+    const P = window.ComunicadosPrefs;
+    const art = el('article', 'cp-card' + (c.prioridade !== 'normal' ? ' cp-' + c.prioridade : ''));
+    art.dataset.cid = c.id;
+    const isFav = !!(P && P.isFav(c.id));
+    if (c.fixado || isFav) {
+      const ctx = el('p', 'cp-ctx'); ctx.appendChild(c.fixado ? pinIcon() : iconSvg(['M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z']));
+      ctx.appendChild(document.createTextNode(c.fixado ? tr('Fixado') : tr('Favoritado'))); art.appendChild(ctx);
+    }
+    const head = el('div', 'cp-head');
+    const av = el('span', 'cp-avatar'); av.appendChild(avatarSvg()); head.appendChild(av);
+    const who = el('div', 'cp-who');
+    const nameRow = el('p', 'cp-name'); nameRow.appendChild(el('strong', '', tr(AUTOR)));
+    who.appendChild(nameRow);
+    const sub = el('p', 'cp-sub');
+    if (PRIOS[c.prioridade]) sub.appendChild(el('span', 'cp-flag', tr(PRIOS[c.prioridade])));
+    sub.appendChild(el('span', '', (c.origem ? c.origem + ' · ' : '') + tr(CATS[c.categoria])));
+    who.appendChild(sub); head.appendChild(who);
+    const more = el('button', 'cp-more'); more.type = 'button'; more.dataset.cid = c.id; more.setAttribute('aria-label', tr('Mais opções')); more.setAttribute('aria-haspopup', 'dialog');
+    more.appendChild(iconSvg(['M12 6.4a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zm0 7.2a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zm0 7.2a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2z']));
+    head.appendChild(more); art.appendChild(head);
+
+    const img = imageOf(c), ctr = { i: 0 };
+    const text = el('div', 'cp-text');
+    const h3 = el('h3', 'cp-title'); appendRich(h3, c.titulo, ctr); text.appendChild(h3);
+    const body = el('div', 'cp-body');
+    img.lines.split(/\n{1,}/).forEach(line => { if (line.trim()) { const p = el('p'); appendRich(p, line, ctr); body.appendChild(p); } });
+    if (body.childNodes.length) text.appendChild(body);
+    art.appendChild(text);
+    if (img.url) {
+      const fig = el('figure', 'cp-media'), im = document.createElement('img');
+      im.src = img.url; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.referrerPolicy = 'no-referrer';
+      im.addEventListener('error', () => { fig.hidden = true; });
+      fig.appendChild(im); art.appendChild(fig);
+    }
+    if (img.link) {
+      const a = el('a', 'cp-link', tr('Abrir link')); a.href = img.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; art.appendChild(a);
+    }
+    const dp = dateParts(when(c));
+    if (dp) {
+      const t = el('time', 'cp-time', dp.time + ' · ' + dp.day + ' ' + dp.mon + (dp.year ? ' ' + dp.year : ''));
+      t.setAttribute('datetime', when(c)); art.appendChild(t);
+    }
+    return art;
+  }
+
   function emptyState(title, text) {
     const box = el('div', 'comunicados-empty');
     const ns = 'http://www.w3.org/2000/svg';
@@ -268,7 +321,8 @@
     const list = $('comunicados-list'); if (!list) return;
     const status = $('comunicados-status'), filters = $('comunicados-filters'), btn = $('comunicados-refresh');
     const now = Date.now();
-    const visible = sorted(state.items.filter(c => isVisible(c, now)));
+    let visible = sorted(state.items.filter(c => isVisible(c, now)));
+    const PR = window.ComunicadosPrefs; if (PR) visible = PR.arrange(visible);   // some o que a pessoa ocultou; favoritos (até 3) sobem
     if (btn) { btn.disabled = state.loading; btn.setAttribute('aria-busy', state.loading ? 'true' : 'false'); }
 
     if (status) {
@@ -293,12 +347,13 @@
     }
 
     list.textContent = '';
+    if (PR && PR.afterRender) PR.afterRender();
     const sbox = $('comunicados-search'); if (sbox) sbox.hidden = !visible.length && !state.q;
     let shown = state.filter === 'all' ? visible : visible.filter(c => c.categoria === state.filter);
     const q = (state.q || '').trim();
     if (q.length >= 2) shown = shown.map((c, i) => ({ c, i, s: matchScore(c, q) })).filter(r => r.s > 0).sort((a, b) => (b.s - a.s) || (a.i - b.i)).map(r => r.c);
     if (shown.length) {
-      shown.forEach(c => list.appendChild(card(c)));
+      shown.forEach(c => list.appendChild(post(c)));
       if (!state.loading && !state.drawn) { state.drawn = true; list.classList.add('draw'); setTimeout(() => list.classList.remove('draw'), 3000); }
       return;
     }
@@ -341,6 +396,6 @@
     render();
   }
 
-  window.Comunicados = { cfg: { url: SUPABASE_URL, key: SUPABASE_KEY, columns: COLUMNS }, CATS, PRIOS, clean, card, appendRich, fmt, show() { state.drawn = false; render(); load(false); }, refresh: () => load(true), _state: state, _clean: clean, _isVisible: isVisible };
+  window.Comunicados = { post, find: id => state.items.find(c => c.id === id) || null, rerender: () => render(), cfg: { url: SUPABASE_URL, key: SUPABASE_KEY, columns: COLUMNS }, CATS, PRIOS, clean, card, appendRich, fmt, show() { state.drawn = false; render(); load(false); }, refresh: () => load(true), _state: state, _clean: clean, _isVisible: isVisible };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

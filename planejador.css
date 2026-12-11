@@ -1034,3 +1034,20 @@ html.no-anim #modal-planner .pcard-fill { transition: none; }
   #modal-planner .pcard-bars { gap: .3rem; }
   #modal-planner .pcard-pill { font-size: .74rem; padding: .16rem .42rem; }
 }
+
+/* Textura do cartão: malha de losangos e diagonais que se encontram nos mesmos pontos (grade de 44 px), em tom bem suave da cor do texto.
+   Onde há texto (nomes, turno, matérias, números e rótulos das barras) o fundo volta a ser liso, para não atrapalhar a leitura.
+   A imagem compartilhada desenha a mesma malha (cartao-planejador.js, TEXTURA_PASSO). */
+#modal-planner .pcard { isolation: isolate; overflow: hidden; }
+#modal-planner .pcard::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: var(--pc-ink); opacity: .075;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cpath d='M22 0 44 22 22 44 0 22Z M0 0 44 44 M44 0 22 22' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E") 0 0 / 44px 44px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cpath d='M22 0 44 22 22 44 0 22Z M0 0 44 44 M44 0 22 22' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E") 0 0 / 44px 44px;
+}
+.dark #modal-planner .pcard::before { opacity: .08; }
+#modal-planner .pcard > :not(.pcard-share) { position: relative; z-index: 1; }
+#modal-planner .pcard-share { z-index: 3; }
+#modal-planner .pcard-fill { position: relative; z-index: 2; }
+#modal-planner .pcard-names, #modal-planner .pcard-turn, #modal-planner .pcard-mat, #modal-planner .pcard-bar-num, #modal-planner .pcard-bar-lab {
+  background: var(--pc-bg); box-shadow: 0 0 0 .3rem var(--pc-bg); border-radius: .4rem;
+}
