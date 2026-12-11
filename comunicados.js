@@ -163,27 +163,44 @@
     return total / words.length;
   }
   function appendRich(node, text, ctr) {
+    // URLs digitadas diretamente na mensagem também viram links clicáveis.
+    // A validação aceita somente HTTPS e o texto continua sendo inserido como nó de texto.
+    const tokenRe = /https:\/\/[^\s<>"']+|(?<![A-Za-z0-9])(?=[A-Za-z0-9]*\d)[A-Za-z]{3}[A-Za-z0-9]{3}(?![A-Za-z0-9])/gi;
     let last = 0, m;
-    CODE_RE.lastIndex = 0;
-    while ((m = CODE_RE.exec(text))) {
-      const name = codeName(m[0]);
+    while ((m = tokenRe.exec(text))) {
+      const raw = m[0];
+      let value = raw, suffix = '';
+      if (/^https:\/\//i.test(raw)) {
+        // Retira pontuação final da frase sem removê-la do texto exibido.
+        while (/[),.!?;:\]}]$/.test(value)) { suffix = value.slice(-1) + suffix; value = value.slice(0, -1); }
+        let parsed = null;
+        try { parsed = new URL(value); } catch (_) {}
+        if (!parsed || parsed.protocol !== 'https:' || !parsed.hostname) continue;
+        if (m.index > last) node.appendChild(document.createTextNode(text.slice(last, m.index)));
+        const a = el('a', 'com-inline-link', value);
+        a.href = parsed.href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        a.setAttribute('aria-label', tr('Abrir link em nova aba') + ': ' + value);
+        a.style.color = '#1677cc'; a.style.textDecoration = 'underline';
+        node.appendChild(a);
+        if (suffix) node.appendChild(document.createTextNode(suffix));
+        last = m.index + raw.length;
+        continue;
+      }
+      const name = codeName(raw);
       if (!name) continue;
-      const start = m.index, end = start + m[0].length;
-      // "Nome (CÓDIGO)": já tem o nome por perto, mantém como está.
-      if (text.slice(Math.max(0, start - name.length - 2), start).toLowerCase() === (name + ' (').toLowerCase() && text[end] === ')') continue;
-      let skipTo = end;
-      // "CÓDIGO (Nome)": evita repetir o nome.
-      const par = /^\s*\(\s*([^)]{1,120})\)/.exec(text.slice(end));
-      if (par && plain(par[1]) === plain(name)) skipTo = end + par[0].length;
+      const start = m.index, finish = start + raw.length;
+      if (text.slice(Math.max(0, start - name.length - 2), start).toLowerCase() === (name + ' (').toLowerCase() && text[finish] === ')') continue;
+      let skipTo = finish;
+      const par = /^\s*\(\s*([^)]{1,120})\)/.exec(text.slice(finish));
+      if (par && plain(par[1]) === plain(name)) skipTo = finish + par[0].length;
       if (start > last) node.appendChild(document.createTextNode(text.slice(last, start)));
-      const span = el('span', 'com-disc', name); span.title = m[0].toUpperCase();
+      const span = el('span', 'com-disc', name); span.title = raw.toUpperCase();
       if (ctr) span.style.setProperty('--i', String(ctr.i++));
       node.appendChild(span);
-      last = skipTo; CODE_RE.lastIndex = skipTo;
+      last = skipTo; tokenRe.lastIndex = skipTo;
     }
     if (last < text.length) node.appendChild(document.createTextNode(text.slice(last)));
   }
-
   // Dia, mês e hora sempre no horário de Brasília (o ano só aparece quando não é o ano atual).
   function dateParts(isoStr) {
     const d = new Date(isoStr); if (Number.isNaN(d.getTime())) return null;
