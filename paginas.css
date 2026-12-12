@@ -1434,12 +1434,12 @@ html.no-anim #modal-planner #planner-search-wrapper .planner-search-icon, html.n
 html #modal-planner #planner-search-wrapper .planner-filter-btn { background: var(--band-chip) !important; color: var(--pa-primary) !important; }
 html #modal-planner #planner-search-wrapper .planner-search-shell, html #modal-planner #planner-search-wrapper .planner-search-field { box-shadow: none !important; border: 0 !important; }
 
-/* Reações dos comunicados: controles simples, sem estado visual persistente */
+/* Reações dos comunicados: coração e coração partido com animações curtas */
 .cp-acoes { display: flex; align-items: center; gap: .15rem; margin: 2px 0 0 -8px; }
-.rx-btn { --rx: #f91880; position: relative; display: inline-flex; align-items: center; gap: .3rem; min-width: 44px; height: 40px; padding: 0 .7rem 0 .55rem; border: 0; border-radius: 999px; background: transparent; color: var(--pa-muted); font: inherit; font-size: .82rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s ease; }
+.rx-btn { --rx: #f91880; position: relative; display: inline-flex; align-items: center; gap: .3rem; min-width: 44px; height: 40px; padding: 0 .7rem 0 .55rem; border: 0; border-radius: 999px; background: transparent; color: var(--pa-muted); font: inherit; font-size: .82rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .15s ease, color .15s ease, transform .12s ease; }
 .rx-btn:active { transform: scale(.96); }
 .rx-btn:focus, .rx-btn:focus-visible { outline: none !important; box-shadow: none !important; }
-@media (hover: hover) { .rx-btn:hover { color: var(--rx); } }
+@media (hover: hover) { .rx-btn:hover { background: color-mix(in srgb, var(--rx) 11%, transparent); color: var(--rx); } }
 .rx-ico { width: 21px; height: 21px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; stroke-linecap: round; }
 .rx-n { min-width: .6em; }
 .rx-n:empty { display: none; }
@@ -1447,3 +1447,20 @@ html #modal-planner #planner-search-wrapper .planner-search-shell, html #modal-p
 .rx-hl { transform: translate(-.6px, .2px) rotate(-7deg); }
 .rx-hr { transform: translate(.6px, .2px) rotate(7deg); }
 .rx-crack { fill: none; }
+/* Curtida: pulso com partículas. Não deixa o botão marcado depois da animação. */
+.rx-like .rx-ico.rx-go { animation: rxPop .36s cubic-bezier(.3, 1.4, .5, 1) both; }
+.rx-burst { position: absolute; left: 22px; top: 50%; width: 0; height: 0; pointer-events: none; }
+.rx-burst::before { content: ""; position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--rx); opacity: 0; animation: rxRing .4s ease-out both; }
+.rx-burst i { position: absolute; left: -2px; top: -2px; width: 4px; height: 4px; border-radius: 50%; background: var(--rx); opacity: 0; animation: rxSpark .42s cubic-bezier(.2, .7, .3, 1) both; }
+/* Não curtir: as duas metades do coração se afastam e assentam. */
+.rx-dislike .rx-ico.rx-go .rx-hl { animation: rxSplitL .42s cubic-bezier(.3, 1.3, .5, 1) both; }
+.rx-dislike .rx-ico.rx-go .rx-hr { animation: rxSplitR .42s cubic-bezier(.3, 1.3, .5, 1) both; }
+.rx-dislike .rx-ico.rx-go { animation: rxShake .42s ease-out both; }
+@keyframes rxPop { 0% { transform: scale(.5); } 45% { transform: scale(1.3); } 72% { transform: scale(.92); } 100% { transform: scale(1); } }
+@keyframes rxRing { 0% { transform: scale(.3); opacity: .7; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes rxSpark { 0% { transform: rotate(var(--a)) translateX(5px) scale(1); opacity: 1; } 100% { transform: rotate(var(--a)) translateX(17px) scale(.2); opacity: 0; } }
+@keyframes rxSplitL { 0%, 30% { transform: translate(0, 0) rotate(0); } 100% { transform: translate(-.6px, .2px) rotate(-7deg); } }
+@keyframes rxSplitR { 0%, 30% { transform: translate(0, 0) rotate(0); } 100% { transform: translate(.6px, .2px) rotate(7deg); } }
+@keyframes rxShake { 0% { transform: scale(.7); } 30% { transform: scale(1.18); } 52% { transform: scale(1.18) translateX(-1.2px); } 68% { transform: scale(1.08) translateX(1px); } 100% { transform: scale(1); } }
+html.no-anim .rx-btn, html.no-anim .rx-ico, html.no-anim .rx-ico * { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .rx-btn, .rx-ico, .rx-ico *, .rx-burst, .rx-burst::before, .rx-burst i { animation: none !important; transition: none !important; } }
