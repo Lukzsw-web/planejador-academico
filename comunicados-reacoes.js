@@ -54,14 +54,14 @@
     var ctl = typeof AbortController === 'function' ? new AbortController() : null, t = ctl ? setTimeout(function () { ctl.abort(); }, 10000) : 0;
     return fetch(cfg.url + '/rest/v1/rpc/' + name, { method: 'POST', headers: { apikey: cfg.key, 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined, cache: 'no-store' })
       .then(function (r) { if (t) clearTimeout(t); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (d) { var row = Array.isArray(d) ? d[0] : d; if (!row) throw new Error('vazio'); return { likes: +row.likes || 0, dislikes: +row.dislikes || 0 }; });
+      .then(function (d) { var row = Array.isArray(d) ? d[0] : d; if (!row) throw new Error('vazio'); return { likes: +row.likes || 0, dislikes: +row.dislikes || 0, minha_reacao: typeof row.minha_reacao === 'string' ? row.minha_reacao : undefined }; });
   }
-  function setCounts(id, v) { counts[id] = v; jset(CNT_KEY, counts); paint(id); }
+  function setCounts(id, v) { counts[id] = { likes: v.likes, dislikes: v.dislikes }; jset(CNT_KEY, counts); if (typeof v.minha_reacao === 'string') { if (v.minha_reacao === 'like' || v.minha_reacao === 'dislike') mine[id] = v.minha_reacao; else delete mine[id]; jset(MINE_KEY, mine); } paint(id); }
   // contagens: no máximo 3 pedidos ao mesmo tempo e um por comunicado a cada 60 s
   function pump() {
     while (running < 3 && queue.length) {
       var id = queue.shift(); running++;
-      rpc('obter_reacoes_comunicado', { p_comunicado_id: id }).then(function (v) { if (!busy[this.id]) setCounts(this.id, v); }.bind({ id: id }), function () {}).then(function () { running--; pump(); });
+      rpc('obter_reacoes_comunicado', { p_comunicado_id: id, p_identificador_anonimo: anon() }).then(function (v) { if (!busy[this.id]) setCounts(this.id, v); }.bind({ id: id }), function () { fetchedAt[id] = 0; }).then(function () { running--; pump(); });
     }
   }
   function want(id) { var now = Date.now(); if (now - (fetchedAt[id] || 0) < 60000 || queue.indexOf(id) >= 0) return; fetchedAt[id] = now; queue.push(id); pump(); }
