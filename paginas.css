@@ -1350,6 +1350,8 @@ html.dark .cp-tag-geral { --tg: #c2b8aa; --tg-bg: rgba(194, 184, 170, .14); }
 .cp-media { margin: 12px 0 0; border: 1px solid var(--pa-line); border-radius: 14px; overflow: hidden; background: var(--pa-surface-soft); }
 .cp-media[hidden] { display: none; }
 .cp-media img { display: block; width: 100%; height: auto; max-height: 460px; object-fit: cover; }
+.cp-inline-link { color: var(--pa-primary); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; cursor: pointer; }
+html.dark .cp-inline-link { color: #b4d8c8; }
 .cp-link { display: inline-block; margin-top: 10px; font-size: .9rem; font-weight: 700; color: var(--pa-primary); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .cp-link::after { content: " \2192"; text-decoration: none; display: inline-block; }
 .cp-time { display: block; margin: 8px 0 0; font-size: .8rem; color: var(--pa-muted); font-variant-numeric: tabular-nums; }
