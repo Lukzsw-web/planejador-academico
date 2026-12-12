@@ -43,7 +43,6 @@
       [['like', c.likes, 'Curtir'], ['dislike', c.dislikes, 'Não curtir']].forEach(function (x) {
         var b = row.querySelector('[data-rx="' + x[0] + '"]'); if (!b) return;
         b.setAttribute('aria-pressed', m === x[0] ? 'true' : 'false');
-        b.classList.toggle('is-on', m === x[0]);
         var n = b.querySelector('.rx-n'); n.textContent = x[1] > 0 ? compact(x[1]) : '';
         b.setAttribute('aria-label', tr(x[2]) + (x[1] > 0 ? ' (' + x[1] + ')' : ''));
       });
@@ -66,29 +65,54 @@
   }
   function want(id) { var now = Date.now(); if (now - (fetchedAt[id] || 0) < 60000 || queue.indexOf(id) >= 0) return; fetchedAt[id] = now; queue.push(id); pump(); }
 
-  function burst(btn, kind) {
-    if (reduced()) return;
-    var ico = btn.querySelector('.rx-ico'), old = btn.querySelector('.rx-burst'); if (old) old.remove();
-    ico.classList.remove('rx-go'); void ico.getBoundingClientRect(); ico.classList.add('rx-go');
-    if (kind === 'like') {
-      var b = document.createElement('span'); b.className = 'rx-burst'; b.setAttribute('aria-hidden', 'true');
-      for (var i = 0; i < 8; i++) { var d = document.createElement('i'); d.style.setProperty('--a', (i * 45 + 22) + 'deg'); b.appendChild(d); }
-      btn.appendChild(b); setTimeout(function () { if (b.parentNode) b.remove(); }, 520);
-    }
-  }
-  function react(id, kind, btn) {
-    var prev = mine[id] || '';
-    var rem = prev === kind;   // tocar de novo na mesma reação a remove (o banco faz o mesmo)
-    var c = counts[id] || { likes: 0, dislikes: 0 }, before = { likes: c.likes, dislikes: c.dislikes };
-    var cur = rem ? '' : kind;
-    var next = { likes: Math.max(0, c.likes + (cur === 'like' ? 1 : 0) - (prev === 'like' ? 1 : 0)), dislikes: Math.max(0, c.dislikes + (cur === 'dislike' ? 1 : 0) - (prev === 'dislike' ? 1 : 0)) };
-    if (cur) mine[id] = cur; else delete mine[id]; jset(MINE_KEY, mine); counts[id] = next; busy[id] = (busy[id] || 0) + 1; paint(id); if (!rem) burst(btn, kind);
-    rpc('registrar_reacao_comunicado', { p_comunicado_id: id, p_identificador_anonimo: anon(), p_reacao: kind }).then(function (v) { busy[id]--; if (!busy[id]) setCounts(id, v); }, function () {
-      busy[id]--; if (!busy[id] && (mine[id] || '') === cur) {   // sem rede: desfaz o que foi mostrado
-        if (prev) mine[id] = prev; else delete mine[id]; jset(MINE_KEY, mine); counts[id] = before; paint(id);
-        if (typeof showToast === 'function') showToast({ text: tr('Não foi possível enviar sua reação. Tente de novo.'), mode: 'error' });
+  // As ações de um mesmo comunicado são serializadas: evita que dois toggles
+  // simultâneos cheguem ao Postgres fora de ordem.
+  var reactionQueue = {}, reactionRunning = {};
+  function processReactionQueue(id) {
+    var q = reactionQueue[id];
+    if (reactionRunning[id] || !q || !q.length) return;
+    reactionRunning[id] = true;
+    var item = q[0];
+    rpc('registrar_reacao_comunicado', { p_comunicado_id: id, p_identificador_anonimo: anon(), p_reacao: item.kind }).then(function (v) {
+      q.shift();
+      if (q.length) {
+        processReactionQueue(id);
+      } else {
+        delete reactionQueue[id];
+        delete reactionRunning[id];
+        // O servidor confirma as contagens; a reação individual permanece no estado local.
+        counts[id] = { likes: v.likes, dislikes: v.dislikes };
+        jset(CNT_KEY, counts);
+        paint(id);
       }
+    }, function () {
+      // Se uma operação falhar, consulta o estado real antes de aceitar novos toggles.
+      delete reactionQueue[id];
+      delete reactionRunning[id];
+      fetchedAt[id] = 0;
+      rpc('obter_reacoes_comunicado', { p_comunicado_id: id, p_identificador_anonimo: anon() }).then(function (v) {
+        setCounts(id, v);
+      }, function () {
+        if (typeof showToast === 'function') showToast({ text: tr('Não foi possível enviar sua reação. Tente de novo.'), mode: 'error' });
+      });
+      if (typeof showToast === 'function') showToast({ text: tr('Não foi possível enviar sua reação. Tente de novo.'), mode: 'error' });
     });
+  }
+  function react(id, kind) {
+    var prev = mine[id] || '';
+    var cur = prev === kind ? '' : kind;
+    var c = counts[id] || { likes: 0, dislikes: 0 };
+    counts[id] = {
+      likes: Math.max(0, c.likes + (cur === 'like' ? 1 : 0) - (prev === 'like' ? 1 : 0)),
+      dislikes: Math.max(0, c.dislikes + (cur === 'dislike' ? 1 : 0) - (prev === 'dislike' ? 1 : 0))
+    };
+    if (cur) mine[id] = cur; else delete mine[id];
+    jset(MINE_KEY, mine);
+    jset(CNT_KEY, counts);
+    paint(id);
+    if (!reactionQueue[id]) reactionQueue[id] = [];
+    reactionQueue[id].push({ kind: kind });
+    processReactionQueue(id);
   }
   function button(kind, label) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'rx-btn rx-' + kind; b.dataset.rx = kind; b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', tr(label));
@@ -99,7 +123,7 @@
     var row = document.createElement('div'); row.className = 'cp-acoes'; row.dataset.cid = id; row.setAttribute('role', 'group'); row.setAttribute('aria-label', tr('Reagir ao comunicado'));
     var like = button('like', 'Curtir'), dis = button('dislike', 'Não curtir');
     row.appendChild(like); row.appendChild(dis);
-    row.addEventListener('click', function (e) { var b = e.target.closest('.rx-btn'); if (!b) return; e.stopPropagation(); react(id, b.dataset.rx, b); });
+    row.addEventListener('click', function (e) { var b = e.target.closest('.rx-btn'); if (!b || !row.contains(b)) return; e.stopPropagation(); react(id, b.dataset.rx); });
     paint(id); want(id); return row;
   }
   window.ComunicadosReacoes = { montar: montar, _estado: function () { return { counts: counts, mine: mine }; } };
