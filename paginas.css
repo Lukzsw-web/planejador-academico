@@ -1420,7 +1420,7 @@ html #modal-planner #planner-search-wrapper .planner-search-shell:focus-within {
 html #modal-planner #planner-search-wrapper #planner-search-input { height: 46px; padding: 0 2.8rem; text-align: center; font-size: .95rem; box-shadow: none; outline: 0; }
 html #modal-planner #planner-search-wrapper #planner-search-input:focus, html #modal-planner #planner-search-wrapper #planner-search-input:not(:placeholder-shown) { text-align: left; }
 html #modal-planner #planner-search-wrapper #planner-search-input::placeholder { color: var(--pa-muted); font-weight: 600; }
-html #modal-planner #planner-search-wrapper .planner-search-icon { position: absolute; top: 50%; left: calc(50% - 8.4rem); transform: translateY(-50%); color: var(--pa-muted); pointer-events: none; transition: left .2s cubic-bezier(.22,1,.36,1); }
+html #modal-planner #planner-search-wrapper .planner-search-icon { position: absolute; top: 50%; left: calc(50% - 8.05rem); transform: translateY(-50%); color: var(--pa-muted); pointer-events: none; transition: left .2s cubic-bezier(.22,1,.36,1); }
 html #modal-planner #planner-search-wrapper .planner-search-shell:focus-within .planner-search-icon,
 html #modal-planner #planner-search-wrapper .planner-search-shell:has(#planner-search-input:not(:placeholder-shown)) .planner-search-icon { left: 1rem; }
 html #modal-planner #planner-search-wrapper #planner-search-clear { position: absolute; right: .35rem; top: 50%; transform: translateY(-50%); }
@@ -1428,6 +1428,16 @@ html #modal-planner #planner-search-wrapper .planner-filter-btn { flex: 0 0 auto
 html #modal-planner #planner-search-wrapper #planner-search-suggestions { margin-top: 6px; }
 html #modal-planner .planner-search-results { margin: .7rem 0 0 .15rem; }
 html.no-anim #modal-planner #planner-search-wrapper .planner-search-icon, html.no-anim #modal-planner #planner-search-wrapper { transition: none; }
-@media (max-width: 380px) { html #modal-planner #planner-search-wrapper .planner-search-icon { left: calc(50% - 7.6rem); } }
+@media (max-width: 380px) { html #modal-planner #planner-search-wrapper .planner-search-icon { left: calc(50% - 7.3rem); } }
 html #modal-planner #planner-search-wrapper .planner-filter-btn { background: var(--band-chip) !important; color: var(--pa-primary) !important; }
 html #modal-planner #planner-search-wrapper .planner-search-shell, html #modal-planner #planner-search-wrapper .planner-search-field { box-shadow: none !important; border: 0 !important; }
+
+/* O que puxar?: a barra tem a mesma aparência da barra do Planejador (pílula de 46 px, sem borda nem sombra) */
+html:root #modal-planner #planner-search-wrapper .planner-search-shell,
+html.dark:root #modal-planner #planner-search-wrapper .planner-search-shell,
+html #modal-planner #planner-search-wrapper .planner-search-shell:focus-within {
+  height: 46px !important; min-height: 46px !important; border: 0 !important; border-radius: 999px !important;
+  background: var(--band-chip) !important; box-shadow: none !important; outline: 0 !important;
+}
+html #modal-planner #planner-search-wrapper #planner-search-input, html #modal-planner #planner-search-wrapper .planner-search-shell input { font-size: .95rem !important; height: 46px; padding: 0 2.8rem !important; }
+html #modal-planner #planner-search-wrapper .planner-search-icon { width: 1.3rem; height: 1.3rem; stroke-width: 2.3; }

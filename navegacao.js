@@ -441,6 +441,7 @@ function activateBottomTab(id, instant = false) {
   dismissRegularModalsForBottomNavigation();
   const currentId = activeBottomTabId;
   if (currentId === id) return;
+  if (id === 'modal-settings') window.__abaAntesConfig = currentId;   // "< Configurações" volta para esta aba
   if (id === 'modal-settings') showSettingsView('hub');   // entrar em Configurações começa sempre na lista (o menu lateral troca a subpágina logo depois)
 
   const currentIndex = getBottomTabIndex(currentId);
