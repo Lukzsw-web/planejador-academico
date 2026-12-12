@@ -16,7 +16,7 @@
   const SUPABASE_KEY = 'sb_publishable_IyDFk6pjE3jEmgc2tVBTZQ_GUD1nDmP';
   // autor_id fica de fora de propósito: o acesso anônimo a essa coluna é revogado no banco.
   const COLUMNS = ['id', 'titulo', 'mensagem', 'categoria', 'prioridade', 'status', 'fixado', 'link_url',
-    'autor_nome', 'origem', 'criado_em', 'atualizado_em', 'publicar_em', 'publicado_em', 'validade'];
+    'autor_nome', 'origem', 'criado_em', 'atualizado_em', 'publicar_em', 'publicado_em', 'validade', 'imagem_url'];
   const CACHE_KEY = 'planejador_comunicados_v1';
   const TIMEOUT_MS = 10000;
   const STALE_MS = 60000;
@@ -51,7 +51,7 @@
       prioridade: PRIOS[row.prioridade] ? row.prioridade : 'normal',
       status: row.status,
       fixado: row.fixado === true,
-      link_url: safeLink(row.link_url),
+      link_url: safeLink(row.link_url), imagem_url: safeLink(row.imagem_url),
       autor_nome: str(row.autor_nome, 120), origem: str(row.origem, 120),
       criado_em: iso(row.criado_em), atualizado_em: iso(row.atualizado_em),
       publicar_em: iso(row.publicar_em), publicado_em: iso(row.publicado_em), validade: iso(row.validade)
@@ -252,6 +252,7 @@
   }
   // A tabela não tem coluna de imagem: a foto vem de um link de imagem (https) no campo "link" ou numa linha só com a URL da imagem.
   function imageOf(c) {
+    if (c.imagem_url) return { url: c.imagem_url, lines: c.mensagem, link: c.link_url };   // coluna imagem_url do banco
     if (c.link_url && IMG_RE.test(c.link_url)) return { url: c.link_url, lines: c.mensagem, link: null };
     const lines = c.mensagem.split(/\n/); const i = lines.findIndex(l => IMG_RE.test(l.trim()));
     if (i >= 0) { const url = safeLink(lines[i].trim()); if (url) { lines.splice(i, 1); return { url, lines: lines.join('\n'), link: c.link_url }; } }
@@ -300,6 +301,7 @@
       const a = el('a', 'cp-link', tr('Abrir link')); a.href = img.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; bolha.appendChild(a);
     }
     art.appendChild(bolha);
+    if (!opts.preview && c.id !== 'previa' && window.ComunicadosReacoes) art.appendChild(window.ComunicadosReacoes.montar(c.id));
     const dp = dateParts(when(c));
     if (dp) {
       const t = el('time', 'cp-time', dp.time + ' · ' + dp.day + ' ' + dp.mon + (dp.year ? ' ' + dp.year : ''));
