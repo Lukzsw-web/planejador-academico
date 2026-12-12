@@ -75,6 +75,7 @@
     var item = q[0];
     rpc('registrar_reacao_comunicado', { p_comunicado_id: id, p_identificador_anonimo: anon(), p_reacao: item.kind }).then(function (v) {
       q.shift();
+      reactionRunning[id] = false;
       if (q.length) {
         processReactionQueue(id);
       } else {
@@ -95,7 +96,6 @@
       }, function () {
         if (typeof showToast === 'function') showToast({ text: tr('Não foi possível enviar sua reação. Tente de novo.'), mode: 'error' });
       });
-      if (typeof showToast === 'function') showToast({ text: tr('Não foi possível enviar sua reação. Tente de novo.'), mode: 'error' });
     });
   }
   function react(id, kind) {
