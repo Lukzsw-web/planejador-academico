@@ -26,7 +26,7 @@
 
   const tr = (s, p) => (typeof T === 'function' ? T(s, p) : s);
   const $ = id => document.getElementById(id);
-  const state = { items: [], loadedAt: 0, loading: false, online: null, filter: 'all', q: '', fromCache: false, savedAt: 0 };
+  const state = { items: [], loadedAt: 0, loading: false, online: null, filter: 'all', q: '', dia: '', fromCache: false, savedAt: 0 };
 
   function el(tag, cls, text) {
     const n = document.createElement(tag);
@@ -54,8 +54,20 @@
       link_url: safeLink(row.link_url), imagem_url: safeLink(row.imagem_url),
       autor_nome: str(row.autor_nome, 120), origem: str(row.origem, 120),
       criado_em: iso(row.criado_em), atualizado_em: iso(row.atualizado_em),
-      publicar_em: iso(row.publicar_em), publicado_em: iso(row.publicado_em), validade: iso(row.validade)
+      publicar_em: iso(row.publicar_em), publicado_em: iso(row.publicado_em), validade: iso(row.validade),
+      enquete: cleanPoll(row.enquete)
     };
+  }
+
+  // Enquete (opcional): 2 a 7 opções, texto curto, imagem só por https. Qualquer outra forma é descartada.
+  function cleanPoll(e) {
+    if (Array.isArray(e)) e = e[0];
+    if (!e || typeof e !== 'object' || !Array.isArray(e.opcoes)) return null;
+    const dur = Number(e.duracao_seg); if (!(dur >= 60 && dur < 691200)) return null;
+    const ops = e.opcoes.filter(o => o && typeof o.id === 'string' && typeof o.texto === 'string' && o.texto)
+      .sort((a, b) => (Number(a.ordem) || 0) - (Number(b.ordem) || 0)).slice(0, 7)
+      .map(o => ({ id: o.id.slice(0, 64), texto: o.texto.slice(0, 80), imagem_url: safeLink(o.imagem_url) }));
+    return ops.length >= 2 ? { duracao_seg: Math.floor(dur), opcoes: ops } : null;
   }
 
   function safeLink(u) {
@@ -67,6 +79,11 @@
   function isVisible(c, now) {
     const okStatus = c.status === 'publicado' || (c.status === 'agendado' && c.publicar_em && Date.parse(c.publicar_em) <= now);
     return okStatus && (!c.validade || Date.parse(c.validade) > now);
+  }
+  // Dia (AAAA-MM-DD) no horário de Brasília — usado no filtro por data.
+  function brDay(isoStr) {
+    const t = Date.parse(isoStr); if (Number.isNaN(t)) return '';
+    return new Date(t - 3 * 3600000).toISOString().slice(0, 10);
   }
   function when(c) { return c.status === 'agendado' ? c.publicar_em : (c.publicado_em || c.publicar_em || c.criado_em); }
   function sorted(items) {
@@ -97,9 +114,12 @@
     const timer = ctl ? setTimeout(() => ctl.abort(), TIMEOUT_MS) : null;
     try {
       const q = 'select=' + COLUMNS.join(',') + '&order=fixado.desc,criado_em.desc&limit=' + MAX_ITEMS;
-      const res = await fetch(SUPABASE_URL + '/rest/v1/comunicados?' + q, {
+      const get = sel => fetch(SUPABASE_URL + '/rest/v1/comunicados?' + sel, {
         method: 'GET', headers: { apikey: SUPABASE_KEY, Accept: 'application/json' }, signal: ctl ? ctl.signal : undefined, cache: 'no-store'
       });
+      // Com enquete embutida; se o banco recusar o embed (400/404), tenta de novo só com os avisos.
+      let res = await get(q.replace('select=' + COLUMNS.join(','), 'select=' + COLUMNS.join(',') + ',enquete:enquetes(duracao_seg,opcoes:enquete_opcoes(id,ordem,texto,imagem_url))'));
+      if (res.status === 400 || res.status === 404) res = await get(q);
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       if (!Array.isArray(data)) throw new Error('formato inesperado');
@@ -323,6 +343,7 @@
     if (img.link) {
       const a = el('a', 'cp-link', tr('Abrir link')); a.href = img.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; bolha.appendChild(a);
     }
+    if (c.enquete && window.ComunicadosEnquete) { const pq = window.ComunicadosEnquete.montar(c, { preview: opts.preview }); if (pq) bolha.appendChild(pq); }
     art.appendChild(bolha);
     const dp = dateParts(when(c));
     if (dp) {
@@ -377,9 +398,11 @@
 
     list.textContent = '';
     if (PR && PR.afterRender) PR.afterRender();
-    const sbox = $('comunicados-search'); if (sbox) sbox.hidden = !visible.length && !state.q;
+    const sbox = $('comunicados-search'); if (sbox) sbox.hidden = !visible.length && !state.q && !state.dia;
+    const dchip = $('comunicados-datechip'); if (dchip) dchip.hidden = !state.dia;
     let shown = state.filter === 'all' ? visible : visible.filter(c => c.categoria === state.filter);
     const q = (state.q || '').trim();
+    if (state.dia) shown = shown.filter(c => brDay(when(c)) === state.dia);
     if (q.length >= 2) shown = shown.map((c, i) => ({ c, i, s: matchScore(c, q) })).filter(r => r.s > 0).sort((a, b) => (b.s - a.s) || (a.i - b.i)).map(r => r.c);
     if (shown.length) {
       shown.forEach(c => list.appendChild(post(c)));
@@ -388,6 +411,7 @@
     }
     if (state.loading) { list.appendChild(emptyState(tr('Carregando comunicados…'), tr('Só um instante.'))); return; }
     if (state.online === false && !state.items.length) list.appendChild(emptyState(tr('Sem conexão'), tr('Conecte-se à internet e toque em Atualizar para ver os comunicados.')));
+    else if (state.dia && visible.length) list.appendChild(emptyState(tr('Nenhum comunicado neste dia'), tr('Toque no calendário para escolher outro dia.')));
     else if (q.length >= 2 && visible.length) list.appendChild(emptyState(tr('Nenhum comunicado encontrado'), tr('Confira a grafia ou tente outra palavra.')));
     else list.appendChild(emptyState(tr('Nenhum comunicado por aqui ainda'), tr('Quando a coordenação publicar um aviso, ele aparece nesta aba.')));
   }
@@ -421,6 +445,28 @@
       sin.addEventListener('keydown', e => { if (e.key === 'Escape' && sin.value) { sin.value = ''; state.q = ''; if (sclr) sclr.hidden = true; render(); } });
     }
     sclr?.addEventListener('click', () => { if (sin) { sin.value = ''; sin.focus(); } state.q = ''; sclr.hidden = true; render(); });
+    // Calendário: mostra só os comunicados publicados no dia escolhido (a busca por texto continua valendo junto).
+    const sdate = $('comunicados-search-date'), chip = $('comunicados-datechip'), sbox = $('comunicados-search');
+    const diaTxt = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString(document.documentElement.lang || 'pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }); };
+    function drawChip() {
+      if (sbox) sbox.classList.toggle('has-date', !!state.dia);
+      if (!chip) return; chip.textContent = ''; chip.hidden = !state.dia; if (!state.dia) return;
+      const b = el('button', 'com-datechip-btn'); b.type = 'button'; b.setAttribute('aria-label', tr('Remover filtro de data'));
+      b.appendChild(el('span', '', tr('Publicados em') + ' ' + diaTxt(state.dia))); b.appendChild(el('span', 'com-datechip-x', '✕'));
+      b.addEventListener('click', () => { state.dia = ''; drawChip(); render(); });
+      chip.appendChild(b);
+    }
+    if (sdate) {
+      sdate.addEventListener('pointerdown', e => e.preventDefault());   // não tira o foco da busca antes do toque valer
+      sdate.addEventListener('click', () => {
+        if (!window.PAFolhas) return; if (sin) sin.blur();
+        const marcados = {}; state.items.forEach(c => { if (isVisible(c, Date.now())) { const k = brDay(when(c)); if (k) marcados[k] = true; } });
+        const sel = state.dia ? (([y, m, d]) => new Date(y, m - 1, d))(state.dia.split('-').map(Number)) : null;
+        window.PAFolhas.escolherData({ titulo: tr('Filtrar por dia'), botao: tr('Ver comunicados'), max: window.PAFolhas.agoraCampos(), selecionado: sel, marcados, limpar: state.dia ? tr('Mostrar todos os dias') : '',
+          aoEscolher: d => { state.dia = window.PAFolhas.ymd(d); drawChip(); render(); },
+          aoLimpar: () => { state.dia = ''; drawChip(); render(); } });
+      });
+    }
     window.addEventListener('online', () => { if ($('modal-comunicados')?.classList.contains('bottom-tab-current')) load(true); });
     render();
   }

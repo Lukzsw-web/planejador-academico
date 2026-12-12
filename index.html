@@ -43,6 +43,7 @@
   <link rel="stylesheet" href="planejador.css">
   <link rel="stylesheet" href="farmacia.css">
   <link rel="stylesheet" href="paginas.css?v=20261212-reacoes2">
+  <link rel="stylesheet" href="folhas.css?v=20261212-1">
   <link rel="stylesheet" href="calendario.css">
   <link rel="stylesheet" href="perfil.css">
 </head>
@@ -253,15 +254,17 @@
     <h2 class="tab-band-title"><button type="button" id="com-staff-open" aria-label="Abrir Área da equipe" title="Acessar Área da equipe" style="font:inherit;color:inherit;letter-spacing:inherit;text-align:inherit;background:none;border:0;padding:0;cursor:pointer">Comunicados</button></h2>
     <div class="tab-band-end"></div>
   </header>
+  <div class="com-search" id="comunicados-search" hidden>
+    <div class="com-search-shell">
+      <svg class="com-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+      <input id="comunicados-search-input" type="search" inputmode="search" autocomplete="off" placeholder="Buscar nos comunicados" aria-label="Buscar nos comunicados">
+      <button id="comunicados-search-clear" type="button" aria-label="Limpar pesquisa" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+      <button id="comunicados-search-date" class="com-search-date" type="button" aria-label="Filtrar por dia" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg></button>
+    </div>
+  </div>
     <div class="comunicados-screen modal-content">
       <div class="comunicados-bar"><span id="comunicados-status" class="comunicados-status" role="status"></span><button type="button" id="comunicados-refresh" class="comunicados-refresh">Atualizar</button></div>
-      <div class="com-search" id="comunicados-search" hidden>
-        <div class="com-search-shell">
-          <svg class="com-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
-          <input id="comunicados-search-input" type="search" inputmode="search" autocomplete="off" placeholder="Buscar nos comunicados" aria-label="Buscar nos comunicados">
-          <button id="comunicados-search-clear" type="button" aria-label="Limpar pesquisa" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
-        </div>
-      </div>
+      <div id="comunicados-datechip" class="com-datechip" hidden></div>
       <div id="comunicados-filters" class="comunicados-filters" role="group" aria-label="Filtrar por categoria"></div>
       <div id="comunicados-list" class="comunicados-list" aria-live="polite"></div>
       <section id="com-staff" class="com-staff" data-no-i18n hidden aria-label="Área da equipe"></section>
@@ -1043,9 +1046,11 @@
   <script src="selecao.js"></script>
   <script src="calendario.js"></script>
   <script src="relogio.js"></script>
+  <script src="folhas.js?v=20261212-1"></script>
   <script src="comunicados.js"></script>
   <script src="comunicados-menu.js"></script>
   <script src="comunicados-reacoes.js?v=20261212-reacoes2"></script>
+  <script src="comunicados-enquete.js?v=20261212-1"></script>
   <script src="notas-janelas.js"></script>
 
 </body>

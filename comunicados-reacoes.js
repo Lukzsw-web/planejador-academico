@@ -174,5 +174,5 @@
     // Desenha na própria linha: ela ainda não está na página, então paint(id) não a encontraria (as reações "sumiam" ao voltar para a aba).
     paintRow(row, id); want(id); return row;
   }
-  window.ComunicadosReacoes = { montar: montar, _estado: function () { return { counts: counts, mine: mine }; } };
+  window.ComunicadosReacoes = { montar: montar, anon: anon, _estado: function () { return { counts: counts, mine: mine }; } };
 })();

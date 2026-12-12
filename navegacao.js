@@ -997,7 +997,7 @@ else { initNavDrawer(); initNavHandle(); }
 // Busca do Planejador presa no topo: só avisa o CSS quando ela encosta (aí ganha o filete e o respiro do recorte da tela).
 (function initBuscaPresa() {
   // Cada aba com busca na faixa (Planejador e "O que puxar?") marca .is-stuck quando a busca gruda no topo.
-  [['home-page', 'search-wrapper'], ['modal-planner', 'planner-search-wrapper']].forEach(([pid, bid]) => {
+  [['home-page', 'search-wrapper'], ['modal-planner', 'planner-search-wrapper'], ['modal-comunicados', 'comunicados-search']].forEach(([pid, bid]) => {
     const page = document.getElementById(pid), box = document.getElementById(bid);
     if (!page || !box) return;
     let raf = 0;
