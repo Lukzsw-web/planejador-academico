@@ -6,17 +6,36 @@
   'use strict';
   var C = function () { return window.Comunicados || null; };
   var ANON_KEY = 'planejador_anon_v1', MINE_KEY = 'planejador_com_reacoes_v1', CNT_KEY = 'planejador_com_contagens_v1';
-  var counts = {}, mine = {}, fetchedAt = {}, busy = {}, queue = [], running = 0;
+  var counts = {}, mine = {}, fetchedAt = {}, busy = {}, queue = [], running = 0, anonId = '';
   function jget(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : d; } catch (_) { return d; } }
   function jset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
   counts = jget(CNT_KEY, {}); mine = jget(MINE_KEY, {});
+  function validUuid(v) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v || ''); }
+  function cookieGet(name) {
+    try {
+      var parts = document.cookie ? document.cookie.split(';') : [];
+      for (var i = 0; i < parts.length; i++) {
+        var p = parts[i].trim();
+        if (p.indexOf(name + '=') === 0) return decodeURIComponent(p.slice(name.length + 1));
+      }
+    } catch (_) {}
+    return '';
+  }
+  function persistAnon(v) {
+    try { localStorage.setItem(ANON_KEY, v); } catch (_) {}
+    try { document.cookie = ANON_KEY + '=' + encodeURIComponent(v) + '; Max-Age=315360000; Path=/; SameSite=Lax; Secure'; } catch (_) {}
+  }
   function anon() {
-    var v = ''; try { v = localStorage.getItem(ANON_KEY) || ''; } catch (_) {}
-    if (!/^[0-9a-f-]{36}$/i.test(v)) {
+    if (validUuid(anonId)) return anonId;
+    var v = '';
+    try { v = localStorage.getItem(ANON_KEY) || ''; } catch (_) {}
+    if (!validUuid(v)) v = cookieGet(ANON_KEY);
+    if (!validUuid(v)) {
       v = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (ch) { var r = Math.random() * 16 | 0; return (ch === 'x' ? r : (r & 3 | 8)).toString(16); });
-      try { localStorage.setItem(ANON_KEY, v); } catch (_) {}
     }
-    return v;
+    anonId = v;
+    persistAnon(v);
+    return anonId;
   }
   var NS = 'http://www.w3.org/2000/svg';
   function s(tag, attrs, kids) { var n = document.createElementNS(NS, tag); for (var k in attrs) n.setAttribute(k, attrs[k]); (kids || []).forEach(function (c) { n.appendChild(c); }); return n; }
@@ -36,6 +55,30 @@
   function compact(n) { n = +n || 0; return n >= 1000 ? (n >= 10000 ? Math.round(n / 1000) : (Math.round(n / 100) / 10).toString().replace('.', ',')) + ' mil' : String(n); }
   function tr(t) { return typeof window.tr === 'function' ? window.tr(t) : t; }
   function reduced() { return document.documentElement.classList.contains('no-anim') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+
+  // Animações originais: o coração pulsa/solta partículas; o coração partido se separa.
+  function burst(btn, kind) {
+    if (reduced() || !btn) return;
+    var ico = btn.querySelector('.rx-ico'), old = btn.querySelector('.rx-burst');
+    if (!ico) return;
+    if (old) old.remove();
+    ico.classList.remove('rx-go');
+    void ico.getBoundingClientRect();
+    ico.classList.add('rx-go');
+    if (kind === 'like') {
+      var b = document.createElement('span');
+      b.className = 'rx-burst';
+      b.setAttribute('aria-hidden', 'true');
+      for (var i = 0; i < 8; i++) {
+        var d = document.createElement('i');
+        d.style.setProperty('--a', (i * 45 + 22) + 'deg');
+        b.appendChild(d);
+      }
+      btn.appendChild(b);
+      setTimeout(function () { if (b.parentNode) b.remove(); }, 520);
+    }
+    setTimeout(function () { if (ico.isConnected) ico.classList.remove('rx-go'); }, 520);
+  }
 
   function paint(id) {
     var c = counts[id] || { likes: 0, dislikes: 0 }, m = mine[id] || '';
@@ -98,7 +141,7 @@
       });
     });
   }
-  function react(id, kind) {
+  function react(id, kind, btn) {
     var prev = mine[id] || '';
     var cur = prev === kind ? '' : kind;
     var c = counts[id] || { likes: 0, dislikes: 0 };
@@ -110,6 +153,7 @@
     jset(MINE_KEY, mine);
     jset(CNT_KEY, counts);
     paint(id);
+    if (cur) burst(btn, kind);
     if (!reactionQueue[id]) reactionQueue[id] = [];
     reactionQueue[id].push({ kind: kind });
     processReactionQueue(id);
@@ -123,7 +167,7 @@
     var row = document.createElement('div'); row.className = 'cp-acoes'; row.dataset.cid = id; row.setAttribute('role', 'group'); row.setAttribute('aria-label', tr('Reagir ao comunicado'));
     var like = button('like', 'Curtir'), dis = button('dislike', 'Não curtir');
     row.appendChild(like); row.appendChild(dis);
-    row.addEventListener('click', function (e) { var b = e.target.closest('.rx-btn'); if (!b || !row.contains(b)) return; e.stopPropagation(); react(id, b.dataset.rx); });
+    row.addEventListener('click', function (e) { var b = e.target.closest('.rx-btn'); if (!b || !row.contains(b)) return; e.stopPropagation(); react(id, b.dataset.rx, b); });
     paint(id); want(id); return row;
   }
   window.ComunicadosReacoes = { montar: montar, _estado: function () { return { counts: counts, mine: mine }; } };
