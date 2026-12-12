@@ -162,7 +162,7 @@
     const whole = sScore(query, si.title); if (whole >= 520) total += whole * .3;
     return total / words.length;
   }
-  function appendRich(node, text, ctr) {
+  function appendCodes(node, text, ctr) {
     let last = 0, m;
     CODE_RE.lastIndex = 0;
     while ((m = CODE_RE.exec(text))) {
@@ -182,6 +182,28 @@
       last = skipTo; CODE_RE.lastIndex = skipTo;
     }
     if (last < text.length) node.appendChild(document.createTextNode(text.slice(last)));
+  }
+
+  // URLs escritas no texto viram links, sem interpretar HTML fornecido pelo banco.
+  function appendRich(node, text, ctr) {
+    const re = /https?:\/\/[^\s<>"']+/gi;
+    let last = 0, m;
+    while ((m = re.exec(text))) {
+      let urlText = m[0];
+      // Pontuação final pertence à frase, não ao endereço.
+      while (/[.,!?;:)}\]]$/.test(urlText)) urlText = urlText.slice(0, -1);
+      const href = safeLink(urlText);
+      if (!href) continue;
+      const start = m.index, end = start + urlText.length;
+      if (start > last) appendCodes(node, text.slice(last, start), ctr);
+      const a = el('a', 'cp-inline-link', urlText);
+      a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.referrerPolicy = 'no-referrer';
+      node.appendChild(a);
+      last = end;
+      re.lastIndex = end;
+    }
+    if (last < text.length) appendCodes(node, text.slice(last), ctr);
   }
 
   // Dia, mês e hora sempre no horário de Brasília (o ano só aparece quando não é o ano atual).
