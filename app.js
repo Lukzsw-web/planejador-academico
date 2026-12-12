@@ -11,7 +11,7 @@ const STORAGE_KEYS = {
 };
 const PERIODO_COND = 'Escolha Condicionada';
 // ÚNICA fonte da versão do site: index.html, sw.js e o botão "Verificar atualização" leem daqui.
-const APP_VERSION = '0.5.2';
+const APP_VERSION = '0.5.3';
 function pickImage(input) {
   if (!input) return;
   input.value = '';   // escolher a mesma foto duas vezes continua disparando "change"
