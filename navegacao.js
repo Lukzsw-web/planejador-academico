@@ -995,15 +995,18 @@ else { initNavDrawer(); initNavHandle(); }
 
 // Busca do Planejador presa no topo: só avisa o CSS quando ela encosta (aí ganha o filete e o respiro do recorte da tela).
 (function initBuscaPresa() {
-  const page = document.getElementById('home-page'), box = document.getElementById('search-wrapper');
-  if (!page || !box) return;
-  let raf = 0;
-  const check = () => {
-    raf = 0;
-    const top = page.getBoundingClientRect().top;
-    box.classList.toggle('is-stuck', box.getBoundingClientRect().top - top <= 1 && page.scrollTop > 1);
-  };
-  page.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(check); }, { passive: true });
-  window.addEventListener('resize', check);
-  check();
+  // Cada aba com busca na faixa (Planejador e "O que puxar?") marca .is-stuck quando a busca gruda no topo.
+  [['home-page', 'search-wrapper'], ['modal-planner', 'planner-search-wrapper']].forEach(([pid, bid]) => {
+    const page = document.getElementById(pid), box = document.getElementById(bid);
+    if (!page || !box) return;
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const top = page.getBoundingClientRect().top;
+      box.classList.toggle('is-stuck', box.getBoundingClientRect().top - top <= 1 && page.scrollTop > 1);
+    };
+    page.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(check); }, { passive: true });
+    window.addEventListener('resize', check);
+    check();
+  });
 })();

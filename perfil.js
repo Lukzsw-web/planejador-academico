@@ -542,6 +542,11 @@
     doc.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && atual) { var b = $('pf2-detail'); if (b && !b.hidden) { ev.stopPropagation(); fecharDetalhe(); } } }, true);
     // Voltar com o dedo/botão do sistema também fecha o detalhe antes de sair da aba? Não: o app não usa o histórico para isso.
   }
+  /* Seta da lista de Configurações: volta para a aba Perfil (de onde o ☰ a abriu). */
+  doc.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest && ev.target.closest('#settings-hub-back');
+    if (b && typeof activateBottomTab === 'function') activateBottomTab('modal-perfil');
+  });
   win.Perfil = { show: show, voltarAoPerfil: voltarAoPerfil, calcular: calcular, registrar: registrar, remover: removerFalta, definirHorario: definirHorario, abrirDetalhe: abrirDetalhe, fecharDetalhe: fecharDetalhe, irParaAba: irParaAba, hoje: hoje };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();

@@ -230,8 +230,8 @@
       }
       c.stroke(); c.restore();
       c.fillStyle = cs.backgroundColor;
-      card.querySelectorAll('.pcard-names, .pcard-turn, .pcard-mat, .pcard-bar-num, .pcard-bar-lab').forEach(function (el) {
-        var q = el.getBoundingClientRect(), m = 4.8; arredondado(c, q.left - cr.left - m, q.top - cr.top - m, q.width + 2 * m, q.height + 2 * m, 6.4 + m); c.fill();
+      card.querySelectorAll('.pcard-label, .pcard-value, .pcard-empty, .pcard-pill, .pcard-bar-num, .pcard-bar-lab').forEach(function (el) {
+        var q = el.getBoundingClientRect(); if (!q.width || !q.height) return; var m = 4.5; arredondado(c, q.left - cr.left - m, q.top - cr.top - m, q.width + 2 * m, q.height + 2 * m, el.classList.contains('pcard-pill') ? q.height / 2 + m : 4.8 + m); c.fill();
       });
       var rel = function (el) { var r = el.getBoundingClientRect(); return { x: r.left - cr.left, y: r.top - cr.top, w: r.width, h: r.height }; };
 

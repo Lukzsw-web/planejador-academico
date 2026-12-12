@@ -273,29 +273,33 @@
     const nameRow = el('p', 'cp-name'); nameRow.appendChild(el('strong', '', tr(AUTOR)));
     who.appendChild(nameRow);
     const sub = el('p', 'cp-sub');
+    sub.appendChild(el('span', 'cp-tag cp-tag-' + c.categoria, tr(CATS[c.categoria])));   // pílula de cor fixa por categoria
     if (PRIOS[c.prioridade]) sub.appendChild(el('span', 'cp-flag', tr(PRIOS[c.prioridade])));
-    sub.appendChild(el('span', '', (c.origem ? c.origem + ' · ' : '') + tr(CATS[c.categoria])));
+    const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    if (c.origem && !/planejador/.test(norm(c.origem)) && norm(c.origem) !== norm(AUTOR)) sub.appendChild(el('span', 'cp-origem', c.origem));   // não repete o nome do autor
     who.appendChild(sub); head.appendChild(who);
     const more = el('button', 'cp-more'); more.type = 'button'; more.dataset.cid = c.id; more.setAttribute('aria-label', tr('Mais opções')); more.setAttribute('aria-haspopup', 'dialog');
     more.appendChild(iconSvg(['M12 6.4a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zm0 7.2a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zm0 7.2a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2z']));
     head.appendChild(more); art.appendChild(head);
 
     const img = imageOf(c), ctr = { i: 0 };
+    const bolha = el('div', 'cp-bubble');   // o retângulo arredondado cresce conforme o conteúdo (título, texto, foto, link)
     const text = el('div', 'cp-text');
     const h3 = el('h3', 'cp-title'); appendRich(h3, c.titulo, ctr); text.appendChild(h3);
     const body = el('div', 'cp-body');
     img.lines.split(/\n{1,}/).forEach(line => { if (line.trim()) { const p = el('p'); appendRich(p, line, ctr); body.appendChild(p); } });
     if (body.childNodes.length) text.appendChild(body);
-    art.appendChild(text);
+    bolha.appendChild(text);
     if (img.url) {
       const fig = el('figure', 'cp-media'), im = document.createElement('img');
       im.src = img.url; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.referrerPolicy = 'no-referrer';
       im.addEventListener('error', () => { fig.hidden = true; });
-      fig.appendChild(im); art.appendChild(fig);
+      fig.appendChild(im); bolha.appendChild(fig);
     }
     if (img.link) {
-      const a = el('a', 'cp-link', tr('Abrir link')); a.href = img.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; art.appendChild(a);
+      const a = el('a', 'cp-link', tr('Abrir link')); a.href = img.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; bolha.appendChild(a);
     }
+    art.appendChild(bolha);
     const dp = dateParts(when(c));
     if (dp) {
       const t = el('time', 'cp-time', dp.time + ' · ' + dp.day + ' ' + dp.mon + (dp.year ? ' ' + dp.year : ''));

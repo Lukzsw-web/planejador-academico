@@ -86,10 +86,13 @@ function initToastSwipe() {
   if (!toast || toast.dataset.swipe) return;
   toast.dataset.swipe = '1';
   let g = null, swallow = false;
+  // O Tailwind novo centra o balão com a propriedade `translate`; o antigo, com `transform`. Se eu repetisse o -50% aqui,
+  // o balão pularia meia largura para a esquerda no começo do arrasto (era o defeito).
+  const tx = () => { const t = getComputedStyle(toast).translate; return t && t !== 'none' ? '0px' : '-50%'; };
   const rest = () => { toast.style.transition = ''; toast.style.transform = ''; toast.style.opacity = ''; };
   toast.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    g = { id: e.pointerId, y: e.clientY, t: e.timeStamp, dy: 0, on: false, vy: 0, ly: e.clientY, lt: e.timeStamp };
+    g = { x0: tx(), id: e.pointerId, y: e.clientY, t: e.timeStamp, dy: 0, on: false, vy: 0, ly: e.clientY, lt: e.timeStamp };
   });
   toast.addEventListener('pointermove', e => {
     if (!g || e.pointerId !== g.id) return;
@@ -101,7 +104,7 @@ function initToastSwipe() {
     }
     const dt = Math.max(1, e.timeStamp - g.lt); g.vy = (e.clientY - g.ly) / dt; g.ly = e.clientY; g.lt = e.timeStamp;
     g.dy = Math.max(-12, dy);
-    toast.style.transform = `translate(-50%, ${g.dy}px)`;
+    toast.style.transform = `translate(${g.x0}, ${g.dy}px)`;
   });
   const end = e => {
     if (!g || e.pointerId !== g.id) return;
@@ -110,11 +113,13 @@ function initToastSwipe() {
     swallow = true; setTimeout(() => { swallow = false; }, 0);
     if (was.dy > 36 || was.vy > 0.6) {
       toast.style.transition = 'transform .2s cubic-bezier(.5,0,1,.6), opacity .2s ease-in';
-      toast.style.transform = `translate(-50%, ${window.innerHeight}px)`; toast.style.opacity = '0';
+      toast.style.transform = `translate(${was.x0}, ${window.innerHeight}px)`; toast.style.opacity = '0';
       toast.classList.add('pointer-events-none');
-      setTimeout(hideToast, 210);
+      setTimeout(() => {   // some sem voltar deslizando: zera sem transição e só então devolve a transição normal
+        toast.style.transition = 'none'; hideToast(); void toast.offsetWidth; toast.style.transition = '';
+      }, 210);
     } else {
-      toast.style.transition = 'transform .18s ease-out'; toast.style.transform = 'translate(-50%, 0)';
+      toast.style.transition = 'transform .18s ease-out'; toast.style.transform = `translate(${was.x0}, 0)`;
       setTimeout(rest, 190);
       clearTimeout(window.__toastTimer); window.__toastTimer = setTimeout(hideToast, 2500);
     }

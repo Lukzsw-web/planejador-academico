@@ -1048,6 +1048,10 @@ html.no-anim #modal-planner .pcard-fill { transition: none; }
 #modal-planner .pcard > :not(.pcard-share) { position: relative; z-index: 1; }
 #modal-planner .pcard-share { z-index: 3; }
 #modal-planner .pcard-fill { position: relative; z-index: 2; }
-#modal-planner .pcard-names, #modal-planner .pcard-turn, #modal-planner .pcard-mat, #modal-planner .pcard-bar-num, #modal-planner .pcard-bar-lab {
-  background: var(--pc-bg); box-shadow: 0 0 0 .3rem var(--pc-bg); border-radius: .4rem;
+/* O fundo liso acompanha só o texto: cada rótulo, valor, título, pílula e número leva o seu recorte, que cresce com o conteúdo. */
+#modal-planner .pcard-label, #modal-planner .pcard-value, #modal-planner .pcard-empty, #modal-planner .pcard-bar-num, #modal-planner .pcard-bar-lab {
+  width: fit-content; max-width: 100%; background: var(--pc-bg); box-shadow: 0 0 0 .28rem var(--pc-bg); border-radius: .3rem;
 }
+#modal-planner .pcard-pill { box-shadow: 0 0 0 .28rem var(--pc-bg); background-color: var(--pc-bg); background-image: linear-gradient(var(--pc-pill-bg), var(--pc-pill-bg)); }
+#modal-planner .pcard-pill.is-cond { background-image: linear-gradient(var(--pc-gold-bg), var(--pc-gold-bg)); }
+#modal-planner .pcard-bar-num, #modal-planner .pcard-bar-lab { width: auto; }

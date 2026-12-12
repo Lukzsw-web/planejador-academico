@@ -1307,37 +1307,53 @@ html.no-anim #home-page #search-wrapper .search-button, html.no-anim #home-page 
    Menu ⋮ = folha que sobe de baixo; "Itens salvos" = tela própria com ‹ no título.
    ========================================================= */
 .comunicados-list { gap: 0; }
-.cp-card { position: relative; padding: 14px 2px 14px; border-top: 1px solid var(--pa-line); }
-.cp-card:first-child { border-top: 0; }
-.cp-ctx { display: flex; align-items: center; gap: 6px; margin: 0 0 6px 46px; font-size: .76rem; font-weight: 600; color: var(--pa-muted); }
+.cp-card { position: relative; padding: 0; margin: 0 0 18px; border: 0; }
+.cp-ctx { display: flex; align-items: center; gap: 6px; margin: 0 0 6px 50px; font-size: .76rem; font-weight: 600; color: var(--pa-muted); }
 .cp-ctx svg { width: 13px; height: 13px; }
 .cp-head { display: flex; align-items: center; gap: 10px; }
 .cp-avatar { flex: 0 0 auto; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #1a5438; color: #f4f7f2; }
 html.dark .cp-avatar { background: #234b37; color: #dcefe3; }
 .cp-avatar svg { width: 21px; height: 21px; }
-.cp-who { flex: 1; min-width: 0; }
-.cp-name, .cp-sub { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-who { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.cp-name { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cp-name strong { font-size: .97rem; font-weight: 750; color: var(--pa-ink); }
-.cp-sub { font-size: .8rem; color: var(--pa-muted); }
-.cp-flag { margin-right: 6px; font-weight: 800; }
+.cp-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0; font-size: .78rem; color: var(--pa-muted); }
+.cp-flag { font-weight: 800; }
 .cp-importante .cp-flag { color: var(--pa-accent); }
 .cp-urgente .cp-flag { color: var(--pa-danger); }
+.cp-origem { color: var(--pa-muted); }
+/* pílula da categoria (mesmo desenho das matérias do cartão); cores fixas e sem verde, azul ou vermelho, que já têm significado no app */
+.cp-tag { --tg: #756b5f; --tg-bg: rgba(117, 107, 95, .14); display: inline-block; padding: .14rem .6rem; border: 1.5px solid var(--tg); border-radius: 999px; background: var(--tg-bg); color: var(--tg); font-size: .74rem; font-weight: 700; line-height: 1.25; }
+.cp-tag-disciplinas { --tg: #a8266f; --tg-bg: rgba(168, 38, 111, .12); }
+.cp-tag-eventos { --tg: #6b3fb8; --tg-bg: rgba(107, 63, 184, .12); }
+.cp-tag-inscricoes { --tg: #b8540a; --tg-bg: rgba(184, 84, 10, .13); }
+.cp-tag-oportunidades { --tg: #7a4b2a; --tg-bg: rgba(122, 75, 42, .14); }
+.cp-tag-avisos { --tg: #4f5b66; --tg-bg: rgba(79, 91, 102, .14); }
+.cp-tag-geral { --tg: #756b5f; --tg-bg: rgba(117, 107, 95, .14); }
+html.dark .cp-tag-disciplinas { --tg: #f29bcb; --tg-bg: rgba(242, 155, 203, .15); }
+html.dark .cp-tag-eventos { --tg: #c3a8f5; --tg-bg: rgba(195, 168, 245, .15); }
+html.dark .cp-tag-inscricoes { --tg: #f0a25c; --tg-bg: rgba(240, 162, 92, .15); }
+html.dark .cp-tag-oportunidades { --tg: #d9ae7c; --tg-bg: rgba(217, 174, 124, .15); }
+html.dark .cp-tag-avisos { --tg: #b4bec8; --tg-bg: rgba(180, 190, 200, .15); }
+html.dark .cp-tag-geral { --tg: #c2b8aa; --tg-bg: rgba(194, 184, 170, .14); }
+/* retângulo arredondado que destaca o conteúdo; a altura vem do que houver dentro */
+.cp-bubble { margin-top: 10px; padding: 14px 16px 15px; border: 1px solid var(--pa-line); border-radius: 20px; background: var(--pa-surface); }
+html.dark .cp-bubble { background: #171b19; }
 .cp-more { flex: 0 0 auto; display: grid; place-items: center; width: 40px; height: 40px; margin-right: -8px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--pa-muted); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .cp-more svg { width: 20px; height: 20px; }
 .cp-more:active { background: var(--pa-surface-soft); }
 .cp-more:focus-visible { outline: 2px solid var(--pa-primary); }
-.cp-text { margin-top: 10px; }
+.cp-text { margin: 0; }
 .cp-title { margin: 0 0 4px; font-family: var(--font-ui); font-size: 1.04rem; font-weight: 750; line-height: 1.3; color: var(--pa-ink); overflow-wrap: anywhere; }
 .cp-body p { margin: 0 0 .5rem; font-size: .96rem; line-height: 1.55; color: var(--pa-ink); overflow-wrap: anywhere; }
 .cp-body p:last-child { margin-bottom: 0; }
-.cp-media { margin: 12px 0 0; border: 1px solid var(--pa-line); border-radius: 16px; overflow: hidden; background: var(--pa-surface-soft); }
+.cp-media { margin: 12px -4px 0; border: 1px solid var(--pa-line); border-radius: 14px; overflow: hidden; background: var(--pa-surface-soft); }
 .cp-media[hidden] { display: none; }
 .cp-media img { display: block; width: 100%; height: auto; max-height: 460px; object-fit: cover; }
 .cp-link { display: inline-block; margin-top: 10px; font-size: .9rem; font-weight: 700; color: var(--pa-primary); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .cp-link::after { content: " \2192"; text-decoration: none; display: inline-block; }
-.cp-time { display: block; margin-top: 12px; font-size: .8rem; color: var(--pa-muted); font-variant-numeric: tabular-nums; }
+.cp-time { display: block; margin: 8px 0 0 6px; font-size: .8rem; color: var(--pa-muted); font-variant-numeric: tabular-nums; }
 .com-ocultos { margin-left: auto; margin-right: .5rem; border: 0; background: transparent; color: var(--pa-muted); font: inherit; font-size: .8rem; font-weight: 600; padding: .45rem .4rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.staff-preview .cp-card { border-top: 0; }
 
 /* Folha do menu ⋮ */
 .cs-backdrop { position: fixed; inset: 0; z-index: 5000; background: rgba(8, 12, 10, .5); opacity: 0; transition: opacity .22s ease; }
@@ -1375,3 +1391,43 @@ html.dark .cv-screen { background: #0f1115; }
 .cv-empty span { font-size: .88rem; color: var(--pa-muted); }
 html.no-anim .cs-sheet, html.no-anim .cs-backdrop, html.no-anim .cv-screen { transition: none; }
 @media (prefers-reduced-motion: reduce) { .cs-sheet, .cs-backdrop, .cv-screen { transition: none; } }
+
+/* Configurações: lista no formato de menu (seta + título; linhas compactas, ícone e chevron nas pontas) */
+#settings-view-hub .hub-bar { display: flex; align-items: center; gap: .15rem; margin: calc(max(.7rem, env(safe-area-inset-top)) - var(--sp-t)) 0 .35rem -.3rem; min-height: 34px; }
+#modal-settings .settings-back.hub-back { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; padding: 0; }
+#modal-settings .settings-back.hub-back svg { width: 20px; height: 20px; }
+#settings-view-hub .hub-title { margin: 0; font-family: var(--font-ui); font-size: 1.05rem; font-weight: 800; letter-spacing: -.02em; line-height: 1; color: var(--pa-ink); }
+#modal-settings #settings-view-hub .settings-hub-item { padding: .8rem .35rem !important; gap: 1.15rem !important; }
+#modal-settings #settings-view-hub .settings-hub-icon { flex-basis: 24px; width: 24px !important; height: 24px !important; color: var(--pa-ink) !important; }
+#modal-settings #settings-view-hub .settings-hub-icon svg { width: 23px; height: 23px; stroke-width: 1.7; }
+#modal-settings #settings-view-hub .settings-hub-title { font-size: .97rem; font-weight: 500; }
+#modal-settings #settings-view-hub .settings-hub-desc { font-size: .78rem; line-height: 1.3; }
+#modal-settings #settings-view-hub .settings-hub-chev { display: block; width: 16px; height: 16px; opacity: .8; }
+
+/* O que puxar?: a busca também é a segunda linha da faixa do topo (mesmo modelo do Planejador), mas filtra só as disciplinas desta aba */
+html #modal-planner > header.tab-band { position: relative !important; }
+html #modal-planner #planner-search-wrapper {
+  position: sticky; top: 0; z-index: 65; box-sizing: border-box; width: 100vw; max-width: none;
+  margin: 0 0 0 calc(50% - 50vw); padding: 8px max(.75rem, calc((100vw - 48rem) / 2 + .75rem)) 9px;
+  background: var(--band-bg); border-bottom: 1px solid transparent; transition: border-color .15s ease;
+}
+html #modal-planner #planner-search-wrapper.is-stuck { padding-top: max(8px, env(safe-area-inset-top)); border-bottom-color: var(--band-line); }
+html #modal-planner #planner-search-wrapper .planner-search-row { gap: .5rem; }
+html #modal-planner #planner-search-wrapper .planner-search-shell {
+  position: relative; min-height: 46px; padding: 0; gap: 0; border: 0; border-radius: 999px; background: var(--band-chip); box-shadow: none; justify-content: center;
+}
+html #modal-planner #planner-search-wrapper .planner-search-shell:focus-within { border: 0; box-shadow: none; outline: 0; }
+html #modal-planner #planner-search-wrapper #planner-search-input { height: 46px; padding: 0 2.8rem; text-align: center; font-size: .95rem; box-shadow: none; outline: 0; }
+html #modal-planner #planner-search-wrapper #planner-search-input:focus, html #modal-planner #planner-search-wrapper #planner-search-input:not(:placeholder-shown) { text-align: left; }
+html #modal-planner #planner-search-wrapper #planner-search-input::placeholder { color: var(--pa-muted); font-weight: 600; }
+html #modal-planner #planner-search-wrapper .planner-search-icon { position: absolute; top: 50%; left: calc(50% - 8.4rem); transform: translateY(-50%); color: var(--pa-muted); pointer-events: none; transition: left .2s cubic-bezier(.22,1,.36,1); }
+html #modal-planner #planner-search-wrapper .planner-search-shell:focus-within .planner-search-icon,
+html #modal-planner #planner-search-wrapper .planner-search-shell:has(#planner-search-input:not(:placeholder-shown)) .planner-search-icon { left: 1rem; }
+html #modal-planner #planner-search-wrapper #planner-search-clear { position: absolute; right: .35rem; top: 50%; transform: translateY(-50%); }
+html #modal-planner #planner-search-wrapper .planner-filter-btn { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 50%; }
+html #modal-planner #planner-search-wrapper #planner-search-suggestions { margin-top: 6px; }
+html #modal-planner .planner-search-results { margin: .7rem 0 0 .15rem; }
+html.no-anim #modal-planner #planner-search-wrapper .planner-search-icon, html.no-anim #modal-planner #planner-search-wrapper { transition: none; }
+@media (max-width: 380px) { html #modal-planner #planner-search-wrapper .planner-search-icon { left: calc(50% - 7.6rem); } }
+html #modal-planner #planner-search-wrapper .planner-filter-btn { background: var(--band-chip) !important; color: var(--pa-primary) !important; }
+html #modal-planner #planner-search-wrapper .planner-search-shell, html #modal-planner #planner-search-wrapper .planner-search-field { box-shadow: none !important; border: 0 !important; }
