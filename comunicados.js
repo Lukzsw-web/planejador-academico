@@ -16,7 +16,7 @@
   const SUPABASE_KEY = 'sb_publishable_IyDFk6pjE3jEmgc2tVBTZQ_GUD1nDmP';
   // autor_id fica de fora de propósito: o acesso anônimo a essa coluna é revogado no banco.
   const COLUMNS = ['id', 'titulo', 'mensagem', 'categoria', 'prioridade', 'status', 'fixado', 'link_url',
-    'autor_nome', 'origem', 'criado_em', 'atualizado_em', 'publicar_em', 'publicado_em', 'validade'];
+    'autor_nome', 'origem', 'criado_em', 'atualizado_em', 'publicar_em', 'publicado_em', 'validade', 'imagem_url'];
   const CACHE_KEY = 'planejador_comunicados_v1';
   const TIMEOUT_MS = 10000;
   const STALE_MS = 60000;
@@ -51,7 +51,7 @@
       prioridade: PRIOS[row.prioridade] ? row.prioridade : 'normal',
       status: row.status,
       fixado: row.fixado === true,
-      link_url: safeLink(row.link_url),
+      link_url: safeLink(row.link_url), imagem_url: safeLink(row.imagem_url),
       autor_nome: str(row.autor_nome, 120), origem: str(row.origem, 120),
       criado_em: iso(row.criado_em), atualizado_em: iso(row.atualizado_em),
       publicar_em: iso(row.publicar_em), publicado_em: iso(row.publicado_em), validade: iso(row.validade)
@@ -252,11 +252,15 @@
   }
   // A tabela não tem coluna de imagem: a foto vem de um link de imagem (https) no campo "link" ou numa linha só com a URL da imagem.
   function imageOf(c) {
+    if (c.imagem_url) return { url: c.imagem_url, lines: c.mensagem, link: c.link_url };   // coluna imagem_url do banco
     if (c.link_url && IMG_RE.test(c.link_url)) return { url: c.link_url, lines: c.mensagem, link: null };
     const lines = c.mensagem.split(/\n/); const i = lines.findIndex(l => IMG_RE.test(l.trim()));
     if (i >= 0) { const url = safeLink(lines[i].trim()); if (url) { lines.splice(i, 1); return { url, lines: lines.join('\n'), link: c.link_url }; } }
     return { url: null, lines: c.mensagem, link: c.link_url };
   }
+  // Quem publicou: a coordenação aparece como "Coordenação de Farmácia"; o resto, como a administração do app.
+  const AUTOR_COORD = 'Coordenação de Farmácia';
+  function autorDe(c) { return /coorden/i.test(String(c.origem || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')) ? AUTOR_COORD : AUTOR; }
   function post(c, opts) {
     opts = opts || {};
     const P = window.ComunicadosPrefs;
@@ -270,13 +274,11 @@
     const head = el('div', 'cp-head');
     const av = el('span', 'cp-avatar'); av.appendChild(avatarSvg()); head.appendChild(av);
     const who = el('div', 'cp-who');
-    const nameRow = el('p', 'cp-name'); nameRow.appendChild(el('strong', '', tr(AUTOR)));
+    const nameRow = el('p', 'cp-name'); nameRow.appendChild(el('strong', '', tr(autorDe(c))));
     who.appendChild(nameRow);
     const sub = el('p', 'cp-sub');
     sub.appendChild(el('span', 'cp-tag cp-tag-' + c.categoria, tr(CATS[c.categoria])));   // pílula de cor fixa por categoria
     if (PRIOS[c.prioridade]) sub.appendChild(el('span', 'cp-flag', tr(PRIOS[c.prioridade])));
-    const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-    if (c.origem && !/planejador/.test(norm(c.origem)) && norm(c.origem) !== norm(AUTOR)) sub.appendChild(el('span', 'cp-origem', c.origem));   // não repete o nome do autor
     who.appendChild(sub); head.appendChild(who);
     const more = el('button', 'cp-more'); more.type = 'button'; more.dataset.cid = c.id; more.setAttribute('aria-label', tr('Mais opções')); more.setAttribute('aria-haspopup', 'dialog');
     more.appendChild(iconSvg(['M12 6.4a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zm0 7.2a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zm0 7.2a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2z']));
@@ -305,6 +307,7 @@
       const t = el('time', 'cp-time', dp.time + ' · ' + dp.day + ' ' + dp.mon + (dp.year ? ' ' + dp.year : ''));
       t.setAttribute('datetime', when(c)); art.appendChild(t);
     }
+    if (!opts.preview && c.id !== 'previa' && window.ComunicadosReacoes) art.appendChild(window.ComunicadosReacoes.montar(c.id));
     return art;
   }
 
