@@ -1,7 +1,7 @@
 /* comunicados-reacoes.js — curtir (coração) e não curtir (coração partido) em cada comunicado.
  * Usa as funções do banco registrar_reacao_comunicado / obter_reacoes_comunicado (acesso anônimo).
  * Cada aparelho tem um identificador anônimo (uuid) guardado só aqui; o banco guarda uma reação por comunicado e identificador.
- * O banco não tem "desfazer": tocar de novo na reação já marcada não muda nada, e tocar na outra troca a reação. */
+ * Tocar de novo na reação já marcada a remove (o banco faz o mesmo); tocar na outra troca a reação. */
 (function () {
   'use strict';
   var C = function () { return window.Comunicados || null; };
@@ -78,12 +78,13 @@
   }
   function react(id, kind, btn) {
     var prev = mine[id] || '';
-    if (prev === kind) return;   // o banco não remove a reação; só troca
+    var rem = prev === kind;   // tocar de novo na mesma reação a remove (o banco faz o mesmo)
     var c = counts[id] || { likes: 0, dislikes: 0 }, before = { likes: c.likes, dislikes: c.dislikes };
-    var next = { likes: c.likes + (kind === 'like' ? 1 : 0) - (prev === 'like' ? 1 : 0), dislikes: c.dislikes + (kind === 'dislike' ? 1 : 0) - (prev === 'dislike' ? 1 : 0) };
-    mine[id] = kind; jset(MINE_KEY, mine); counts[id] = next; busy[id] = (busy[id] || 0) + 1; paint(id); burst(btn, kind);
+    var cur = rem ? '' : kind;
+    var next = { likes: Math.max(0, c.likes + (cur === 'like' ? 1 : 0) - (prev === 'like' ? 1 : 0)), dislikes: Math.max(0, c.dislikes + (cur === 'dislike' ? 1 : 0) - (prev === 'dislike' ? 1 : 0)) };
+    if (cur) mine[id] = cur; else delete mine[id]; jset(MINE_KEY, mine); counts[id] = next; busy[id] = (busy[id] || 0) + 1; paint(id); if (!rem) burst(btn, kind);
     rpc('registrar_reacao_comunicado', { p_comunicado_id: id, p_identificador_anonimo: anon(), p_reacao: kind }).then(function (v) { busy[id]--; if (!busy[id]) setCounts(id, v); }, function () {
-      busy[id]--; if (!busy[id] && mine[id] === kind) {   // sem rede: desfaz o que foi mostrado
+      busy[id]--; if (!busy[id] && (mine[id] || '') === cur) {   // sem rede: desfaz o que foi mostrado
         if (prev) mine[id] = prev; else delete mine[id]; jset(MINE_KEY, mine); counts[id] = before; paint(id);
         if (typeof showToast === 'function') showToast({ text: tr('Não foi possível enviar sua reação. Tente de novo.'), mode: 'error' });
       }

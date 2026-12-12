@@ -258,6 +258,9 @@
     if (i >= 0) { const url = safeLink(lines[i].trim()); if (url) { lines.splice(i, 1); return { url, lines: lines.join('\n'), link: c.link_url }; } }
     return { url: null, lines: c.mensagem, link: c.link_url };
   }
+  // Quem publicou: a coordenação aparece como "Coordenação de Farmácia"; o resto, como a administração do app.
+  const AUTOR_COORD = 'Coordenação de Farmácia';
+  function autorDe(c) { return /coorden/i.test(String(c.origem || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')) ? AUTOR_COORD : AUTOR; }
   function post(c, opts) {
     opts = opts || {};
     const P = window.ComunicadosPrefs;
@@ -271,13 +274,11 @@
     const head = el('div', 'cp-head');
     const av = el('span', 'cp-avatar'); av.appendChild(avatarSvg()); head.appendChild(av);
     const who = el('div', 'cp-who');
-    const nameRow = el('p', 'cp-name'); nameRow.appendChild(el('strong', '', tr(AUTOR)));
+    const nameRow = el('p', 'cp-name'); nameRow.appendChild(el('strong', '', tr(autorDe(c))));
     who.appendChild(nameRow);
     const sub = el('p', 'cp-sub');
     sub.appendChild(el('span', 'cp-tag cp-tag-' + c.categoria, tr(CATS[c.categoria])));   // pílula de cor fixa por categoria
     if (PRIOS[c.prioridade]) sub.appendChild(el('span', 'cp-flag', tr(PRIOS[c.prioridade])));
-    const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-    if (c.origem && !/planejador/.test(norm(c.origem)) && norm(c.origem) !== norm(AUTOR)) sub.appendChild(el('span', 'cp-origem', c.origem));   // não repete o nome do autor
     who.appendChild(sub); head.appendChild(who);
     const more = el('button', 'cp-more'); more.type = 'button'; more.dataset.cid = c.id; more.setAttribute('aria-label', tr('Mais opções')); more.setAttribute('aria-haspopup', 'dialog');
     more.appendChild(iconSvg(['M12 6.4a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zm0 7.2a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2zm0 7.2a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2z']));
@@ -301,12 +302,12 @@
       const a = el('a', 'cp-link', tr('Abrir link')); a.href = img.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; bolha.appendChild(a);
     }
     art.appendChild(bolha);
-    if (!opts.preview && c.id !== 'previa' && window.ComunicadosReacoes) art.appendChild(window.ComunicadosReacoes.montar(c.id));
     const dp = dateParts(when(c));
     if (dp) {
       const t = el('time', 'cp-time', dp.time + ' · ' + dp.day + ' ' + dp.mon + (dp.year ? ' ' + dp.year : ''));
       t.setAttribute('datetime', when(c)); art.appendChild(t);
     }
+    if (!opts.preview && c.id !== 'previa' && window.ComunicadosReacoes) art.appendChild(window.ComunicadosReacoes.montar(c.id));
     return art;
   }
 
