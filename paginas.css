@@ -1464,3 +1464,13 @@ html #modal-planner #planner-search-wrapper .planner-search-shell, html #modal-p
 @keyframes rxShake { 0% { transform: scale(.7); } 30% { transform: scale(1.18); } 52% { transform: scale(1.18) translateX(-1.2px); } 68% { transform: scale(1.08) translateX(1px); } 100% { transform: scale(1); } }
 html.no-anim .rx-btn, html.no-anim .rx-ico, html.no-anim .rx-ico * { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { .rx-btn, .rx-ico, .rx-ico *, .rx-burst, .rx-burst::before, .rx-burst i { animation: none !important; transition: none !important; } }
+
+/* Reações: coração cheio quando marcado; nenhum fundo, anel ou "seleção" fica no botão depois do toque */
+.rx-btn { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.rx-btn:hover, .rx-btn:focus, .rx-btn:focus-visible, .rx-btn:active { background: transparent !important; outline: none !important; box-shadow: none !important; }
+@media (hover: hover) { .rx-btn:hover { color: var(--rx); } }
+.rx-btn[aria-pressed="true"] { color: var(--rx); }
+.rx-btn[aria-pressed="true"] .rx-ico { fill: var(--rx) !important; stroke: var(--rx); }
+.rx-btn[aria-pressed="true"] .rx-ico path { fill: var(--rx) !important; }
+.rx-btn[aria-pressed="true"] .rx-crack { stroke: var(--rx); }
+.rx-btn[aria-pressed="false"] .rx-ico { fill: none; }

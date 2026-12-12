@@ -80,16 +80,17 @@
     setTimeout(function () { if (ico.isConnected) ico.classList.remove('rx-go'); }, 520);
   }
 
-  function paint(id) {
+  function paintRow(row, id) {
     var c = counts[id] || { likes: 0, dislikes: 0 }, m = mine[id] || '';
-    document.querySelectorAll('.cp-acoes[data-cid="' + id + '"]').forEach(function (row) {
-      [['like', c.likes, 'Curtir'], ['dislike', c.dislikes, 'Não curtir']].forEach(function (x) {
-        var b = row.querySelector('[data-rx="' + x[0] + '"]'); if (!b) return;
-        b.setAttribute('aria-pressed', m === x[0] ? 'true' : 'false');
-        var n = b.querySelector('.rx-n'); n.textContent = x[1] > 0 ? compact(x[1]) : '';
-        b.setAttribute('aria-label', tr(x[2]) + (x[1] > 0 ? ' (' + x[1] + ')' : ''));
-      });
+    [['like', c.likes, 'Curtir'], ['dislike', c.dislikes, 'Não curtir']].forEach(function (x) {
+      var b = row.querySelector('[data-rx="' + x[0] + '"]'); if (!b) return;
+      b.setAttribute('aria-pressed', m === x[0] ? 'true' : 'false');
+      var n = b.querySelector('.rx-n'); n.textContent = x[1] > 0 ? compact(x[1]) : '';
+      b.setAttribute('aria-label', tr(x[2]) + (x[1] > 0 ? ' (' + x[1] + ')' : ''));
     });
+  }
+  function paint(id) {
+    document.querySelectorAll('.cp-acoes[data-cid="' + id + '"]').forEach(function (row) { paintRow(row, id); });
   }
   function rpc(name, body) {
     var cfg = C() && C().cfg; if (!cfg) return Promise.reject(new Error('sem cfg'));
@@ -167,8 +168,11 @@
     var row = document.createElement('div'); row.className = 'cp-acoes'; row.dataset.cid = id; row.setAttribute('role', 'group'); row.setAttribute('aria-label', tr('Reagir ao comunicado'));
     var like = button('like', 'Curtir'), dis = button('dislike', 'Não curtir');
     row.appendChild(like); row.appendChild(dis);
-    row.addEventListener('click', function (e) { var b = e.target.closest('.rx-btn'); if (!b || !row.contains(b)) return; e.stopPropagation(); react(id, b.dataset.rx, b); });
-    paint(id); want(id); return row;
+    // Sem foco ao tocar: o botão não fica "selecionado" (o foco do teclado continua funcionando).
+    row.addEventListener('mousedown', function (e) { if (e.target.closest('.rx-btn')) e.preventDefault(); });
+    row.addEventListener('click', function (e) { var b = e.target.closest('.rx-btn'); if (!b || !row.contains(b)) return; e.stopPropagation(); react(id, b.dataset.rx, b); if (e.detail > 0) b.blur(); });
+    // Desenha na própria linha: ela ainda não está na página, então paint(id) não a encontraria (as reações "sumiam" ao voltar para a aba).
+    paintRow(row, id); want(id); return row;
   }
   window.ComunicadosReacoes = { montar: montar, _estado: function () { return { counts: counts, mine: mine }; } };
 })();
