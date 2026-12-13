@@ -562,7 +562,7 @@
 
 
   // ---------- imagem em tela cheia ----------
-  // Toque na imagem do comunicado (ou da opção de enquete) abre aqui. Toque na imagem alterna ampliação (2,5×; arraste para ver o resto); fora da imagem, X ou Esc fecham.
+  // Toque na imagem do comunicado (ou da opção de enquete) abre aqui. Zoom é pela pinça; fora da imagem, X ou Esc fecham.
   let visor = null;
   function fecharVisor() {
     const v = visor; if (!v) return; visor = null;
@@ -571,7 +571,7 @@
     if (document.documentElement.classList.contains('no-anim') || !v.root.animate) { fim(); return; }
     v.root.classList.add('is-out'); setTimeout(fim, 160);
   }
-  function verImagem(url, alt) {
+  function verImagem(url, alt, acao) {
     if (!url || visor) return;
     const root = el('div', 'com-visor'); root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', tr('Imagem em tela cheia'));
     root.setAttribute('data-no-tab-swipe', 'true');
@@ -580,23 +580,29 @@
     const x = el('button', 'com-visor-x'); x.type = 'button'; x.setAttribute('aria-label', tr('Fechar'));
     x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
     x.addEventListener('click', fecharVisor);
-    let zoom = false;
-    im.addEventListener('click', e => {
-      e.stopPropagation(); zoom = !zoom; root.classList.toggle('is-zoom', zoom);
-      if (zoom) { const r = im.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height; requestAnimationFrame(() => { area.scrollLeft = fx * area.scrollWidth - area.clientWidth / 2; area.scrollTop = fy * area.scrollHeight - area.clientHeight / 2; }); }
-      else { area.scrollLeft = 0; area.scrollTop = 0; }
-    });
+    im.addEventListener('click', e => e.stopPropagation());   // sem ampliação ao toque: o zoom é o gesto de pinça
     area.addEventListener('click', e => { if (e.target === area) fecharVisor(); });
     im.addEventListener('error', () => { fecharVisor(); if (typeof showToast === 'function') showToast({ text: tr('Não foi possível abrir a imagem.'), mode: 'error' }); });
     const tecla = e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); fecharVisor(); } };
     window.addEventListener('keydown', tecla, true);
-    area.appendChild(im); root.appendChild(area); root.appendChild(x); document.body.appendChild(root);
+    // estilos mínimos em linha: se o CSS do aparelho estiver desatualizado (cache), o visor ainda aparece por cima de tudo
+    root.style.cssText = 'position:fixed;inset:0;z-index:2147482000;background:rgba(8,12,10,.94)';
+    area.style.cssText = 'position:absolute;inset:0;display:grid;place-items:center;overflow:auto';
+    x.style.cssText = 'position:absolute;top:12px;right:12px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff';
+    area.appendChild(im); root.appendChild(area); root.appendChild(x);
+    if (acao && acao.fazer) {
+      const v = el('button', 'com-visor-votar', acao.texto); v.type = 'button';
+      v.style.cssText = 'position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%)';
+      v.addEventListener('click', e => { e.stopPropagation(); fecharVisor(); acao.fazer(); });
+      root.appendChild(v);
+    }
+    document.body.appendChild(root);
     visor = { root, tecla, foco: document.activeElement };
     try { x.focus({ preventScroll: true }); } catch (_) {}
   }
-  function tornarAmpliavel(alvo, url, alt) {   // alvo: elemento clicável (a imagem ou a figura)
+  function tornarAmpliavel(alvo, url, alt, acao) {   // alvo: elemento clicável (a imagem ou a figura)
     alvo.classList.add('is-zoomable');
-    alvo.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); verImagem(url, alt); });
+    alvo.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); verImagem(url, alt, acao); });
   }
 
   window.Comunicados = { post, verImagem, tornarAmpliavel, find: id => state.items.find(c => c.id === id) || null, rerender: () => render(), filtrarCategoria, cfg: { url: SUPABASE_URL, key: SUPABASE_KEY, columns: COLUMNS }, CATS, PRIOS, clean, card, appendRich, fmt, show() { state.drawn = false; render(); load(false); }, refresh: () => load(true), _state: state, _clean: clean, _isVisible: isVisible };

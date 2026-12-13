@@ -1,4 +1,4 @@
-/* comunicados-reacoes.js — curtir (coração) e não curtir (coração partido) em cada comunicado.
+/* comunicados-reacoes.js — curtir (coração) e não curtir (tomate) em cada comunicado.
  * Usa as funções do banco registrar_reacao_comunicado / obter_reacoes_comunicado (acesso anônimo).
  * Cada aparelho tem um identificador anônimo (uuid) guardado só aqui; o banco guarda uma reação por comunicado e identificador.
  * Tocar de novo na reação já marcada a remove (o banco faz o mesmo); tocar na outra troca a reação. */
@@ -40,23 +40,30 @@
   var NS = 'http://www.w3.org/2000/svg';
   function s(tag, attrs, kids) { var n = document.createElementNS(NS, tag); for (var k in attrs) n.setAttribute(k, attrs[k]); (kids || []).forEach(function (c) { n.appendChild(c); }); return n; }
   var HEART = 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z';
-  var CRACK = '12 2 10.9 7.6 13.1 11 10.9 14.4 12.3 17.6 12 23';   // a rachadura em zigue-zague, de cima a baixo
   var uid = 0;
   function heartSvg() { return s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', 'class': 'rx-ico' }, [s('path', { d: HEART })]); }
-  function brokenSvg() {
-    var n = ++uid, L = 'rx-l' + n, R = 'rx-r' + n;
-    var defs = s('defs', {}, [
-      s('clipPath', { id: L }, [s('polygon', { points: '0 0 ' + CRACK + ' 0 24' })]),
-      s('clipPath', { id: R }, [s('polygon', { points: '24 0 ' + CRACK + ' 24 24' })])
+  // Não curtir = tomate. Só o contorno em repouso (mesmo tamanho do coração); ao tocar, é arremessado "de frente" contra a parede (vem grande, perto da câmera, e encolhe ao se afastar), estoura, respinga e escorre.
+  function tomateSvg() {
+    var halo = s('polygon', { points: '12 1.4 16.5 3.8 21.6 5.4 22.4 10.6 23.3 15.6 20.3 19.5 17.5 23.4 12 22.4 6.6 23.3 3.6 19.6 .7 15.8 1.8 10.7 2.5 5.6 7.4 3.6', 'class': 'tm-halo' });
+    var drops = s('g', { 'class': 'tm-drops' }, [
+      s('circle', { cx: '23.2', cy: '3.2', r: '1', 'class': 'tm-drop' }), s('circle', { cx: '.9', cy: '6.6', r: '.9', 'class': 'tm-drop' }),
+      s('circle', { cx: '1.2', cy: '19.6', r: '.8', 'class': 'tm-drop' }), s('circle', { cx: '23.4', cy: '19.8', r: '.9', 'class': 'tm-drop' })
     ]);
-    function half(cls, id) { return s('g', { 'class': 'rx-half ' + cls }, [s('path', { d: HEART, 'clip-path': 'url(#' + id + ')' }), s('polyline', { points: CRACK, 'clip-path': 'url(#' + id + ')', 'class': 'rx-crack' })]); }
-    return s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', 'class': 'rx-ico rx-ico-broken' }, [defs, half('rx-hl', L), half('rx-hr', R)]);
+    var drips = s('g', { 'class': 'tm-drips' }, [
+      s('path', { d: 'M7.4 19.4v3.1', 'class': 'tm-drip' }), s('path', { d: 'M16.2 19.8v4.2', 'class': 'tm-drip' })
+    ]);
+    var body = s('path', { d: 'M12 5C6.4 5 2 8.9 2 13.6 2 18 6.2 21 12 21s10-3 10-7.4C22 8.9 17.6 5 12 5z', 'class': 'tm-body' });
+    var leaf = s('g', { 'class': 'tm-leaf' }, [
+      s('path', { d: 'M12 7.4 9.7 5.2l1.4 2-3-.1 2.3 1.5-1.6 1.9 2.6-.8L12 11.4l.6-1.8 2.6.8-1.6-1.9 2.3-1.5-3 .1 1.4-2z' }),
+      s('path', { d: 'M12 6.9 12.4 3.6', 'class': 'tm-stem' })
+    ]);
+    return s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', 'class': 'rx-ico rx-ico-tomate' }, [halo, drops, drips, body, leaf]);
   }
   function compact(n) { n = +n || 0; return n >= 1000 ? (n >= 10000 ? Math.round(n / 1000) : (Math.round(n / 100) / 10).toString().replace('.', ',')) + ' mil' : String(n); }
   function tr(t) { return typeof window.tr === 'function' ? window.tr(t) : t; }
   function reduced() { return document.documentElement.classList.contains('no-anim') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
 
-  // Animações originais: o coração pulsa/solta partículas; o coração partido se separa.
+  // Animações originais: o coração pulsa/solta partículas; o tomate é arremessado na parede e estoura.
   function burst(btn, kind) {
     if (reduced() || !btn) return;
     var ico = btn.querySelector('.rx-ico'), old = btn.querySelector('.rx-burst');
@@ -161,7 +168,7 @@
   }
   function button(kind, label) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'rx-btn rx-' + kind; b.dataset.rx = kind; b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', tr(label));
-    b.appendChild(kind === 'like' ? heartSvg() : brokenSvg());
+    b.appendChild(kind === 'like' ? heartSvg() : tomateSvg());
     var n = document.createElement('span'); n.className = 'rx-n'; b.appendChild(n); return b;
   }
   function montar(id) {
@@ -170,7 +177,18 @@
     row.appendChild(like); row.appendChild(dis);
     // Sem foco ao tocar: o botão não fica "selecionado" (o foco do teclado continua funcionando).
     row.addEventListener('mousedown', function (e) { if (e.target.closest('.rx-btn')) e.preventDefault(); });
-    row.addEventListener('click', function (e) { var b = e.target.closest('.rx-btn'); if (!b || !row.contains(b)) return; e.stopPropagation(); react(id, b.dataset.rx, b); if (e.detail > 0) b.blur(); });
+    // Segurar o dedo (ou o botão do mouse) por ~0,5 s num botão mostra o balão com o que ele significa; soltar depois disso não reage.
+    var seg = 0, seguro = false, x0 = 0, y0 = 0;
+    function soltar() { if (seg) { clearTimeout(seg); seg = 0; } if (seguro) setTimeout(function () { seguro = false; }, 450); }
+    row.addEventListener('pointerdown', function (e) {
+      var b = e.target.closest('.rx-btn'); if (!b || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      seguro = false; x0 = e.clientX; y0 = e.clientY; clearTimeout(seg);
+      seg = setTimeout(function () { seg = 0; seguro = true; if (typeof showToast === 'function') showToast({ text: tr(b.dataset.rx === 'like' ? 'Gostei' : 'Não gostei') }); }, 500);
+    });
+    row.addEventListener('pointermove', function (e) { if (seg && Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) > 10) { clearTimeout(seg); seg = 0; } });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { row.addEventListener(n, soltar); });
+    row.addEventListener('contextmenu', function (e) { if (e.target.closest('.rx-btn')) e.preventDefault(); });
+    row.addEventListener('click', function (e) { var b = e.target.closest('.rx-btn'); if (!b || !row.contains(b)) return; e.stopPropagation(); if (seguro) { seguro = false; return; } react(id, b.dataset.rx, b); if (e.detail > 0) b.blur(); });
     // Desenha na própria linha: ela ainda não está na página, então paint(id) não a encontraria (as reações "sumiam" ao voltar para a aba).
     paintRow(row, id); want(id); return row;
   }

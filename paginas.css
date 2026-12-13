@@ -1418,25 +1418,15 @@ html #modal-planner #planner-search-wrapper .planner-search-shell, html #modal-p
 .rx-ico { width: 21px; height: 21px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; stroke-linecap: round; }
 .rx-n { min-width: .6em; }
 .rx-n:empty { display: none; }
-.rx-half { transform-origin: 12px 21px; }
-.rx-hl { transform: translate(-.6px, .2px) rotate(-7deg); }
-.rx-hr { transform: translate(.6px, .2px) rotate(7deg); }
-.rx-crack { fill: none; }
 /* Curtida: pulso com partículas. Não deixa o botão marcado depois da animação. */
 .rx-like .rx-ico.rx-go { animation: rxPop .36s cubic-bezier(.3, 1.4, .5, 1) both; }
 .rx-burst { position: absolute; left: 22px; top: 50%; width: 0; height: 0; pointer-events: none; }
 .rx-burst::before { content: ""; position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--rx); opacity: 0; animation: rxRing .4s ease-out both; }
 .rx-burst i { position: absolute; left: -2px; top: -2px; width: 4px; height: 4px; border-radius: 50%; background: var(--rx); opacity: 0; animation: rxSpark .42s cubic-bezier(.2, .7, .3, 1) both; }
-/* Não curtir: as duas metades do coração se afastam e assentam. */
-.rx-dislike .rx-ico.rx-go .rx-hl { animation: rxSplitL .42s cubic-bezier(.3, 1.3, .5, 1) both; }
-.rx-dislike .rx-ico.rx-go .rx-hr { animation: rxSplitR .42s cubic-bezier(.3, 1.3, .5, 1) both; }
-.rx-dislike .rx-ico.rx-go { animation: rxShake .42s ease-out both; }
-@keyframes rxPop { 0% { transform: scale(.5); } 45% { transform: scale(1.3); } 72% { transform: scale(.92); } 100% { transform: scale(1); } }
+
+.rx-dislike .rx-ico.rx-go .rx-dislike .rx-ico.rx-go @keyframes rxPop { 0% { transform: scale(.5); } 45% { transform: scale(1.3); } 72% { transform: scale(.92); } 100% { transform: scale(1); } }
 @keyframes rxRing { 0% { transform: scale(.3); opacity: .7; } 100% { transform: scale(1.5); opacity: 0; } }
 @keyframes rxSpark { 0% { transform: rotate(var(--a)) translateX(5px) scale(1); opacity: 1; } 100% { transform: rotate(var(--a)) translateX(17px) scale(.2); opacity: 0; } }
-@keyframes rxSplitL { 0%, 30% { transform: translate(0, 0) rotate(0); } 100% { transform: translate(-.6px, .2px) rotate(-7deg); } }
-@keyframes rxSplitR { 0%, 30% { transform: translate(0, 0) rotate(0); } 100% { transform: translate(.6px, .2px) rotate(7deg); } }
-@keyframes rxShake { 0% { transform: scale(.7); } 30% { transform: scale(1.18); } 52% { transform: scale(1.18) translateX(-1.2px); } 68% { transform: scale(1.08) translateX(1px); } 100% { transform: scale(1); } }
 html.no-anim .rx-btn, html.no-anim .rx-ico, html.no-anim .rx-ico * { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { .rx-btn, .rx-ico, .rx-ico *, .rx-burst, .rx-burst::before, .rx-burst i { animation: none !important; transition: none !important; } }
 
@@ -1447,8 +1437,7 @@ html.no-anim .rx-btn, html.no-anim .rx-ico, html.no-anim .rx-ico * { animation: 
 .rx-btn[aria-pressed="true"] { color: var(--rx); }
 .rx-btn[aria-pressed="true"] .rx-ico { fill: var(--rx) !important; stroke: var(--rx); }
 .rx-btn[aria-pressed="true"] .rx-ico path { fill: var(--rx) !important; }
-.rx-btn[aria-pressed="true"] .rx-crack { stroke: var(--rx); }
-.rx-btn[aria-pressed="false"] .rx-ico { fill: none; }
+.rx-btn[aria-pressed="true"] .rx-btn[aria-pressed="false"] .rx-ico { fill: none; }
 
 /* Comunicados: a busca é a segunda linha da faixa (mesmo modelo do Planejador). Filtra só os comunicados; o calendário filtra por dia. */
 html #modal-comunicados > header.tab-band { position: relative !important; }
@@ -1536,7 +1525,7 @@ html.no-anim .com-ptr svg { transition: none; }
 
 /* Enquete: foto da opção maior (72 px, quadrada, dentro da própria barra) */
 .pq-opt.has-thumb { padding: .45rem .6rem .45rem .45rem; min-height: 0; gap: .7rem; }
-.pq-thumb { width: 72px; height: 72px; border-radius: 8px; background: var(--pa-surface-soft); }
+.pq-thumb { width: 72px; height: 72px; border-radius: 0; background: var(--pa-surface-soft); }
 .pq-opt.has-thumb .pq-txt { align-self: center; }
 @media (max-width: 340px) { .pq-thumb { width: 60px; height: 60px; } }
 .is-zoomable { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
@@ -1546,9 +1535,7 @@ html.no-anim .com-ptr svg { transition: none; }
 .com-visor { position: fixed; inset: 0; z-index: 2147482000; background: rgba(8, 12, 10, .94); animation: comVisorIn .18s ease-out both; overscroll-behavior: contain; }
 .com-visor.is-out { animation: comVisorOut .16s ease-in both; }
 .com-visor-area { position: absolute; inset: 0; display: grid; place-items: center; overflow: auto; padding: max(3.4rem, env(safe-area-inset-top)) .5rem max(1rem, env(safe-area-inset-bottom)); box-sizing: border-box; -webkit-overflow-scrolling: touch; }
-.com-visor-img { display: block; max-width: 100%; max-height: calc(100dvh - 4.6rem); width: auto; height: auto; object-fit: contain; border-radius: 6px; cursor: zoom-in; user-select: none; -webkit-user-select: none; }
-.com-visor.is-zoom .com-visor-area { display: block; padding: 0; }
-.com-visor.is-zoom .com-visor-img { max-width: none; max-height: none; width: 250vw; border-radius: 0; cursor: zoom-out; }
+.com-visor-img { display: block; max-width: 100%; max-height: calc(100dvh - 4.6rem); width: auto; height: auto; object-fit: contain; border-radius: 6px; user-select: none; -webkit-user-select: none; }
 .com-visor-x { position: absolute; top: max(.6rem, env(safe-area-inset-top)); right: .75rem; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .14); color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .com-visor-x svg { width: 22px; height: 22px; }
 .com-visor-x:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
@@ -1581,3 +1568,45 @@ html.no-anim .com-visor, html.no-anim .com-visor.is-out { animation: none; }
 @keyframes nrBrow { 0%, 42% { transform: none; } 50% { transform: translateY(-1.6px); } 66%, 100% { transform: none; } }
 html.no-anim .pq-check.is-anim svg, html.no-anim .pq-check.is-anim g, html.no-anim .pq-check.is-anim path { animation: none; }
 @media (prefers-reduced-motion: reduce) { .pq-check.is-anim svg, .pq-check.is-anim g, .pq-check.is-anim path { animation: none; } }
+
+/* Enquete: moldura da foto com o aviso de "ampliar"; botão de votar dentro do visor */
+.pq-ph { position: relative; flex: 0 0 auto; width: 72px; height: 72px; border-radius: 8px; overflow: hidden; }
+.pq-ph .pq-thumb { width: 100%; height: 100%; display: block; }
+.pq-zm { position: absolute; right: 4px; bottom: 4px; width: 20px; height: 20px; padding: 4px; box-sizing: border-box; border-radius: 50%; background: rgba(10, 18, 14, .62); color: #fff; pointer-events: none; }
+@media (max-width: 340px) { .pq-ph { width: 60px; height: 60px; } }
+.com-visor-votar { padding: .8rem 1.6rem; border: 0; border-radius: 999px; background: var(--pa-primary); color: #fff; font: inherit; font-size: .95rem; font-weight: 800; cursor: pointer; box-shadow: 0 6px 20px rgba(0, 0, 0, .35); -webkit-tap-highlight-color: transparent; }
+.com-visor-votar:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.com-visor-img { max-height: calc(100dvh - 8rem); }
+
+/* Não curtir = tomate. Repouso: só o contorno, do tamanho do coração. Marcado: tomate estourado na parede (respingos e dois pingos).
+   Arremesso visto de frente: vem grande (perto de quem joga) e encolhe ao se afastar até bater; achata, respinga e escorre. */
+.rx-dislike { --rx: #e0452f; }
+.rx-ico-tomate .tm-halo, .rx-ico-tomate .tm-drops, .rx-ico-tomate .tm-drips { opacity: 0; }
+.rx-ico-tomate .tm-leaf { stroke-width: 1.5; }
+.rx-ico-tomate .tm-halo, .rx-ico-tomate .tm-body, .rx-ico-tomate .tm-drops { transform-box: view-box; transform-origin: 12px 13px; }
+.rx-ico-tomate .tm-drip { fill: none; stroke-width: 2.4; stroke-linecap: round; transform-box: view-box; transform-origin: 50% 0; }
+.rx-btn.rx-dislike[aria-pressed="true"] .rx-ico-tomate { fill: var(--rx) !important; stroke: var(--rx); }
+.rx-btn.rx-dislike[aria-pressed="true"] .rx-ico-tomate .tm-halo { opacity: .38; stroke: none; }
+.rx-btn.rx-dislike[aria-pressed="true"] .rx-ico-tomate .tm-drops, .rx-btn.rx-dislike[aria-pressed="true"] .rx-ico-tomate .tm-drips { opacity: 1; }
+.rx-btn.rx-dislike[aria-pressed="true"] .rx-ico-tomate .tm-drop { fill: var(--rx) !important; stroke: none; }
+.rx-btn.rx-dislike[aria-pressed="true"] .rx-ico-tomate .tm-drip { fill: none !important; stroke: var(--rx); }
+.rx-btn.rx-dislike[aria-pressed="true"] .rx-ico-tomate .tm-body { transform: scale(1.04, .94); }
+.rx-btn.rx-dislike[aria-pressed="true"] .rx-ico-tomate .tm-leaf path { fill: #3f9b4a !important; stroke: #3f9b4a; }
+.rx-btn.rx-dislike[aria-pressed="true"] .rx-ico-tomate .tm-leaf .tm-stem { fill: none !important; stroke-width: 1.8; }
+.rx-btn.rx-dislike[aria-pressed="false"] .rx-ico-tomate path, .rx-btn.rx-dislike[aria-pressed="false"] .rx-ico-tomate polygon, .rx-btn.rx-dislike[aria-pressed="false"] .rx-ico-tomate circle { fill: none; }
+.rx-dislike .rx-ico.rx-go { animation: rxToss 1s cubic-bezier(.3, .15, .55, 1) both; transform-origin: 12px 13px; }
+.rx-dislike .rx-ico.rx-go .tm-body { animation: rxSquash 1s ease-out both; }
+.rx-dislike .rx-ico.rx-go .tm-halo { animation: rxHalo 1s ease-out both; }
+.rx-dislike .rx-ico.rx-go .tm-drops { animation: rxDrops 1s ease-out both; }
+.rx-dislike .rx-ico.rx-go .tm-drip { animation: rxDrip 1s ease-in both; }
+.rx-dislike .rx-ico.rx-go .tm-drip + .tm-drip { animation-delay: .06s; }
+@keyframes rxToss {
+  0% { transform: translate(0, 26px) scale(2.6) rotate(-140deg); opacity: 0; }
+  12% { opacity: 1; }
+  48% { transform: translate(0, 0) scale(1) rotate(0); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes rxSquash { 0%, 47% { transform: none; } 55% { transform: scale(1.22, .72); } 70% { transform: scale(1.02, 1); } 100% { transform: scale(1.04, .94); } }
+@keyframes rxHalo { 0%, 48% { opacity: 0; transform: scale(.3); } 58% { opacity: .55; transform: scale(1.12); } 100% { opacity: .38; transform: scale(1); } }
+@keyframes rxDrops { 0%, 49% { opacity: 0; transform: scale(.2); } 60% { opacity: 1; transform: scale(1.15); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes rxDrip { 0%, 58% { transform: scaleY(0); opacity: 0; } 62% { opacity: 1; } 100% { transform: scaleY(1); opacity: 1; } }

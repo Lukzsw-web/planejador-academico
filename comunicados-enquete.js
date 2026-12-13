@@ -75,8 +75,16 @@
         var b = el(mostra || opts.preview ? 'div' : 'button', 'pq-opt' + (st.meu === o.id ? ' is-mine' : '') + (mostra ? ' is-res' : ''));
         if (b.tagName === 'BUTTON') { b.type = 'button'; b.addEventListener('click', function () { votar(o.id); }); }
         if (mostra) { var bar = el('span', 'pq-bar'); bar.style.setProperty('--w', pct + '%'); b.appendChild(bar); }
-        if (o.imagem_url) { var im = document.createElement('img'); im.className = 'pq-thumb'; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.src = o.imagem_url; im.addEventListener('error', function () { im.remove(); b.classList.remove('has-thumb'); }); b.appendChild(im); b.classList.add('has-thumb');
-          if (window.Comunicados && window.Comunicados.tornarAmpliavel) { im.setAttribute('aria-hidden', 'true'); window.Comunicados.tornarAmpliavel(im, o.imagem_url, o.texto); }   // tocar na foto abre em tela cheia (não vota)
+        if (o.imagem_url) {
+          var ph = el('span', 'pq-ph'), im = document.createElement('img'); im.className = 'pq-thumb'; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.src = o.imagem_url;
+          im.addEventListener('error', function () { ph.remove(); b.classList.remove('has-thumb'); });
+          ph.appendChild(im); ph.insertAdjacentHTML('beforeend', '<svg class="pq-zm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>');
+          b.appendChild(ph); b.classList.add('has-thumb');
+          // tocar na foto abre em tela cheia (não vota); lá dentro há o botão "Votar nesta opção"
+          if (window.Comunicados && window.Comunicados.tornarAmpliavel) {
+            ph.setAttribute('aria-hidden', 'true');
+            window.Comunicados.tornarAmpliavel(ph, o.imagem_url, o.texto, b.tagName === 'BUTTON' ? { texto: tr('Votar nesta opção'), fazer: (function (id) { return function () { votar(id); }; })(o.id) } : null);
+          }
         }
         b.appendChild(el('span', 'pq-txt', o.texto));
         if (st.meu === o.id) { b.appendChild(carinha(c.id)); }
