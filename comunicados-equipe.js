@@ -544,9 +544,82 @@
     try { await api('comunicados?id=eq.' + encodeURIComponent(it.id), { method: 'PATCH', body, prefer: 'return=representation' }); aviso(ok); await carregarLista(); C.refresh(); }
     catch (e) { if (e.status === 401) { saveSession(null); fecharTela(); showLogin('Sua sessão expirou. Entre de novo.'); } else aviso(friendly(e), true); }
   }
+  function caminhoImagemStorage(url) {
+    if (typeof url !== 'string' || !url.trim()) return null;
+    try {
+      const alvo = new URL(url, URL_BASE);
+      const base = new URL(URL_BASE);
+      if (alvo.origin !== base.origin) return null;
+      const prefixos = [
+        '/storage/v1/object/public/comunicados/',
+        '/storage/v1/object/sign/comunicados/',
+        '/storage/v1/object/comunicados/'
+      ];
+      const prefixo = prefixos.find(p => alvo.pathname.startsWith(p));
+      if (!prefixo) return null;
+      const caminho = decodeURIComponent(alvo.pathname.slice(prefixo.length));
+      const partes = caminho.split('/');
+      if (!caminho || partes.some(p => !p || p === '.' || p === '..')) return null;
+      return caminho;
+    } catch (_) { return null; }
+  }
+
+  async function excluirImagensComunicado(it) {
+    const opcoes = await api('enquete_opcoes?select=imagem_url&comunicado_id=eq.' + encodeURIComponent(it.id));
+    const caminhos = Array.from(new Set([
+      caminhoImagemStorage(it.imagem_url),
+      ...(opcoes || []).map(o => caminhoImagemStorage(o.imagem_url))
+    ].filter(Boolean)));
+    if (!caminhos.length) return true;
+
+    const res = await authedRaw(URL_BASE + '/storage/v1/object/comunicados', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prefixes: caminhos })
+    });
+    if (!res.ok) {
+      const erro = new Error('Não foi possível remover as imagens do Storage.');
+      erro.status = res.status;
+      erro.storageCleanup = true;
+      throw erro;
+    }
+    return true;
+  }
+
   async function remove(it) {
-    try { await api('comunicados?id=eq.' + encodeURIComponent(it.id), { method: 'DELETE', prefer: 'return=minimal' }); aviso('Aviso excluído. O histórico fica guardado no banco.'); await carregarLista(); C.refresh(); }
-    catch (e) { if (e.status === 401) { saveSession(null); fecharTela(); showLogin('Sua sessão expirou. Entre de novo.'); } else aviso(friendly(e), true); }
+    try {
+      // Captura os caminhos antes do DELETE: as opções da enquete são removidas
+      // por CASCADE, mas seus textos e a contagem de votos ficam no histórico.
+      const opcoes = await api('enquete_opcoes?select=imagem_url&comunicado_id=eq.' + encodeURIComponent(it.id));
+      const caminhos = Array.from(new Set([
+        caminhoImagemStorage(it.imagem_url),
+        ...(opcoes || []).map(o => caminhoImagemStorage(o.imagem_url))
+      ].filter(Boolean)));
+
+      // Primeiro registra a exclusão e preserva o texto no histórico.
+      await api('comunicados?id=eq.' + encodeURIComponent(it.id), { method: 'DELETE', prefer: 'return=minimal' });
+
+      // Depois remove apenas arquivos do bucket de comunicados, usando a sessão
+      // autenticada da equipe e a política RLS já existente.
+      let imagensRemovidas = true;
+      if (caminhos.length) {
+        const res = await authedRaw(URL_BASE + '/storage/v1/object/comunicados', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prefixes: caminhos })
+        });
+        imagensRemovidas = res.ok;
+      }
+
+      aviso(imagensRemovidas
+        ? 'Comunicado excluído. O texto ficou no histórico e as imagens foram removidas.'
+        : 'Comunicado excluído e texto preservado, mas não foi possível remover todas as imagens do Storage.', !imagensRemovidas);
+      await carregarLista();
+      C.refresh();
+    } catch (e) {
+      if (e.status === 401) { saveSession(null); fecharTela(); showLogin('Sua sessão expirou. Entre de novo.'); }
+      else aviso(friendly(e), true);
+    }
   }
 
   // Abrir um comunicado já salvo no compositor (com a foto e a enquete, se houver).
