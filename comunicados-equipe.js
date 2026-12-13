@@ -564,28 +564,6 @@
     } catch (_) { return null; }
   }
 
-  async function excluirImagensComunicado(it) {
-    const opcoes = await api('enquete_opcoes?select=imagem_url&comunicado_id=eq.' + encodeURIComponent(it.id));
-    const caminhos = Array.from(new Set([
-      caminhoImagemStorage(it.imagem_url),
-      ...(opcoes || []).map(o => caminhoImagemStorage(o.imagem_url))
-    ].filter(Boolean)));
-    if (!caminhos.length) return true;
-
-    const res = await authedRaw(URL_BASE + '/storage/v1/object/comunicados', {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prefixes: caminhos })
-    });
-    if (!res.ok) {
-      const erro = new Error('Não foi possível remover as imagens do Storage.');
-      erro.status = res.status;
-      erro.storageCleanup = true;
-      throw erro;
-    }
-    return true;
-  }
-
   async function remove(it) {
     try {
       // Captura os caminhos antes do DELETE: as opções da enquete são removidas
