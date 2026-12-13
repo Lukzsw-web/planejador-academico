@@ -35,6 +35,31 @@
     return c.enquete && ini ? ini + c.enquete.duracao_seg * 1000 : null;
   }
 
+
+  /* ---------- carinha de "seu voto": nerd ajeitando os óculos (inspirada no emoji 🤓 + ☝️) ---------- */
+  var NERD_MS = 2400, nerdT0 = 0, nerdId = null;
+  var NERD_SVG = '<svg viewBox="0 0 72 58" width="40" height="32" aria-hidden="true" focusable="false">' +
+    '<g class="nr-face"><circle cx="24" cy="31" r="21" fill="#FFC930"/>' +
+    '<g fill="#E8872B"><circle cx="9.5" cy="36" r="1.2"/><circle cx="12" cy="41" r="1.2"/><circle cx="38" cy="40" r="1.2"/><circle cx="40" cy="35" r="1.2"/></g>' +
+    '<path class="nr-brow" d="M10 17.5q5-3.5 11-1M27 16.5q6-2.5 11 1" fill="none" stroke="#7A4A14" stroke-width="2" stroke-linecap="round"/>' +
+    '<g class="nr-gl"><rect x="6" y="20" width="16.5" height="14" rx="5.5" fill="#fff" fill-opacity=".92" stroke="#5B3A1A" stroke-width="3"/>' +
+    '<rect x="25.5" y="20" width="16.5" height="14" rx="5.5" fill="#fff" fill-opacity=".92" stroke="#5B3A1A" stroke-width="3"/>' +
+    '<path d="M22.5 25q1.5-1.8 3 0M6 24l-3.5-2M42 24l3.5-2" fill="none" stroke="#5B3A1A" stroke-width="3" stroke-linecap="round"/>' +
+    '<circle cx="14.3" cy="27.5" r="3.6" fill="#4A2E12"/><circle cx="33.7" cy="27.5" r="3.6" fill="#4A2E12"/>' +
+    '<circle cx="15.6" cy="26.2" r="1.1" fill="#fff"/><circle cx="35" cy="26.2" r="1.1" fill="#fff"/></g>' +
+    '<path d="M16 41q8 3.4 16 0" fill="none" stroke="#7A4A14" stroke-width="1.7" stroke-linecap="round"/>' +
+    '<rect x="20.2" y="42" width="3.8" height="5.2" rx="1" fill="#fff" stroke="#C99A2A" stroke-width=".8"/><rect x="24" y="42" width="3.8" height="5.2" rx="1" fill="#fff" stroke="#C99A2A" stroke-width=".8"/></g>' +
+    '<g class="nr-hand"><rect x="52.6" y="20" width="7.4" height="26" rx="3.7" fill="#FFC930" stroke="#D9981A" stroke-width="1.2"/>' +
+    '<rect x="47" y="37" width="20" height="19" rx="7" fill="#FFC930" stroke="#D9981A" stroke-width="1.2"/>' +
+    '<ellipse cx="47.5" cy="45.5" rx="4" ry="3.2" fill="#FFC930" stroke="#D9981A" stroke-width="1.2"/>' +
+    '<path d="M52.8 44.5h12M52.8 49.5h12" stroke="#D9981A" stroke-width="1.1" stroke-linecap="round" fill="none"/></g></svg>';
+  function carinha(id) {
+    var s = el('span', 'pq-check'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', tr('Seu voto')); s.innerHTML = NERD_SVG;
+    var gasto = nerdT0 && nerdId === id ? Date.now() - nerdT0 : NERD_MS;
+    if (gasto < NERD_MS) { s.classList.add('is-anim'); s.style.setProperty('--nt', '-' + gasto + 'ms'); }   // refaz o quadro certo se a lista for redesenhada no meio da animação
+    return s;
+  }
+
   function montar(c, opts) {
     opts = opts || {};
     var enq = c.enquete; if (!enq || !enq.opcoes || enq.opcoes.length < 2) return null;
@@ -50,9 +75,11 @@
         var b = el(mostra || opts.preview ? 'div' : 'button', 'pq-opt' + (st.meu === o.id ? ' is-mine' : '') + (mostra ? ' is-res' : ''));
         if (b.tagName === 'BUTTON') { b.type = 'button'; b.addEventListener('click', function () { votar(o.id); }); }
         if (mostra) { var bar = el('span', 'pq-bar'); bar.style.setProperty('--w', pct + '%'); b.appendChild(bar); }
-        if (o.imagem_url) { var im = document.createElement('img'); im.className = 'pq-thumb'; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.src = o.imagem_url; im.addEventListener('error', function () { im.remove(); }); b.appendChild(im); }
+        if (o.imagem_url) { var im = document.createElement('img'); im.className = 'pq-thumb'; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.src = o.imagem_url; im.addEventListener('error', function () { im.remove(); b.classList.remove('has-thumb'); }); b.appendChild(im); b.classList.add('has-thumb');
+          if (window.Comunicados && window.Comunicados.tornarAmpliavel) { im.setAttribute('aria-hidden', 'true'); window.Comunicados.tornarAmpliavel(im, o.imagem_url, o.texto); }   // tocar na foto abre em tela cheia (não vota)
+        }
         b.appendChild(el('span', 'pq-txt', o.texto));
-        if (st.meu === o.id) { var ck = el('span', 'pq-check'); ck.setAttribute('aria-label', tr('Seu voto')); ck.textContent = '✓'; b.appendChild(ck); }
+        if (st.meu === o.id) { b.appendChild(carinha(c.id)); }
         if (mostra) b.appendChild(el('span', 'pq-pct', pct + '%'));
         box.appendChild(b);
       });
@@ -64,7 +91,7 @@
     function votar(opcao) {
       if (busy) return; busy = true;
       var st = cache[c.id] || (cache[c.id] = { votos: {}, meu: null, encerra: null, em: 0 });
-      st.votos[opcao] = (st.votos[opcao] || 0) + 1; st.meu = opcao; mine[c.id] = opcao; save(); pintar();   // otimista
+      st.votos[opcao] = (st.votos[opcao] || 0) + 1; st.meu = opcao; mine[c.id] = opcao; save(); nerdT0 = Date.now(); nerdId = c.id; pintar();   // otimista
       rpc('votar_enquete_comunicado', { p_comunicado_id: c.id, p_opcao_id: opcao, p_identificador_anonimo: anon() })
         .then(function (l) { aplicar(c.id, l); }, function (e) {
           delete mine[c.id]; save(); cache[c.id] = null;

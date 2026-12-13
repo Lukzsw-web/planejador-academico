@@ -354,6 +354,9 @@
       im.src = img.url; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.referrerPolicy = 'no-referrer';
       im.addEventListener('error', () => { fig.hidden = true; });
       fig.appendChild(im); bolha.appendChild(fig);
+      fig.tabIndex = 0; fig.setAttribute('role', 'button'); fig.setAttribute('aria-label', tr('Ver imagem em tela cheia'));
+      tornarAmpliavel(fig, img.url, '');
+      fig.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); verImagem(img.url, ''); } });
     }
     if (img.link) {
       const a = el('a', 'cp-link', tr('Abrir link')); a.href = img.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; bolha.appendChild(a);
@@ -557,6 +560,45 @@
     render();
   }
 
-  window.Comunicados = { post, find: id => state.items.find(c => c.id === id) || null, rerender: () => render(), filtrarCategoria, cfg: { url: SUPABASE_URL, key: SUPABASE_KEY, columns: COLUMNS }, CATS, PRIOS, clean, card, appendRich, fmt, show() { state.drawn = false; render(); load(false); }, refresh: () => load(true), _state: state, _clean: clean, _isVisible: isVisible };
+
+  // ---------- imagem em tela cheia ----------
+  // Toque na imagem do comunicado (ou da opção de enquete) abre aqui. Toque na imagem alterna ampliação (2,5×; arraste para ver o resto); fora da imagem, X ou Esc fecham.
+  let visor = null;
+  function fecharVisor() {
+    const v = visor; if (!v) return; visor = null;
+    window.removeEventListener('keydown', v.tecla, true);
+    const fim = () => { v.root.remove(); try { if (v.foco && v.foco.focus) v.foco.focus({ preventScroll: true }); } catch (_) {} };
+    if (document.documentElement.classList.contains('no-anim') || !v.root.animate) { fim(); return; }
+    v.root.classList.add('is-out'); setTimeout(fim, 160);
+  }
+  function verImagem(url, alt) {
+    if (!url || visor) return;
+    const root = el('div', 'com-visor'); root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', tr('Imagem em tela cheia'));
+    root.setAttribute('data-no-tab-swipe', 'true');
+    const area = el('div', 'com-visor-area');
+    const im = document.createElement('img'); im.className = 'com-visor-img'; im.alt = alt || ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.draggable = false; im.src = url;
+    const x = el('button', 'com-visor-x'); x.type = 'button'; x.setAttribute('aria-label', tr('Fechar'));
+    x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+    x.addEventListener('click', fecharVisor);
+    let zoom = false;
+    im.addEventListener('click', e => {
+      e.stopPropagation(); zoom = !zoom; root.classList.toggle('is-zoom', zoom);
+      if (zoom) { const r = im.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height; requestAnimationFrame(() => { area.scrollLeft = fx * area.scrollWidth - area.clientWidth / 2; area.scrollTop = fy * area.scrollHeight - area.clientHeight / 2; }); }
+      else { area.scrollLeft = 0; area.scrollTop = 0; }
+    });
+    area.addEventListener('click', e => { if (e.target === area) fecharVisor(); });
+    im.addEventListener('error', () => { fecharVisor(); if (typeof showToast === 'function') showToast({ text: tr('Não foi possível abrir a imagem.'), mode: 'error' }); });
+    const tecla = e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); fecharVisor(); } };
+    window.addEventListener('keydown', tecla, true);
+    area.appendChild(im); root.appendChild(area); root.appendChild(x); document.body.appendChild(root);
+    visor = { root, tecla, foco: document.activeElement };
+    try { x.focus({ preventScroll: true }); } catch (_) {}
+  }
+  function tornarAmpliavel(alvo, url, alt) {   // alvo: elemento clicável (a imagem ou a figura)
+    alvo.classList.add('is-zoomable');
+    alvo.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); verImagem(url, alt); });
+  }
+
+  window.Comunicados = { post, verImagem, tornarAmpliavel, find: id => state.items.find(c => c.id === id) || null, rerender: () => render(), filtrarCategoria, cfg: { url: SUPABASE_URL, key: SUPABASE_KEY, columns: COLUMNS }, CATS, PRIOS, clean, card, appendRich, fmt, show() { state.drawn = false; render(); load(false); }, refresh: () => load(true), _state: state, _clean: clean, _isVisible: isVisible };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

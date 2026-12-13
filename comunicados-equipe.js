@@ -202,7 +202,7 @@
     document.removeEventListener('keydown', onEsc, true);
     S.editing = null; S.img = null; S.poll = null; S.base = '';
   }
-  function onEsc(e) { if (e.key === 'Escape' && ov && !document.querySelector('.pf-layer') && !el('com-rascunhos')) { e.stopPropagation(); tentarFechar(); } }
+  function onEsc(e) { if (e.key === 'Escape' && ov && !(window.EditorImagem && window.EditorImagem.aberto()) && !document.querySelector('.pf-layer') && !el('com-rascunhos')) { e.stopPropagation(); tentarFechar(); } }
 
   function modoAtual() {
     if (S.editing && (S.editing.status === 'publicado' || S.editing.status === 'arquivado') && !el('staff-when').value) return 'now';
@@ -266,12 +266,26 @@
     PAFolhas.menu({ titulo: 'Foto da opção ' + (i + 1), itens });
   }
 
+  // Toda foto escolhida aqui passa primeiro pelo editor de imagem do site (cortar, girar, desenhar). Sem o editor, segue direto.
+  function editarFoto(file, proporcao) {
+    return new Promise(ok => {
+      const Ed = window.EditorImagem;
+      if (Ed && typeof Ed.abrir === 'function' && !Ed.aberto()) {
+        try { Ed.abrir(file, Object.assign({ aoConfirmar: blob => ok(blob || file), aoCancelar: () => ok(null) }, proporcao ? { proporcao } : {})); return; } catch (_) { /* segue direto */ }
+      }
+      ok(file);
+    });
+  }
   async function aoFoto(file, alvo) {
     if (!file) return;
+    if (!/^image\//.test(file.type || '')) { setStatus('Não foi possível usar essa imagem. Escolha uma foto JPG, PNG ou WebP.', 'err'); return; }
+    setStatus('');
+    const editada = await editarFoto(file, alvo === 'post' ? 0 : 1);   // opção de enquete: moldura quadrada (é assim que aparece)
+    if (!editada) return;   // cancelou no editor
     setStatus('Preparando a foto…');
     try {
-      if (alvo === 'post') { const blob = await comprimir(file, 1600, .86); S.img = { blob }; desenharFoto(); }
-      else { const blob = await comprimir(file, 640, .82), o = S.poll && S.poll.ops[alvo]; if (o) { o.blob = blob; delete o.url; delete o.prev; desenharEnquete(); } }
+      if (alvo === 'post') { const blob = await comprimir(editada, 1600, .86); S.img = { blob }; desenharFoto(); }
+      else { const blob = await comprimir(editada, 960, .84), o = S.poll && S.poll.ops[alvo]; if (o) { o.blob = blob; delete o.url; delete o.prev; desenharEnquete(); } }
       setStatus(''); atualizar();
     } catch (e) { setStatus('Não foi possível usar essa imagem. Escolha uma foto JPG, PNG ou WebP.', 'err'); }
   }
