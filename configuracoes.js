@@ -715,16 +715,13 @@ function closeSettingsView() {
 }
 
 // =====================================================================
-// Configurações: acessibilidade (animações, busca fixa e botão flutuante da agenda).
+// Configurações: acessibilidade (animações e botão flutuante da agenda).
 // =====================================================================
 // ----------------------------------------------------
-// Acessibilidade: animações, cores (prévia) e busca fixa
+// Acessibilidade: animações e cores (prévia)
 // ----------------------------------------------------
-const A11Y_KEYS = { noAnim: 'planejador_noanim_v1', fixedSearch: 'planejador_fsearch_v1', fixedScope: 'planejador_fsearch_scope_v1' };
-const FSEARCH_SCOPES = ['all', 'available', 'contacts'];
+const A11Y_KEYS = { noAnim: 'planejador_noanim_v1' };
 function animationsOff() { return document.documentElement.classList.contains('no-anim'); }
-function getFixedSearchOn() { return readSetting(A11Y_KEYS.fixedSearch) === '1'; }
-function getFixedSearchScope() { const v = readSetting(A11Y_KEYS.fixedScope); return FSEARCH_SCOPES.includes(v) ? v : 'all'; }
 
 function applyNoAnim(on) { document.documentElement.classList.toggle('no-anim', !!on); }
 function setNoAnim(on) {
@@ -732,29 +729,10 @@ function setNoAnim(on) {
   applyNoAnim(on);
   updateA11yUI();
 }
-function setFixedSearch(on) {
-  writeSetting(A11Y_KEYS.fixedSearch, on ? '1' : '0');
-  applyFixedSearch();
-  updateA11yUI();
-}
-function setFixedSearchScope(scope) {
-  if (!FSEARCH_SCOPES.includes(scope)) return;
-  writeSetting(A11Y_KEYS.fixedScope, scope);
-  updateA11yUI();
-  renderFixedSearchResults();
-}
 function updateA11yUI() {
   const setSwitch = (id, on) => { const el = document.getElementById(id); if (el) el.setAttribute('aria-checked', on ? 'true' : 'false'); };
   setSwitch('switch-no-anim', animationsOff());
-  setSwitch('switch-fixed-search', getFixedSearchOn());
   setSwitch('switch-agenda-float', !!(window.Notas && window.Notas.floatOn()));
-  const row = document.getElementById('fsearch-scope-row');
-  if (row) row.hidden = !getFixedSearchOn();
-  const scope = getFixedSearchScope();
-  document.querySelectorAll('#modal-settings [data-pa-action="set-fsearch-scope"]').forEach(btn => {
-    const on = btn.dataset.value === scope;
-    btn.setAttribute('aria-checked', on ? 'true' : 'false'); btn.classList.toggle('is-selected', on);
-  });
 }
 
 function pickThemeColor(color) {

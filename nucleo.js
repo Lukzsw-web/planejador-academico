@@ -26,6 +26,7 @@ function showToast({ text = '', html = null, mode = 'default', action = null, pr
   const msgEl = document.getElementById('toast-message');
   if (!toast || !msgEl) return;
 
+  toast.classList.toggle('toast-ok', mode === 'success');   // balão verde (confirmações)
   if (mode === 'error') {
     toast.classList.remove('toast-coreq-mode', 'bg-gray-900', 'dark:bg-gray-100');
     toast.classList.add('bg-red-600', 'dark:bg-red-500', 'text-white');
@@ -38,7 +39,7 @@ function showToast({ text = '', html = null, mode = 'default', action = null, pr
   }
 
   // Ícone do balão: "check" (V verde, padrão) ou "x" (X vermelho, p.ex. desmarcações).
-  const iconKind = mode === 'error' ? 'check' : icon;
+  const iconKind = mode === 'error' && icon !== 'x' ? 'check' : icon;
   toast.dataset.icon = iconKind;
   const iconPath = toast.querySelector('svg path');
   if (iconPath) iconPath.setAttribute('d', iconKind === 'x' ? 'M6 18L18 6M6 6l12 12' : 'M5 13l4 4L19 7');
@@ -545,9 +546,7 @@ function handleActionClick(event) {
     case 'profile-clear': openConfirmationModal({ title: T('Apagar todos os dados?'), message: T('Isso apaga neste aparelho tudo o que o site guardou: perfil, foto, notas, grade, agenda, configurações, conversas e imagens da FarmacIA. Depois de apagar, não há como desfazer.'), confirmText: T('Sim, apagar'), cancelText: T('Não'), onConfirm: wipeAllSiteData }); break;
     case 'theme-color': pickThemeColor(el.dataset.value); break;
     case 'toggle-no-anim': setNoAnim(!animationsOff()); break;
-    case 'toggle-fixed-search': setFixedSearch(!getFixedSearchOn()); break;
     case 'toggle-agenda-float': window.Notas?.setFloat(!window.Notas.floatOn()); updateA11yUI(); break;
-    case 'set-fsearch-scope': setFixedSearchScope(el.dataset.value); break;
     case 'note-open': window.Notas?.openFor(el.dataset.codigo); break;
     case 'check-update': checkForUpdate(); break;
     case 'copy-email': copyTextToClipboard(SUPPORT_EMAIL, T('E-mail'), event); break;

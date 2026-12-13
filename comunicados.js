@@ -127,19 +127,28 @@
     } finally { if (timer) clearTimeout(timer); }
   }
 
-  async function load(force) {
-    if (state.loading) return;
-    if (!force && state.loadedAt && Date.now() - state.loadedAt < STALE_MS) return;
-    state.loading = true; render();
+  // Devolve { ok, novos } ou { ok:false, conexao } (conexao = faltou internet/tempo; senão o servidor respondeu com erro). null = nada a fazer.
+  // opts.quiet: não redesenha a lista ao começar (usado no "puxar para atualizar", que já mostra o próprio indicador).
+  async function load(force, opts) {
+    opts = opts || {};
+    if (state.loading) return null;
+    if (!force && state.loadedAt && Date.now() - state.loadedAt < STALE_MS) return null;
+    const antes = new Set(state.items.filter(c => isVisible(c, Date.now())).map(c => c.id));
+    state.loading = true; if (!opts.quiet) render();
+    let res;
     try {
       state.items = await fetchRemote();
       state.online = true; state.fromCache = false; state.loadedAt = Date.now(); state.savedAt = Date.now();
       writeCache(state.items);
-    } catch (_) {
+      res = { ok: true, novos: state.items.filter(c => isVisible(c, Date.now()) && !antes.has(c.id)).length };
+    } catch (e) {
       state.online = false;
       if (!state.items.length) { const c = readCache(); if (c) { state.items = c.items; state.savedAt = c.savedAt; state.fromCache = true; } }
       else state.fromCache = true;
+      const sem = (typeof navigator !== 'undefined' && navigator.onLine === false) || (e && (e.name === 'TypeError' || e.name === 'AbortError'));
+      res = { ok: false, conexao: !!sem };
     } finally { state.loading = false; render(); }
+    return res;
   }
 
   // Código de disciplina escrito no aviso (ex.: BQM101) vira o nome da disciplina (ex.: Bioquímica I).
@@ -319,7 +328,13 @@
     const nameRow = el('p', 'cp-name'); nameRow.appendChild(el('strong', '', tr(autorDe(c))));
     who.appendChild(nameRow);
     const sub = el('p', 'cp-sub');
-    sub.appendChild(el('span', 'cp-tag cp-tag-' + c.categoria, tr(CATS[c.categoria])));   // pílula de cor fixa por categoria
+    if (opts.preview || opts.semFiltro) sub.appendChild(el('span', 'cp-tag cp-tag-' + c.categoria, tr(CATS[c.categoria])));   // pílula de cor fixa por categoria
+    else {
+      const tag = el('button', 'cp-tag cp-tag-' + c.categoria + ' is-link', tr(CATS[c.categoria])); tag.type = 'button';
+      tag.setAttribute('aria-label', tr('Ver só comunicados: {tag}', { tag: tr(CATS[c.categoria]) }));
+      tag.addEventListener('click', () => filtrarCategoria(c.categoria));
+      sub.appendChild(tag);
+    }
     if (PRIOS[c.prioridade]) sub.appendChild(el('span', 'cp-flag', tr(PRIOS[c.prioridade])));
     who.appendChild(sub); head.appendChild(who);
     const more = el('button', 'cp-more'); more.type = 'button'; more.dataset.cid = c.id; more.setAttribute('aria-label', tr('Mais opções')); more.setAttribute('aria-haspopup', 'dialog');
@@ -367,39 +382,52 @@
     return box;
   }
 
+  // ---- Filtros ativos (tag e/ou dia): uma linha só, aparece apenas quando há filtro; cada chip se desfaz com um toque ----
+  const diaTxt = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString(document.documentElement.lang || 'pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }); };
+  function drawActive() {
+    const box = $('comunicados-active'), sbox = $('comunicados-search');
+    if (sbox) sbox.classList.toggle('has-date', !!state.dia);
+    if (!box) return;
+    box.textContent = ''; box.hidden = state.filter === 'all' && !state.dia;
+    if (state.filter !== 'all') {
+      const b = el('button', 'cp-tag cp-tag-' + state.filter + ' com-active-tag'); b.type = 'button';
+      b.setAttribute('aria-label', tr('Remover filtro: {tag}', { tag: tr(CATS[state.filter]) }));
+      b.appendChild(el('span', '', tr(CATS[state.filter]))); b.appendChild(el('span', 'com-datechip-x', '✕'));
+      b.addEventListener('click', () => { state.filter = 'all'; render(); });
+      box.appendChild(b);
+    }
+    if (state.dia) {
+      const b = el('button', 'com-datechip-btn'); b.type = 'button'; b.setAttribute('aria-label', tr('Remover filtro de data'));
+      b.appendChild(el('span', '', tr('Publicados em') + ' ' + diaTxt(state.dia))); b.appendChild(el('span', 'com-datechip-x', '✕'));
+      b.addEventListener('click', () => { state.dia = ''; render(); });
+      box.appendChild(b);
+    }
+  }
+  // Tocar na tag de um comunicado liga o filtro daquela categoria (tocar de novo na tag do topo desliga).
+  function filtrarCategoria(cat) {
+    if (!CATS[cat]) return;
+    state.filter = state.filter === cat ? 'all' : cat; render();
+    const page = $('modal-comunicados'); if (page) page.scrollTo({ top: 0, behavior: document.documentElement.classList.contains('no-anim') ? 'auto' : 'smooth' });
+  }
+
   function render() {
     const list = $('comunicados-list'); if (!list) return;
-    const status = $('comunicados-status'), filters = $('comunicados-filters'), btn = $('comunicados-refresh');
+    const status = $('comunicados-status');
     const now = Date.now();
     let visible = sorted(state.items.filter(c => isVisible(c, now)));
     const PR = window.ComunicadosPrefs; if (PR) visible = PR.arrange(visible);   // some o que a pessoa ocultou; favoritos (até 3) sobem
-    if (btn) { btn.disabled = state.loading; btn.setAttribute('aria-busy', state.loading ? 'true' : 'false'); }
 
     if (status) {
       let msg = '';
-      if (state.loading) msg = tr('Atualizando…');
-      else if (state.online === false) msg = state.items.length ? tr('Sem conexão. Mostrando a última lista salva.') : tr('Não foi possível carregar os comunicados agora.');
-      else if (state.online) msg = tr('Atualizado às {hora}.', { hora: new Intl.DateTimeFormat(document.documentElement.lang || 'pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }).format(new Date(state.savedAt)) });
+      if (state.online === false) msg = state.items.length ? tr('Sem conexão. Mostrando a última lista salva.') : tr('Não foi possível carregar os comunicados agora.');
       status.textContent = msg;
       status.classList.toggle('is-warn', state.online === false);
-    }
-
-    if (filters) {
-      filters.textContent = '';
-      const present = Object.keys(CATS).filter(k => visible.some(c => c.categoria === k));
-      if (present.length > 1) {
-        [['all', 'Todos']].concat(present.map(k => [k, CATS[k]])).forEach(([k, label]) => {
-          const b = el('button', 'com-chip' + (state.filter === k ? ' is-on' : ''), tr(label));
-          b.type = 'button'; b.dataset.comFilter = k; b.setAttribute('aria-pressed', state.filter === k ? 'true' : 'false');
-          filters.appendChild(b);
-        });
-      } else state.filter = 'all';
     }
 
     list.textContent = '';
     if (PR && PR.afterRender) PR.afterRender();
     const sbox = $('comunicados-search'); if (sbox) sbox.hidden = !visible.length && !state.q && !state.dia;
-    const dchip = $('comunicados-datechip'); if (dchip) dchip.hidden = !state.dia;
+    drawActive();
     let shown = state.filter === 'all' ? visible : visible.filter(c => c.categoria === state.filter);
     const q = (state.q || '').trim();
     if (state.dia) shown = shown.filter(c => brDay(when(c)) === state.dia);
@@ -410,8 +438,8 @@
       return;
     }
     if (state.loading) { list.appendChild(emptyState(tr('Carregando comunicados…'), tr('Só um instante.'))); return; }
-    if (state.online === false && !state.items.length) list.appendChild(emptyState(tr('Sem conexão'), tr('Conecte-se à internet e toque em Atualizar para ver os comunicados.')));
-    else if (state.dia && visible.length) list.appendChild(emptyState(tr('Nenhum comunicado neste dia'), tr('Toque no calendário para escolher outro dia.')));
+    if (state.online === false && !state.items.length) list.appendChild(emptyState(tr('Sem conexão'), tr('Conecte-se à internet e puxe a tela para baixo para atualizar.')));
+    else if (visible.length && (state.dia || state.filter !== 'all')) list.appendChild(emptyState(state.dia ? tr('Nenhum comunicado neste dia') : tr('Nenhum comunicado com esta tag'), state.dia ? tr('Toque no calendário para escolher outro dia.') : tr('Toque na tag acima para ver todos de novo.')));
     else if (q.length >= 2 && visible.length) list.appendChild(emptyState(tr('Nenhum comunicado encontrado'), tr('Confira a grafia ou tente outra palavra.')));
     else list.appendChild(emptyState(tr('Nenhum comunicado por aqui ainda'), tr('Quando a coordenação publicar um aviso, ele aparece nesta aba.')));
   }
@@ -430,15 +458,81 @@
     staffLoading.then(run).catch(() => { const st = $('comunicados-status'); if (st) { st.textContent = tr('Não foi possível abrir a área da equipe agora.'); st.classList.add('is-warn'); } });
   }
 
+  // ---- Puxar para atualizar (como no Instagram/X): no topo da aba, arrastar para baixo e soltar atualiza a lista ----
+  // Toque: touchmove não passivo (é preciso cancelar a rolagem nativa). Mouse: arrastar com o botão. Não roda com zoom de pinça,
+  // com dois dedos, nem em arrasto horizontal (troca de abas), nem se o gesto começa na faixa do topo (ela tem o próprio gesto).
+  function initPuxar() {
+    const page = $('modal-comunicados'), scr = page && page.querySelector('.comunicados-screen'); if (!page || !scr) return;
+    const ind = el('div', 'com-ptr'); ind.setAttribute('aria-hidden', 'true');
+    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2.3'); svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+    const p1 = document.createElementNS(ns, 'path'); p1.setAttribute('d', 'M12 5v13M6 12.5l6 6 6-6'); svg.appendChild(p1); ind.appendChild(svg);
+    page.appendChild(ind);
+    const LIMIAR = 56, MAX = 110, animOff = () => document.documentElement.classList.contains('no-anim') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    let g = null, pull = 0, busy = false;
+    function ancora() {   // onde o indicador nasce: logo abaixo da busca (ou da faixa, se não há busca)
+      const ref = $('comunicados-search') && !$('comunicados-search').hidden ? $('comunicados-search') : page.querySelector('.tab-band');
+      const base = ref ? ref.getBoundingClientRect().bottom - page.getBoundingClientRect().top + page.scrollTop : 0;
+      ind.style.top = Math.max(0, base) + 'px';
+    }
+    function pintar(p, anima) {
+      pull = p; const t = anima && !animOff() ? 'transform .26s cubic-bezier(.22,1,.36,1), opacity .2s ease' : 'none';
+      scr.style.transition = t; ind.style.transition = t;
+      scr.style.transform = p ? 'translate3d(0,' + p + 'px,0)' : '';
+      ind.style.transform = 'translate3d(-50%,' + (p - 46) + 'px,0)';
+      ind.style.opacity = String(Math.min(1, p / 30));
+      ind.classList.toggle('is-ready', p >= LIMIAR);
+    }
+    const noTopo = () => page.scrollTop <= 0 && page.classList.contains('bottom-tab-current') && !page.querySelector('.com-staff:not([hidden])') && !document.querySelector('.pf-layer, #com-compose');
+    function comecar(x, y, alvo) {
+      if (busy || state.loading || !noTopo() || (typeof isPageZoomed === 'function' && isPageZoomed())) return;
+      if (alvo && alvo.closest && alvo.closest('.tab-band, .tab-band-reveal, #com-staff, input, textarea, select')) return;
+      g = { x, y, on: false }; ancora();
+    }
+    function mover(x, y, ev) {
+      if (!g) return;
+      const dy = y - g.y, dx = x - g.x;
+      if (!g.on) {
+        if (dy < -6 || Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) { g = null; return; }
+        if (dy < 10 || dy < Math.abs(dx) * 1.2) return;
+        if (page.scrollTop > 0) { g = null; return; }
+        g.on = true; g.y = y - 10; scr.classList.add('is-pulling');
+      }
+      if (ev && ev.cancelable) ev.preventDefault();
+      pintar(Math.min(MAX, Math.max(0, (y - g.y)) * 0.55), false);
+    }
+    function soltar(cancelado) {
+      if (!g) return; const on = g.on; g = null;
+      if (!on) return;
+      scr.classList.remove('is-pulling');
+      if (!cancelado && pull >= LIMIAR) atualizar(); else pintar(0, true);
+    }
+    async function atualizar() {
+      busy = true; ind.classList.add('is-busy'); pintar(54, true);
+      const t0 = Date.now();
+      const r = await load(true, { quiet: true });
+      if (Date.now() - t0 < 700) await new Promise(ok => setTimeout(ok, 700 - (Date.now() - t0)));
+      ind.classList.remove('is-busy'); pintar(0, true); busy = false;
+      if (!r || typeof showToast !== 'function') return;
+      if (r.ok) {
+        const n = r.novos;
+        showToast({ mode: 'success', text: n > 0 ? tr(n === 1 ? 'Página atualizada. Você tem {n} comunicado novo.' : 'Página atualizada. Você tem {n} comunicados novos.', { n }) : tr('Página atualizada. Você não tem novos comunicados.') });
+      } else showToast({ mode: 'error', icon: 'x', text: r.conexao ? tr('Erro na conexão. Mostrando última lista salva no dispositivo.') : tr('Erro na atualização da página. Mostrando a lista salva no dispositivo.') });
+    }
+    page.addEventListener('touchstart', e => { if (e.touches.length !== 1) { soltar(true); g = null; return; } comecar(e.touches[0].clientX, e.touches[0].clientY, e.target); }, { passive: true });
+    page.addEventListener('touchmove', e => { if (e.touches.length !== 1) { soltar(true); return; } mover(e.touches[0].clientX, e.touches[0].clientY, e); }, { passive: false });
+    page.addEventListener('touchend', () => soltar(false), { passive: true });
+    page.addEventListener('touchcancel', () => soltar(true), { passive: true });
+    // mouse (computador): arrastar a lista para baixo, a partir do topo
+    page.addEventListener('mousedown', e => { if (e.button === 0) comecar(e.clientX, e.clientY, e.target); });
+    window.addEventListener('mousemove', e => { if (g) mover(e.clientX, e.clientY, e); });
+    window.addEventListener('mouseup', () => soltar(false));
+  }
+
   function init() {
     const c = readCache();
     if (c) { state.items = c.items; state.savedAt = c.savedAt; state.fromCache = true; }
-    $('comunicados-refresh')?.addEventListener('click', () => load(true));
     $('com-staff-open')?.addEventListener('click', openStaff);
-    $('comunicados-filters')?.addEventListener('click', e => {
-      const b = e.target.closest('[data-com-filter]'); if (!b) return;
-      state.filter = b.dataset.comFilter; render();
-    });
     const sin = $('comunicados-search-input'), sclr = $('comunicados-search-clear');
     if (sin) {
       sin.addEventListener('input', () => { state.q = sin.value; if (sclr) sclr.hidden = !sin.value; render(); });
@@ -446,16 +540,7 @@
     }
     sclr?.addEventListener('click', () => { if (sin) { sin.value = ''; sin.focus(); } state.q = ''; sclr.hidden = true; render(); });
     // Calendário: mostra só os comunicados publicados no dia escolhido (a busca por texto continua valendo junto).
-    const sdate = $('comunicados-search-date'), chip = $('comunicados-datechip'), sbox = $('comunicados-search');
-    const diaTxt = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString(document.documentElement.lang || 'pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }); };
-    function drawChip() {
-      if (sbox) sbox.classList.toggle('has-date', !!state.dia);
-      if (!chip) return; chip.textContent = ''; chip.hidden = !state.dia; if (!state.dia) return;
-      const b = el('button', 'com-datechip-btn'); b.type = 'button'; b.setAttribute('aria-label', tr('Remover filtro de data'));
-      b.appendChild(el('span', '', tr('Publicados em') + ' ' + diaTxt(state.dia))); b.appendChild(el('span', 'com-datechip-x', '✕'));
-      b.addEventListener('click', () => { state.dia = ''; drawChip(); render(); });
-      chip.appendChild(b);
-    }
+    const sdate = $('comunicados-search-date');
     if (sdate) {
       sdate.addEventListener('pointerdown', e => e.preventDefault());   // não tira o foco da busca antes do toque valer
       sdate.addEventListener('click', () => {
@@ -463,14 +548,15 @@
         const marcados = {}; state.items.forEach(c => { if (isVisible(c, Date.now())) { const k = brDay(when(c)); if (k) marcados[k] = true; } });
         const sel = state.dia ? (([y, m, d]) => new Date(y, m - 1, d))(state.dia.split('-').map(Number)) : null;
         window.PAFolhas.escolherData({ titulo: tr('Filtrar por dia'), botao: tr('Ver comunicados'), max: window.PAFolhas.agoraCampos(), selecionado: sel, marcados, limpar: state.dia ? tr('Mostrar todos os dias') : '',
-          aoEscolher: d => { state.dia = window.PAFolhas.ymd(d); drawChip(); render(); },
-          aoLimpar: () => { state.dia = ''; drawChip(); render(); } });
+          aoEscolher: d => { state.dia = window.PAFolhas.ymd(d); render(); },
+          aoLimpar: () => { state.dia = ''; render(); } });
       });
     }
+    initPuxar();
     window.addEventListener('online', () => { if ($('modal-comunicados')?.classList.contains('bottom-tab-current')) load(true); });
     render();
   }
 
-  window.Comunicados = { post, find: id => state.items.find(c => c.id === id) || null, rerender: () => render(), cfg: { url: SUPABASE_URL, key: SUPABASE_KEY, columns: COLUMNS }, CATS, PRIOS, clean, card, appendRich, fmt, show() { state.drawn = false; render(); load(false); }, refresh: () => load(true), _state: state, _clean: clean, _isVisible: isVisible };
+  window.Comunicados = { post, find: id => state.items.find(c => c.id === id) || null, rerender: () => render(), filtrarCategoria, cfg: { url: SUPABASE_URL, key: SUPABASE_KEY, columns: COLUMNS }, CATS, PRIOS, clean, card, appendRich, fmt, show() { state.drawn = false; render(); load(false); }, refresh: () => load(true), _state: state, _clean: clean, _isVisible: isVisible };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

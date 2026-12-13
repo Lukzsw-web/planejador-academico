@@ -121,7 +121,6 @@ html.farma-typing .farma-composer { padding-bottom: .75rem; }
 /* v1.8.6 – fonte das regras oficiais na FarmacIA */
 #modal-farmacia .farma-source{font-size:.76rem;line-height:1.4;opacity:.72;margin-top:2px}
 #modal-farmacia .farma-bubble small{font-size:.74rem;opacity:.7}
-html.has-fsearch #modal-farmacia .farma-screen { padding-top: .5rem; }
 /* =========================================================
    v1.8.7 — FarmacIA no estilo de chat moderno (mensagens da assistente sem balão,
    mensagens do usuário em balão arredondado, sugestões em cartões, campo em cápsula).

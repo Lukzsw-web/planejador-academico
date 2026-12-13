@@ -85,7 +85,7 @@
   function root() { return $('com-staff'); }
   function setStatus(msg, kind) { const s = $('staff-msg'); if (!s) return; s.textContent = msg || ''; s.className = 'staff-msg' + (kind ? ' is-' + kind : ''); }
   function toggleBase(hide) {
-    document.querySelectorAll('#modal-comunicados .comunicados-bar, #modal-comunicados .comunicados-sub, #comunicados-filters, #comunicados-list, #comunicados-search, #comunicados-datechip, #com-staff-entry').forEach(n => { n.hidden = hide; });
+    document.querySelectorAll('#modal-comunicados .comunicados-bar, #modal-comunicados .comunicados-sub, #comunicados-list, #comunicados-search, #comunicados-active, #com-staff-entry').forEach(n => { n.hidden = hide; });
     root().hidden = !hide;
   }
   function close() { fecharTela(); toggleBase(false); root().textContent = ''; C.show(); }

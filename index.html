@@ -42,7 +42,7 @@
   <link rel="stylesheet" href="base.css">
   <link rel="stylesheet" href="planejador.css">
   <link rel="stylesheet" href="farmacia.css">
-  <link rel="stylesheet" href="paginas.css?v=20261212-reacoes2">
+  <link rel="stylesheet" href="paginas.css?v=20261213-2">
   <link rel="stylesheet" href="folhas.css?v=20261212-1">
   <link rel="stylesheet" href="calendario.css">
   <link rel="stylesheet" href="perfil.css">
@@ -263,9 +263,8 @@
     </div>
   </div>
     <div class="comunicados-screen modal-content">
-      <div class="comunicados-bar"><span id="comunicados-status" class="comunicados-status" role="status"></span><button type="button" id="comunicados-refresh" class="comunicados-refresh">Atualizar</button></div>
-      <div id="comunicados-datechip" class="com-datechip" hidden></div>
-      <div id="comunicados-filters" class="comunicados-filters" role="group" aria-label="Filtrar por categoria"></div>
+      <div class="comunicados-bar"><span id="comunicados-status" class="comunicados-status" role="status"></span></div>
+      <div id="comunicados-active" class="com-datechip" hidden></div>
       <div id="comunicados-list" class="comunicados-list" aria-live="polite"></div>
       <section id="com-staff" class="com-staff" data-no-i18n hidden aria-label="Área da equipe"></section>
     </div>
@@ -376,7 +375,7 @@
         <div class="planner-search-field" style="position:relative">
         <div class="planner-search-shell">
           <svg class="planner-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
-          <input id="planner-search-input" type="search" inputmode="search" autocomplete="off" placeholder="Nome ou código da disciplina" aria-label="Buscar entre as disciplinas disponíveis">
+          <input id="planner-search-input" type="search" inputmode="search" autocomplete="off" placeholder="Buscar nome ou código" aria-label="Buscar entre as disciplinas disponíveis">
           <button id="planner-search-clear" type="button" aria-label="Limpar pesquisa" hidden>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
           </button>
@@ -869,19 +868,6 @@
         </div>
       </section>
 
-      <section class="settings-section" aria-labelledby="settings-fsearch-title">
-        <h3 id="settings-fsearch-title" class="settings-section-title">Busca</h3>
-        <div class="settings-card">
-          <div class="settings-row settings-row-inline">
-            <div class="settings-row-head"><span class="settings-row-title">Barra de pesquisa fixa</span><span class="settings-row-desc">Mantém uma busca no centro do topo de todas as telas.</span></div>
-            <button id="switch-fixed-search" type="button" role="switch" aria-checked="false" class="settings-switch" data-pa-action="toggle-fixed-search" aria-label="Barra de pesquisa fixa"><span class="settings-switch-track"><span class="settings-switch-thumb"></span></span></button>
-          </div>
-          <div id="fsearch-scope-row" class="settings-row" hidden>
-            <div class="settings-row-head"><span class="settings-row-title">O que pesquisar</span><span class="settings-row-desc">Escolha onde a barra fixa procura.</span></div>
-            <div class="settings-stack" role="radiogroup" aria-label="O que pesquisar"><button type="button" role="radio" aria-checked="false" class="settings-option" data-pa-action="set-fsearch-scope" data-value="all"><span>Todas as disciplinas</span></button><button type="button" role="radio" aria-checked="false" class="settings-option" data-pa-action="set-fsearch-scope" data-value="available"><span>Disciplinas puxáveis</span></button><button type="button" role="radio" aria-checked="false" class="settings-option" data-pa-action="set-fsearch-scope" data-value="contacts"><span>Contatos importantes</span></button></div>
-          </div>
-        </div>
-      </section>
       </div>
       <div id="settings-view-language" class="settings-view" role="region" aria-labelledby="settings-view-language-title" hidden>
         <div class="settings-subheader">

@@ -77,7 +77,7 @@
     if (!n) { if (b) b.remove(); return; }
     if (!b) {
       b = mk('button', 'com-ocultos'); b.type = 'button'; b.id = 'com-ocultos'; b.addEventListener('click', mostrarOcultos);
-      var ref = doc.getElementById('comunicados-refresh'); bar.insertBefore(b, ref);
+      bar.appendChild(b);
     }
     b.textContent = tr(n === 1 ? '{n} oculto · Mostrar' : '{n} ocultos · Mostrar', { n: n });
   }
@@ -183,7 +183,7 @@
     if (!sal.length) {
       var v = mk('div', 'cv-empty'); v.appendChild(mk('strong', '', tr('Nada salvo ainda'))); v.appendChild(mk('span', '', tr('Toque em ⋮ num comunicado e escolha Salvar para guardá-lo aqui.'))); corpo.appendChild(v); return;
     }
-    sal.forEach(function (c) { corpo.appendChild(C().post(c)); });
+    sal.forEach(function (c) { corpo.appendChild(C().post(c, { semFiltro: true })); });
   }
   function abrirSalvos() {
     montarSalvos(); lastFocus = doc.activeElement; pintarSalvos();

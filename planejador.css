@@ -720,7 +720,6 @@ html.dark .pfilter-switch-track { background: #3c4f46; }
 .pfilter-actions .pa-btn:disabled { opacity: .45; cursor: default; }
 .pfilter-section-title { margin: 0 0 .55rem .1rem; font-size: .74rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #a5601c; }
 html.dark .pfilter-section-title { color: #e3b673; }
-html.has-fsearch #modal-planner #planner-search-input { scroll-margin-top: 70px; }
 /* "O que puxar?": divisão por período bem visível. */
 .planner-period-head {
   display: flex; align-items: center; gap: .6rem; margin: 1.35rem 0 .6rem; padding: .5rem .8rem;
