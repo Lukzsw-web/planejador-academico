@@ -495,7 +495,10 @@ function updateSubjectStatusIcon(card, status) {
   icon._morphToken = (icon._morphToken || 0) + 1; // cancela animação anterior pendente
   if (isCheck && !wasCheck && prevStatus === 'eligible' && canAnimateIcons()) {
     playLockToCheck(icon, svg);
-  } else if (wasCheck !== isCheck || !svg.querySelector('.lock-shackle') && !isCheck) {
+  } else if (wasCheck && !isCheck && canAnimateIcons()) {
+    playCheckToLock(icon, svg, status);   // V → bolinha → corpo → argola fechada (→ gira e abre, se liberada)
+  } else if (wasCheck !== isCheck || icon.dataset.morphing || !svg.querySelector('.lock-shackle') && !isCheck) {
+    delete icon.dataset.morphing;   // uma animação interrompida não pode deixar o ícone pela metade
     svg.innerHTML = isCheck ? LOCK_CHECK : `${LOCK_BODY}${LOCK_SHACKLE}`;
   }
   icon.dataset.iconType = item.type;

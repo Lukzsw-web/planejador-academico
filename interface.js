@@ -248,57 +248,93 @@ function canAnimateIcons() {
     && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }
 
-// Marcar como cursada: a argola desce para dentro do corpo, o corpo arredonda até
-// virar uma esfera, a esfera encolhe e se abre no meio até ficar o "V".
-// Feito com requestAnimationFrame sobre atributos SVG para funcionar em qualquer navegador.
-const MORPH_MS = 900;
+// Marcar como cursada (cadeado aberto → V), no estilo "traço que se desenha":
+//   1) a argola é "desenhada ao contrário": encolhe até virar uma bolinha, que entra no cadeado;
+//   2) o corpo do cadeado também se desfaz até virar uma bolinha no canto;
+//   3) essa bolinha desenha o V.
+// Desmarcar faz o caminho inverso: o V se desfaz numa bolinha, que desenha o corpo; depois se desenha a argola
+// fechada, que gira e abre (a animação "lock-swing-open" que já existia) até virar o cadeado aberto de sempre.
+// Tudo com requestAnimationFrame sobre atributos/estilos SVG (traços com pathLength=1), sem depender de bibliotecas.
+const MORPH_MS = 1100;
+const MORPH_BACK_MS = 1000;
 const morphClamp = v => Math.max(0, Math.min(1, v));
 const morphEase = v => v < .5 ? 2 * v * v : 1 - Math.pow(-2 * v + 2, 2) / 2;
 const morphLerp = (a, b, p) => a + (b - a) * p;
+const LOCK_BODY_PATH = 'M6 11h12a2 2 0 012 2v6a2 2 0 01-2 2H6a2 2 0 01-2-2v-6a2 2 0 012-2z';   // o mesmo retângulo do cadeado, começando no canto (6,11)
+const LOCK_SHACKLE_D = 'M8 11V8a4 4 0 018 0v3';
+const LOCK_CHECK_D = 'M5 13l4 4L19 7';
 
-// Monta o cadeado "liberado" com a peça extra do V e devolve set(t), t de 0 a 1.
-function createLockMorph(svg) {
-  svg.innerHTML = `${LOCK_BODY}${LOCK_SHACKLE}<path class="morph-check" d="M5 13l4 4L19 7" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" opacity="0"></path>`;
-  const body = svg.querySelector('.lock-body');
-  const shackle = svg.querySelector('.lock-shackle');
-  const check = svg.querySelector('.morph-check');
-  shackle.style.animation = 'none';
-  shackle.style.transition = 'none';
-  return function set(t) {
-    // 1) a argola (parada deslocada, como no cadeado liberado) desce e entra no corpo
-    const p1 = morphEase(morphClamp(t / .3));
-    shackle.style.transform = `translate(${morphLerp(-8, 0, p1)}px, 0px) translate(12px, 11px) scale(1, ${1 - p1}) translate(-12px, -11px)`;
-    shackle.style.opacity = String(1 - morphClamp((p1 - .85) / .15));
-    // 2) os cantos vão arredondando: retângulo -> esfera
-    const p2 = morphEase(morphClamp((t - .15) / .4));
-    body.setAttribute('x', morphLerp(4, 6.5, p2));
-    body.setAttribute('y', morphLerp(11, 8.5, p2));
-    body.setAttribute('width', morphLerp(16, 11, p2));
-    body.setAttribute('height', morphLerp(10, 11, p2));
-    body.setAttribute('rx', morphLerp(2, 5.5, p2));
-    // 3) a esfera encolhe e 4) se abre no meio, afinando até o "V"
-    const p3 = morphEase(morphClamp((t - .55) / .3));
-    body.setAttribute('transform', `translate(12 14) scale(${morphLerp(1, .35, p3)}) translate(-12 -14)`);
-    body.style.opacity = String(1 - morphClamp((p3 - .5) / .5));
-    const p4 = morphEase(morphClamp((t - .62) / .38));
-    check.setAttribute('opacity', p4 > 0 ? '1' : '0');
-    check.setAttribute('stroke-dashoffset', String(1 - p4));
-    check.setAttribute('transform', `translate(12 12) scale(${morphLerp(.7, 1, p4)}) translate(-12 -12)`);
+function createLockMorph(svg, shackleOpen) {
+  svg.innerHTML = `<path class="morph-body" d="${LOCK_BODY_PATH}" pathLength="1"></path>`
+    + `<path class="morph-shackle" d="${LOCK_SHACKLE_D}" pathLength="1"></path>`
+    + `<path class="morph-check" d="${LOCK_CHECK_D}" pathLength="1"></path>`
+    + '<circle class="morph-dot" r="1.2" fill="currentColor" stroke="none" opacity="0"></circle>'
+    + '<circle class="morph-dot2" r="1.2" fill="currentColor" stroke="none" opacity="0"></circle>';
+  const body = svg.querySelector('.morph-body'), shackle = svg.querySelector('.morph-shackle'), check = svg.querySelector('.morph-check');
+  const dot = svg.querySelector('.morph-dot'), dot2 = svg.querySelector('.morph-dot2');
+  shackle.style.animation = 'none'; shackle.style.transition = 'none';
+  shackle.style.transform = shackleOpen ? 'translate(-8px, 0px)' : 'none';
+  // mostra só o trecho [de, até] (0..1) do traço; trecho curtinho vira "bolinha" (o círculo), então some o traço
+  const trecho = (el, de, ate) => {
+    const len = Math.max(0, ate - de);
+    el.style.strokeDasharray = len + ' 2'; el.style.strokeDashoffset = String(-de);
+    el.style.opacity = len > .035 ? '1' : '0';
+    return len > .035;
   };
+  const ponto = (c, x, y, r, on) => { c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', r); c.setAttribute('opacity', on ? '1' : '0'); };
+  const forward = function (t) {
+    // 1) argola encolhe até a ponta (8,11); a bolinha desce para dentro do cadeado e some
+    const p1 = morphEase(morphClamp(t / .26));
+    const ring = trecho(shackle, p1, 1);
+    const slide = morphEase(morphClamp((t - .26) / .1)), gone = morphEase(morphClamp((t - .34) / .16));
+    ponto(dot, morphLerp(8, 12, slide), morphLerp(11, 15.5, slide), 1.2 * (1 - gone), !ring && gone < 1 && t > .05);
+    // 2) o corpo se desfaz até o canto (6,11)
+    const p2 = morphEase(morphClamp((t - .32) / .3));
+    const corpo = trecho(body, 0, 1 - p2);
+    // 3) a bolinha do canto vai ao início do V (5,13) e desenha o V
+    const mv = morphEase(morphClamp((t - .62) / .07)), p4 = morphEase(morphClamp((t - .66) / .34));
+    const v = trecho(check, 0, p4);
+    ponto(dot2, morphLerp(6, 5, mv), morphLerp(11, 13, mv), 1.2, !corpo && p2 > .5 && !v);
+  };
+  const backward = function (t) {
+    // 1) o V se desfaz até o início (5,13); a bolinha vai para o canto (6,11)
+    const p1 = morphEase(morphClamp(t / .3));
+    const v = trecho(check, 0, 1 - p1);
+    const mv = morphEase(morphClamp((t - .3) / .08));
+    // 2) a bolinha desenha o corpo do cadeado
+    const p2 = morphEase(morphClamp((t - .36) / .28));
+    const corpo = trecho(body, 0, p2);
+    ponto(dot2, morphLerp(5, 6, mv), morphLerp(13, 11, mv), 1.2, !v && !corpo);
+    // 3) desenha-se a argola fechada
+    const p3 = morphEase(morphClamp((t - .62) / .3));
+    trecho(shackle, 0, p3);
+    dot.setAttribute('opacity', '0');
+  };
+  return { forward, backward };
 }
 
-function playLockToCheck(icon, svg) {
+function playMorph(icon, svg, dir, shackleOpen, done) {
   const token = icon._morphToken;
-  const set = createLockMorph(svg);
-  const t0 = performance.now();
+  const m = createLockMorph(svg, shackleOpen), set = m[dir];
+  const dur = dir === 'forward' ? MORPH_MS : MORPH_BACK_MS, t0 = performance.now();
+  icon.dataset.morphing = '1';
+  set(0);
   const frame = now => {
-    if (icon._morphToken !== token || !svg.isConnected) return;
-    const t = morphClamp((now - t0) / MORPH_MS);
+    if (icon._morphToken !== token || !svg.isConnected) return;   // outra troca de estado assumiu o ícone
+    const t = morphClamp((now - t0) / dur);
     set(t);
     if (t < 1) requestAnimationFrame(frame);
-    else svg.innerHTML = LOCK_CHECK;
+    else { delete icon.dataset.morphing; done(); }
   };
   requestAnimationFrame(frame);
+}
+function playLockToCheck(icon, svg) { playMorph(icon, svg, 'forward', true, () => { svg.innerHTML = LOCK_CHECK; }); }
+// destino: 'eligible' (cadeado aberto, com a argola girando para abrir) ou 'blocked' (cadeado fechado)
+function playCheckToLock(icon, svg, status) {
+  playMorph(icon, svg, 'backward', false, () => {
+    svg.innerHTML = `${LOCK_BODY}${LOCK_SHACKLE}`;
+    if (status === 'eligible') { icon.classList.add('lock-just-unlocked'); setTimeout(() => icon.classList.remove('lock-just-unlocked'), 900); }
+  });
 }
 
 // =====================================================================

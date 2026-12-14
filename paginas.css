@@ -1543,31 +1543,15 @@ html.no-anim .com-ptr svg { transition: none; }
 @keyframes comVisorOut { to { opacity: 0; } }
 html.no-anim .com-visor, html.no-anim .com-visor.is-out { animation: none; }
 
-/* Carinha do voto: nerd ajeitando os óculos, mão volta a apontar para cima */
+/* "Seu voto": bolinha entra um pouco acima e desenha o V */
 .pq-check { display: inline-grid; place-items: center; line-height: 0; }
-.pq-check svg { display: block; width: 40px; height: 32px; overflow: visible; }
-.pq-check .nr-hand { transform-origin: 57px 56px; }
-.pq-check .nr-face { transform-origin: 24px 52px; }
-.pq-check .nr-gl { transform-origin: 24px 27px; }
-.pq-check.is-anim svg { animation: nrPop .42s cubic-bezier(.34, 1.56, .64, 1) both; animation-delay: var(--nt, 0ms); transform-origin: 28px 40px; }
-.pq-check.is-anim .nr-hand { animation: nrHand 2.4s cubic-bezier(.45, 0, .25, 1) both; animation-delay: var(--nt, 0ms); }
-.pq-check.is-anim .nr-gl { animation: nrGl 2.4s ease-in-out both; animation-delay: var(--nt, 0ms); }
-.pq-check.is-anim .nr-face { animation: nrFace 2.4s ease-in-out both; animation-delay: var(--nt, 0ms); }
-.pq-check.is-anim .nr-brow { animation: nrBrow 2.4s ease-in-out both; animation-delay: var(--nt, 0ms); }
-@keyframes nrPop { from { opacity: 0; transform: scale(.3) rotate(-12deg); } to { opacity: 1; transform: none; } }
-@keyframes nrHand {
-  0%, 22% { transform: none; }
-  44% { transform: translate(-3px, -15px) rotate(-66deg); }
-  50% { transform: translate(-3px, -14px) rotate(-68deg); }
-  58% { transform: translate(-3px, -15px) rotate(-66deg); }
-  72% { transform: translate(-3px, -15px) rotate(-66deg); }
-  92%, 100% { transform: none; }
-}
-@keyframes nrGl { 0%, 42% { transform: none; } 50% { transform: translateY(-1.8px) rotate(-3.5deg); } 60%, 100% { transform: none; } }
-@keyframes nrFace { 0%, 42% { transform: none; } 50% { transform: rotate(-3deg) scale(1.02); } 62%, 100% { transform: none; } }
-@keyframes nrBrow { 0%, 42% { transform: none; } 50% { transform: translateY(-1.6px); } 66%, 100% { transform: none; } }
-html.no-anim .pq-check.is-anim svg, html.no-anim .pq-check.is-anim g, html.no-anim .pq-check.is-anim path { animation: none; }
-@media (prefers-reduced-motion: reduce) { .pq-check.is-anim svg, .pq-check.is-anim g, .pq-check.is-anim path { animation: none; } }
+.pq-check svg { display: block; width: 22px; height: 22px; overflow: visible; }
+.pq-check.is-anim .vt-path { stroke-dasharray: 1 2; animation: vtDraw .6s ease-out both; animation-delay: var(--nt, 0ms); }
+.pq-check.is-anim .vt-dot { transform-box: view-box; animation: vtDot .6s ease-out both; animation-delay: var(--nt, 0ms); }
+@keyframes vtDot { 0% { opacity: 0; transform: translateY(-9px) scale(.4); } 30% { opacity: 1; transform: none; } 100% { opacity: 1; transform: none; } }
+@keyframes vtDraw { 0%, 30% { stroke-dashoffset: 1; } 100% { stroke-dashoffset: 0; } }
+html.no-anim .pq-check.is-anim path, html.no-anim .pq-check.is-anim circle { animation: none; }
+@media (prefers-reduced-motion: reduce) { .pq-check.is-anim path, .pq-check.is-anim circle { animation: none; } }
 
 /* Enquete: moldura da foto com o aviso de "ampliar"; botão de votar dentro do visor */
 .pq-ph { position: relative; flex: 0 0 auto; width: 72px; height: 72px; border-radius: 8px; overflow: hidden; }
