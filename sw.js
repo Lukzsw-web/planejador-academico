@@ -89,7 +89,7 @@ self.addEventListener('install', event => {
         // não é ativado como se o cache offline estivesse completo.
         for (let attempt = 0; attempt < 2 && !stored; attempt++) {
           const controller = new AbortController();
-          const timeoutMs = /\\.wasm(?:$|[?#])/.test(url) ? 45000 : 12000;
+          const timeoutMs = /\.wasm(?:$|[?#])/.test(url) ? 45000 : 12000;
           const timer = setTimeout(() => controller.abort(), timeoutMs);
           try {
             const response = await fetch(url, { cache: 'reload', signal: controller.signal });
