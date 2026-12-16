@@ -3,9 +3,7 @@
  *   tempo, e cache como reserva offline. Assim uma correção publicada chega na próxima abertura, sem depender de
  *   número de versão nos nomes dos arquivos.
  * Fontes, imagens e ícones (não mudam): cache primeiro.
- * Motor químico (RDKit_minimal.js / RDKit_minimal.wasm, ~7,4 MB): fora da instalação, para não pesar no primeiro acesso.
- *   Entra no cache na primeira vez que a FarmácIA precisa desenhar uma molécula e, dali em diante, é cache primeiro
- *   (arquivos versionados e imutáveis: baixar de novo a cada abertura seria desperdício de dados no celular).
+ * Motor químico (RDKit_minimal.js / RDKit_minimal.wasm, ~7,4 MB): incluído no cache inicial para uso offline imediato.
  * A versão oficial do site mora SÓ em app.js (APP_VERSION); nada aqui precisa ser editado a cada publicação.
  */
 'use strict';
@@ -28,7 +26,8 @@ const FIXED_SHELL = [
   './chirp-heavy.woff2',
   './icon-192.png',
   './icon-512.png',
-  './icon-maskable-512.png',
+  './RDKit_minimal.js',
+  './RDKit_minimal.wasm',
   './fluxograma-curriculo-novo.pdf',
   './fluxograma-curriculo-novo.webp',
   './katex.min.js',   // KaTeX (fórmulas da FarmacIA): carregado sob demanda, guardado para uso offline
@@ -90,7 +89,8 @@ self.addEventListener('install', event => {
         // não é ativado como se o cache offline estivesse completo.
         for (let attempt = 0; attempt < 2 && !stored; attempt++) {
           const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 12000);
+          const timeoutMs = /\.wasm(?:$|[?#])/.test(url) ? 45000 : 12000;
+          const timer = setTimeout(() => controller.abort(), timeoutMs);
           try {
             const response = await fetch(url, { cache: 'reload', signal: controller.signal });
             if (!response || !response.ok) throw new Error('HTTP ' + (response ? response.status : 'sem resposta'));
