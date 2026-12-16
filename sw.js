@@ -66,7 +66,7 @@ async function listAppShell() {
   if (!res.ok) throw new Error('Não foi possível obter o index.html para montar o cache offline.');
   const html = await res.text();
   for (const m of html.matchAll(/<(?:script[^>]*\ssrc|link[^>]*\shref)="([^"#?]+\.(?:js|css))(?:[?#][^"]*)?"/g)) {
-    urls.add('./' + m[1].replace(/^\.\\//, ''));
+    urls.add('./' + m[1].replace(/^\.\//, ''));
   }
   return Array.from(urls);
 }
