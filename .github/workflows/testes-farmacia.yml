@@ -1,0 +1,46 @@
+name: Testes offline da FarmacIA
+
+on:
+  push:
+    branches:
+      - main
+      - maintenance/**
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-farmacia-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes-node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Executar testes determinísticos
+        shell: bash
+        run: |
+          set -euo pipefail
+          for teste in \
+            farmacia-calculo.test.js \
+            farmacia-elementos.test.js \
+            farmacia-interpretacao.test.js \
+            farmacia-problemas.test.js \
+            farmacia-quimica.test.js
+          do
+            echo "::group::$teste"
+            node "$teste"
+            echo "::endgroup::"
+          done
