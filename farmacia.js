@@ -2012,6 +2012,7 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
       var finishNota = function (r) {
         if (meu !== runId) return;
         typing.remove(); typingAtual = null;
+        try { if (window.FarmaDialogo && r) window.FarmaDialogo.confirmar(r.html); } catch (_) {}
         if (r) { var h = (r.pre === false ? '' : preFala) + r.html + nota; addBot(h); setChips(r.chips); if (window.FarmaVisual) window.FarmaVisual.registrarResposta(h, r.chips); }
         setPlaceholder();
         busy = false; avisarOcupado();
@@ -2022,13 +2023,15 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
         finishNota(R(falaMidia(nMidias || 1), []));
         return;
       }
-      var res, calculado = null, qc = q, qCalc = q;
+      var res, calculado = null, qc = q, qCalc = q, dialogoIA = null;
       preFala = '';
       // Camada central de interpretação (farmacia-interpretacao.js): normaliza, entende conversa/gíria/pedido de ajuda e reescreve
       // frases com ruído ("n entendi oq é X") para a forma que os classificadores entendem. O texto original continua no balão.
       try {
         var it0 = (!viaIA && !awaiting && !tema && window.FarmaInterp) ? window.FarmaInterp.preparar(q) : null;
-        if (it0 && it0.resposta) { finishNota(R(it0.resposta.html, it0.resposta.chips || [])); return; }
+        if (it0 && it0.resposta && !it0.ia) { finishNota(R(it0.resposta.html, it0.resposta.chips || [])); return; }
+        // relato + pedido de opinião: a resposta local é a reserva; se a IA online puder, ela recebe o texto enxuto (passando pelos mesmos portões de risco e consentimento)
+        if (it0 && it0.resposta && it0.ia) { dialogoIA = it0; qc = it0.ia.texto; }
         if (it0 && it0.corpo) { qc = it0.corpo; qCalc = it0.corpo; if (it0.prefixo) preFala = '<p>' + esc(it0.prefixo) + '</p>'; }
         if (it0 && it0.canonico) { qc = it0.canonico; if (it0.prefixo) preFala = '<p>' + esc(it0.prefixo) + '</p>'; }
       } catch (errI) { console.warn('FarmacIA interpretação:', errI); qc = q; preFala = ''; }
@@ -2038,19 +2041,12 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
       // frases curtas continuam no motor de cálculo, que cai no resolvedor quando pede dados que o enunciado completo já traz.
       try {
         // pedido de gráfico de função ("construa o gráfico de f(x) = x^2 - 4"): farmacia-katex.js calcula os pontos com o parser próprio
-        if (!viaIA && !awaiting && !tema && window.FarmaGraficoFn) calculado = window.FarmaGraficoFn.tentar(qCalc) || null;
-        if (!calculado && !viaIA && !awaiting && !tema && window.FarmaCalculo) {
+        if (!dialogoIA && !viaIA && !awaiting && !tema && window.FarmaGraficoFn) calculado = window.FarmaGraficoFn.tentar(qCalc) || null;
+        if (!calculado && !dialogoIA && !viaIA && !awaiting && !tema && window.FarmaCalculo) {
           var longoQ = qCalc.trim().split(/\s+/).length >= 14 || /\n/.test(qCalc), probs = window.FarmaProblemas;
-          var problemaTentado = false;
-          if (longoQ && probs) {
-            calculado = probs.tentar(qCalc);
-            problemaTentado = true;
-          }
+          if (longoQ && probs) calculado = probs.tentar(qCalc);
           if (!calculado) calculado = window.FarmaCalculo.tentar(qCalc);
-          if (probs && !problemaTentado && (!calculado || calculado.id === 'pedido')) {
-            var pp = probs.tentar(qCalc);
-            if (pp) calculado = pp;
-          }
+          if (probs && (!calculado || calculado.id === 'pedido')) { var pp = probs.tentar(qCalc); if (pp) calculado = pp; }
         }
       } catch (errC) { console.warn('FarmacIA cálculo:', errC); calculado = null; }
       if (calculado) {
@@ -2061,7 +2057,7 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
       // Camada química (farmacia-quimica.js): pedidos de estrutura/SMILES. O RDKit é carregado só aqui, sob demanda;
       // a resposta é uma Promise (carregar o motor leva tempo) e o desenho é feito depois, em hidratar().
       try {
-        var quim = (!viaIA && !awaiting && !tema && window.FarmaQuimica) ? (window.FarmaQuimica.tentar(q) || (qCalc !== q ? window.FarmaQuimica.tentar(qCalc) : null)) : null;
+        var quim = (!dialogoIA && !viaIA && !awaiting && !tema && window.FarmaQuimica) ? (window.FarmaQuimica.tentar(q) || (qCalc !== q ? window.FarmaQuimica.tentar(qCalc) : null)) : null;
         if (quim) {
           if (quim.promessa && typeof quim.promessa.then === 'function') {
             quim.promessa.then(function (rq) { finishNota(R(rq.html, rq.chips || [])); },
@@ -2070,7 +2066,7 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
           return;
         }
       } catch (errQ) { console.warn('FarmacIA química:', errQ); }
-      try { res = viaIA ? iaIndisponivel() : respond(qc); if (tema && res) res.forcarIA = true; } catch (err) {
+      try { res = dialogoIA ? { id: 'topic', html: dialogoIA.resposta.html, chips: dialogoIA.resposta.chips || [], forcarIA: true } : viaIA ? iaIndisponivel() : respond(qc); if (tema && res) res.forcarIA = true; } catch (err) {
         console.warn('FarmacIA:', err);
         res = R(p('Tive um problema para responder essa. Tente reformular a pergunta, por favor.'));
       }
@@ -2100,6 +2096,7 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
     awaiting = needsName() ? 'name' : null;
     runId += 1; typingAtual = null; busy = false; avisarOcupado();
     if (window.FarmaMod && window.FarmaMod.orquestrador) window.FarmaMod.orquestrador.reset();
+    if (window.FarmaDialogo) window.FarmaDialogo.reset();
     if (needsName()) addBot(welcomeHTML());
     setChips(needsName() ? [{ label: 'Prefiro não dizer', q: 'Prefiro não dizer' }] : []);
     syncEmpty();
@@ -2114,6 +2111,7 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
     lastSubject = null; lastIntentId = null; choice = null; pronTries = 0; ctx = { id: null, subject: null, listed: [], res: null, rule: null };
     awaiting = null; runId += 1; typingAtual = null; busy = false; avisarOcupado();
     if (window.FarmaMod && window.FarmaMod.orquestrador) window.FarmaMod.orquestrador.reset();
+    if (window.FarmaDialogo) window.FarmaDialogo.reset();
     var VZ = window.FarmaVisual;
     (conv.msgs || []).forEach(function (m) {
       var div = document.createElement('div');

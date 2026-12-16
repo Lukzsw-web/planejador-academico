@@ -209,7 +209,7 @@
   }
 
   /* ---------- 6. API principal ---------- */
-  function preparar(txt) {
+  function preparar1(txt) {
     var nz = normalizar(txt), n = nz.normalizado;
     var out = { original: nz.original, normalizado: n, canonico: null, prefixo: '', intencao: null, resposta: null, corpo: null };
     if (!n) return out;
@@ -250,6 +250,15 @@
         out.resposta = { html: p(esc(riu && CLASSES[i].id === 'surpresa' ? 'Hehe, o que foi?' : CLASSES[i].msg)) + pr.html, chips: pr.chips };
         return out;
       }
+    }
+    // camada de diálogo (farmacia-dialogo.js): completa pedidos elípticos ("agora o de ouro") com a memória curta e reconhece relato/pedido
+    // de opinião, que não podem ser tratados como busca por palavra-chave. Sinal de risco ou de sofrimento forte nunca passa por aqui.
+    if (PEDIDO_DE_VIDA.test(n) || (FORTE.test(n) && !/\d/.test(n))) { out.intencao = 'giria'; out.resposta = apoio(true, PEDIDO_DE_VIDA.test(n)); return out; }
+    if (root.FarmaDialogo) {
+      var dg = null;
+      try { dg = root.FarmaDialogo.analisar(nz.original, n); } catch (errD) { dg = null; }
+      if (dg && dg.ato === 'elipse') { n = dg.reescrito; out.normalizado = n; out.canonico = n; out.corpo = n; out.prefixo = dg.prefixo || ''; out.intencao = 'dialogo:elipse'; }
+      else if (dg && dg.resposta) { out.intencao = 'dialogo:' + dg.ato; out.resposta = dg.resposta; if (dg.ia) out.ia = dg.ia; return out; }
     }
     // pacote de conhecimento offline: elementos, fórmulas, grupos funcionais (farmacia-conhecimento.js)
     if (root.FarmaConhecimento) {
@@ -294,8 +303,22 @@
     return out;
   }
 
+  // Envoltório: guarda na memória do diálogo o pedido que os motores vão receber e mantém o prefixo da elipse em respostas diretas.
+  function preparar(txt) {
+    var out = preparar1(txt), D = root.FarmaDialogo;
+    try {
+      if (D) {
+        var social = /^(social|giria|dialogo:(relato|opiniao))/.test(out.intencao || '');
+        if (!social) D.lembrar({ texto: out.corpo || out.canonico || out.normalizado });
+        if (out.intencao === 'dialogo:elipse' && out.resposta && out.prefixo && out.resposta.html.indexOf(out.prefixo) < 0) out.resposta = { html: p(esc(out.prefixo)) + out.resposta.html, chips: out.resposta.chips };
+      }
+    } catch (errM) { /* sem memória de diálogo */ }
+    return out;
+  }
+
   /* ---------- 7. pergunta de esclarecimento (substitui o "não entendi" genérico) ---------- */
   function esclarecer(txt) {
+    try { var ed = root.FarmaDialogo && root.FarmaDialogo.esclarecimento(txt); if (ed) return ed; } catch (errE) { /* texto padrão abaixo */ }
     var nz = normalizar(txt), n = nz.normalizado, top = topicoAtual(), toks = nz.tokens;
     var citacao = nz.original.trim().length && nz.original.trim().length <= 40 ? '“' + esc(nz.original.trim()) + '”' : '';
     var abre = citacao ? 'Não consegui ligar ' + citacao + ' a um assunto que eu conheça.' : 'Não consegui ligar essa frase a um assunto que eu conheça.';
