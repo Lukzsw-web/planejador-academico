@@ -34,6 +34,7 @@ jobs:
           node --check sw.js
           node --check nucleo.js
           node --check farmacia.js
+          node --check offline-shell.test.js
 
       - name: Executar testes determinísticos
         shell: bash
@@ -44,7 +45,8 @@ jobs:
             farmacia-elementos.test.js \
             farmacia-interpretacao.test.js \
             farmacia-problemas.test.js \
-            farmacia-quimica.test.js
+            farmacia-quimica.test.js \\
+            offline-shell.test.js
           do
             echo "::group::$teste"
             node "$teste"
