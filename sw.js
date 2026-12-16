@@ -61,25 +61,56 @@ const FIXED_SHELL = [
 // Os scripts e estilos vêm do próprio index.html: acrescentar um arquivo novo lá já o coloca no uso offline.
 async function listAppShell() {
   const urls = new Set(FIXED_SHELL);
-  try {
-    const res = await fetch('./index.html', { cache: 'reload' });
-    const html = await res.text();
-    for (const m of html.matchAll(/<(?:script[^>]*\ssrc|link[^>]*\shref)="([^"#?]+\.(?:js|css))(?:[?#][^"]*)?"/g)) urls.add('./' + m[1].replace(/^\.\//, ''));
-  } catch (_) { /* sem rede na instalação: o cache de execução completa depois */ }
+  // Sem conseguir ler o HTML, não há como garantir o cache de todos os módulos.
+  const res = await fetch('./index.html', { cache: 'reload' });
+  if (!res.ok) throw new Error('Não foi possível obter o index.html para montar o cache offline.');
+  const html = await res.text();
+  for (const m of html.matchAll(/<(?:script[^>]*\\ssrc|link[^>]*\\shref)="([^"#?]+\\.(?:js|css))(?:[?#][^"]*)?"/g)) {
+    urls.add('./' + m[1].replace(/^\\.\\//, ''));
+  }
   return Array.from(urls);
 }
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    // Um arquivo ausente não pode impedir a instalação inteira (addAll falharia por completo).
     const shell = await listAppShell();
-    await Promise.all(shell.map(async url => {
-      try {
-        const response = await fetch(url, { cache: 'reload' });
-        if (response && response.ok) await cache.put(url, response);
-      } catch (_) { /* segue sem esse arquivo */ }
-    }));
+    const failures = [];
+    let next = 0;
+
+    // Limita downloads simultâneos para não sobrecarregar a rede nem o celular.
+    async function worker() {
+      while (true) {
+        const index = next++;
+        if (index >= shell.length) return;
+        const url = shell[index];
+        let stored = false;
+
+        // Duas tentativas por arquivo. Se algum recurso essencial falhar, o SW
+        // não é ativado como se o cache offline estivesse completo.
+        for (let attempt = 0; attempt < 2 && !stored; attempt++) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 12000);
+          try {
+            const response = await fetch(url, { cache: 'reload', signal: controller.signal });
+            if (!response || !response.ok) throw new Error('HTTP ' + (response ? response.status : 'sem resposta'));
+            await cache.put(url, response);
+            stored = true;
+          } catch (error) {
+            if (attempt === 1) failures.push(url + ': ' + (error && error.message ? error.message : 'falha no download'));
+          } finally {
+            clearTimeout(timer);
+          }
+        }
+      }
+    }
+
+    const workers = Math.min(4, shell.length);
+    await Promise.all(Array.from({ length: workers }, () => worker()));
+    if (failures.length) {
+      console.error('[Planejador] Cache offline incompleto:', failures);
+      throw new Error('Não foi possível armazenar todos os recursos do site. A instalação do cache será tentada novamente.');
+    }
     await self.skipWaiting();
   })());
 });
@@ -95,13 +126,13 @@ self.addEventListener('activate', event => {
 });
 
 function fetchWithTimeout(request, ms) {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('timeout')), ms);
-    fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' }).then(
-      response => { clearTimeout(timer); resolve(response); },
-      error => { clearTimeout(timer); reject(error); }
-    );
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  return fetch(request.url, {
+    cache: 'no-cache',
+    credentials: 'same-origin',
+    signal: controller.signal
+  }).finally(() => clearTimeout(timer));
 }
 
 async function networkFirst(request, cacheKey) {
