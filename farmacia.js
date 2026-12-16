@@ -2041,9 +2041,16 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
         if (!viaIA && !awaiting && !tema && window.FarmaGraficoFn) calculado = window.FarmaGraficoFn.tentar(qCalc) || null;
         if (!calculado && !viaIA && !awaiting && !tema && window.FarmaCalculo) {
           var longoQ = qCalc.trim().split(/\s+/).length >= 14 || /\n/.test(qCalc), probs = window.FarmaProblemas;
-          if (longoQ && probs) calculado = probs.tentar(qCalc);
+          var problemaTentado = false;
+          if (longoQ && probs) {
+            calculado = probs.tentar(qCalc);
+            problemaTentado = true;
+          }
           if (!calculado) calculado = window.FarmaCalculo.tentar(qCalc);
-          if (probs && (!calculado || calculado.id === 'pedido')) { var pp = probs.tentar(qCalc); if (pp) calculado = pp; }
+          if (probs && !problemaTentado && (!calculado || calculado.id === 'pedido')) {
+            var pp = probs.tentar(qCalc);
+            if (pp) calculado = pp;
+          }
         }
       } catch (errC) { console.warn('FarmacIA cálculo:', errC); calculado = null; }
       if (calculado) {
