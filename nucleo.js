@@ -21,7 +21,7 @@ function hideToast() {
   toast.querySelectorAll('.toast-progress').forEach(el => el.remove());
 }
 
-function showToast({ text = '', html = null, mode = 'default', action = null, progress = false, icon = 'check' } = {}) {
+function showToast({ text = '', html = null, mode = 'default', action = null, progress = false, icon = 'check', duration = null } = {}) {
   const toast = document.getElementById('toast-copy');
   const msgEl = document.getElementById('toast-message');
   if (!toast || !msgEl) return;
@@ -69,7 +69,8 @@ function showToast({ text = '', html = null, mode = 'default', action = null, pr
 
   clearTimeout(window.__toastTimer);
   toast.querySelectorAll('.toast-progress').forEach(el => el.remove());
-  const total = getToastMs();
+  const total = Number.isFinite(Number(duration)) && Number(duration) > 0 ? Number(duration) : getToastMs();
+  toast.__durationMs = total;
   if (progress) {
     const bar = document.createElement('div');
     bar.className = 'toast-progress';
@@ -122,7 +123,7 @@ function initToastSwipe() {
     } else {
       toast.style.transition = 'transform .18s ease-out'; toast.style.transform = `translate(${was.x0}, 0)`;
       setTimeout(rest, 190);
-      clearTimeout(window.__toastTimer); window.__toastTimer = setTimeout(hideToast, 2500);
+      clearTimeout(window.__toastTimer); window.__toastTimer = setTimeout(hideToast, toast.__durationMs || 2500);
     }
   };
   toast.addEventListener('pointerup', end); toast.addEventListener('pointercancel', end);
