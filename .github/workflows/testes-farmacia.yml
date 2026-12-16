@@ -29,6 +29,12 @@ jobs:
         with:
           node-version: 22
 
+      - name: Verificar sintaxe dos arquivos alterados
+        run: |
+          node --check sw.js
+          node --check nucleo.js
+          node --check farmacia.js
+
       - name: Executar testes determinísticos
         shell: bash
         run: |
