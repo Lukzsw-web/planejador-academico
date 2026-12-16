@@ -2,6 +2,8 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const checkedJs = new Set();
 
 const root = __dirname;
 const failures = [];
@@ -9,7 +11,16 @@ const failures = [];
 function existsInRepo(relativePath, source) {
   const clean = decodeURIComponent(String(relativePath).split(/[?#]/, 1)[0]).replace(/^\.\//, '');
   if (!clean || /^(?:https?:|data:|#)/i.test(clean)) return;
-  if (!fs.existsSync(path.resolve(root, clean))) failures.push(source + ' aponta para arquivo inexistente: ' + clean);
+  const absolute = path.resolve(root, clean);
+  if (!fs.existsSync(absolute)) {
+    failures.push(source + ' aponta para arquivo inexistente: ' + clean);
+    return;
+  }
+  if (path.extname(clean).toLowerCase() === '.js' && !checkedJs.has(absolute)) {
+    checkedJs.add(absolute);
+    const result = spawnSync(process.execPath, ['--check', absolute], { encoding: 'utf8' });
+    if (result.status !== 0) failures.push('Erro de sintaxe em ' + clean + ': ' + (result.stderr || result.stdout || 'node --check falhou').trim());
+  }
 }
 
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
