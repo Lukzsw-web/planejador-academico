@@ -25,12 +25,25 @@
   var ABREV = { oq: 'o que', oque: 'o que', oq_: 'o que', 'o q': 'o que', pq: 'por que', vc: 'voce', vcs: 'voces', tb: 'tambem', tbm: 'tambem', td: 'tudo',
     n: 'nao', nn: 'nao', naum: 'nao', nd: 'nada', mt: 'muito', mto: 'muito', pra: 'para', qnt: 'quanto', qto: 'quanto', dps: 'depois', hj: 'hoje', blz: 'beleza',
     vlw: 'valeu', obg: 'obrigado', flw: 'falou', dnv: 'de novo', msm: 'mesmo', tmb: 'tambem', cmo: 'como', xplica: 'explica', explik: 'explica', q: 'que', e: 'e', eh: 'e', ta: 'esta' };
+  // Alongamento de letras ("oii", "ooi", "obrigadoo", "beem"): letras repetidas, caixa e erro de digitação não mudam o sentido.
+  // Três ou mais repetições já são resumidas antes (FarmaGirias); aqui entram as repetições em dobro, que também aparecem em
+  // palavras legítimas (carro, passo, massa). Por isso só se reduz quando a palavra NÃO existe como está e a versão reduzida é uma
+  // palavra conhecida do léxico abaixo: "carro" e "massa" nunca são tocadas.
+  var LEXICO = {};
+  ('oi ola opa eae salve sim nao bom boa dia tarde noite ok tchau valeu obrigado obrigada beleza tudo bem muito mais menos quem voce como que por quando onde ' +
+   'tipo ne hm ah uh eh ai nada top show legal certo entendi calma pronto fala flw vlw obg blz mesmo agora ainda depois antes hoje amanha ' +
+   'por favor desculpa foi isso aqui ali la ele ela eu tu nos').split(' ').forEach(function (w) { LEXICO[w] = 1; });
+  function alongamento(w) {
+    if (!/([a-z])\1/.test(w) || LEXICO[w] === 1 || w.length > 14) return w;
+    var r = w.replace(/([a-z])\1+/g, '$1');
+    return r.length >= 2 && LEXICO[r] === 1 ? r : w;
+  }
   function normalizar(original) {
     original = String(original == null ? '' : original);
     var t = semAcento(original).replace(/[^a-z0-9%\/.,+\-*^=()\s?]/g, ' ');
     var g = root.FarmaGirias;
     try { if (g && g.normalizar) t = semAcento(g.normalizar(original)); } catch (_) { /* usa a normalização simples */ }
-    t = t.replace(/([a-z])\1{2,}/g, '$1$1').replace(/\s+/g, ' ').trim();   // "aaaah" -> "aah"
+    t = t.replace(/([a-z])\1{2,}/g, '$1$1').replace(/[a-z]+/g, alongamento).replace(/\s+/g, ' ').trim();   // "aaaah" -> "aah"; "oii" -> "oi"
     var toks = t.replace(/[?!.,;:]+/g, ' ').split(' ').filter(Boolean).map(function (x) { return ABREV[x] !== undefined ? ABREV[x] : x; });
     var n = toks.join(' ').replace(/\bo q\b/g, 'o que').replace(/\s+/g, ' ').trim();
     return { original: original, normalizado: n, tokens: n ? n.split(' ') : [] };
@@ -337,6 +350,6 @@
     return { html: corpo, chips: chips };
   }
 
-  root.FarmaInterp = { versao: '1.0.0', normalizar: normalizar, preparar: preparar, esclarecer: esclarecer, _reescrever: reescrever };
+  root.FarmaInterp = { versao: '1.0.0', alongamento: alongamento, normalizar: normalizar, preparar: preparar, esclarecer: esclarecer, _reescrever: reescrever };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.FarmaInterp;
 })(typeof window !== 'undefined' ? window : globalThis);

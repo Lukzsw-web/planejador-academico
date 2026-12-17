@@ -422,8 +422,10 @@
     var original = String(raw == null ? '' : raw);
     var s = original.replace(/([a-zà-úA-ZÀ-Ú])\1{2,}/g, '$1');          // letras repetidas (oiii, kkkk); dígitos ficam
     var base = M.busca.norm(s), tokens = [], corrigidas = [];
+    var alo = typeof window !== 'undefined' && window.FarmaInterp && window.FarmaInterp.alongamento;
     base.split(' ').forEach(function (t) {
       if (!t) return;
+      if (alo) t = alo(t);   // "ooi" -> "oi", "obrigadoo" -> "obrigado": letras repetidas não mudam o sentido
       if (ABREV[t] !== undefined) { var e = ABREV[t]; if (e !== t) corrigidas.push({ de: t, para: e }); e.split(' ').forEach(function (x) { tokens.push(x); }); return; }
       var c = corrigirPista(t); if (c !== t) corrigidas.push({ de: t, para: c });
       tokens.push(c);
@@ -1155,6 +1157,7 @@
   function esc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 
   function preparar(interp, texto) {
+    texto = String(texto == null ? '' : texto).replace(/([a-zà-úA-ZÀ-Ú])\1{2,}/g, '$1');   // "atppp", "oooo": letras alongadas não atrapalham a busca
     var consulta = texto + ' ' + (interp.conceitos || []).map(function (c) { return c.termo; }).join(' ') + ' ' + (interp.farmacos || []).join(' ');
     var b = M.busca.buscar(consulta, { categorias: interp.categorias || [] });
     return b;

@@ -9,7 +9,7 @@ function txt(h) { return String(h || "").replace(/<[^>]+>/g, " ").replace(/\s+/g
 // 1. normalização: original e normalizado coexistem
 var n = I.normalizar("OIIII, oq é Farmacologia?");
 eq("original preservado", n.original, "OIIII, oq é Farmacologia?");
-eq("normalizado", n.normalizado, "oii o que e farmacologia");
+eq("normalizado", n.normalizado, "oi o que e farmacologia");
 eq("abreviação n", I.normalizar("n entendi").normalizado, "nao entendi");
 eq("acentos", I.normalizar("farmacocinética").normalizado, "farmacocinetica");
 
@@ -93,6 +93,16 @@ eq("gíria não mexe em 'tipo de'", can("qual o tipo de excipiente?"), null);
     var mm = Calc.massaMolar(c[0]).mm; eq("massa molar " + c[0] + " (pacote x motor, tolerância 0,05)", Math.abs(mm - esp) < 0.05, true);
   });
 })();
+
+// 12. alongamento de letras: repetição, caixa e erro de digitação não mudam o sentido
+["oi","ooooooooooi","oiiiiiiii","OIII","oii","ooi","OOOOI","Oiii!","oI"].forEach(function (x) { eq("alongamento oi: " + x, I.normalizar(x).normalizado, "oi"); });
+eq("obrigadoo", I.normalizar("obrigadoo").normalizado, "obrigado");
+eq("beemm", I.normalizar("tudo beem?").normalizado, "tudo bem");
+eq("bom dia alongado", I.normalizar("bommm diiia").normalizado, "bom dia");
+eq("oii tudo bem", I.normalizar("oii tudo bem?").normalizado, "oi tudo bem");
+// palavras legítimas com letra dobrada não são tocadas
+["carro", "passo", "massa", "arroz", "aluno", "pessoa", "doze", "assar", "mm"].forEach(function (x) { eq("preserva " + x, I.normalizar(x).normalizado, x); });
+eq("alongamento não toca números", I.normalizar("100 mm 22").normalizado, "100 mm 22");
 console.log("passaram: " + pass + "  falharam: " + fail);
 if (falhas.length) console.log("\n" + falhas.join("\n\n"));
 process.exit(fail ? 1 : 0);

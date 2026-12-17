@@ -31,6 +31,8 @@
   var ABREV = { oq: 'o que', pq: 'por que', vc: 'voce', vcs: 'voces', tb: 'tambem', tbm: 'tambem', n: 'nao', nn: 'nao', q: 'que', mt: 'muito', td: 'tudo', dnv: 'de novo', hj: 'hoje', pra: 'para', msm: 'mesmo' };
   function norm(s) {
     var t = sa(s).replace(/[^a-z0-9%\/.,+\-*^=()\s?!]/g, ' ').replace(/([a-z])\1{2,}/g, '$1$1').replace(/\s+/g, ' ').trim();
+    var al = root.FarmaInterp && root.FarmaInterp.alongamento;   // "oii" -> "oi", "obrigadoo" -> "obrigado" (léxico da camada de interpretação)
+    if (al) t = t.replace(/[a-z]+/g, al);
     return t.split(' ').map(function (w) { var b = w.replace(/[?!.,;:]+$/, ''); return ABREV[b] !== undefined ? ABREV[b] + w.slice(b.length) : w; }).join(' ');
   }
   function toks(n) { return n.replace(/[?!.,;:()]+/g, ' ').split(' ').filter(Boolean); }

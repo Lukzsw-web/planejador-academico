@@ -600,8 +600,9 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
   }
   function fuzzyNorm(raw) {
     var out = [];
-    norm(raw).replace(/(.)\1{2,}/g, '$1$1').split(' ').forEach(function (t) {
+    norm(raw).replace(/([a-z])\1{2,}/g, '$1').replace(/(.)\1{2,}/g, '$1$1').split(' ').forEach(function (t) {
       if (!t) return;
+      var al = window.FarmaInterp && window.FarmaInterp.alongamento; if (al) t = al(t);   // "ooi" -> "oi", "obrigadoo" -> "obrigado"; letras repetidas não mudam o sentido
       if (ABBR[t] !== undefined) { out.push(ABBR[t]); return; }
       out.push(snapWord(t));
     });
@@ -2004,8 +2005,13 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
     setChips([]);
     var typing = typingAtual = addBot('<span class="farma-typing" aria-label="FarmacIA está digitando"><i></i><i></i><i></i></span>', 'is-typing');
     var delay = reduceMotion() ? 0 : 380;
+    // Imagens: o texto delas é lido no aparelho (farmacia-ocr.js). Outros arquivos (PDF, documentos) ainda não são lidos.
+    var imgsLer = (!viaIA && !pdfTrat && !awaiting && !(opts && opts.opcao)) ? anexos.filter(function (a) { return a.imagem && a.arquivo; }) : [];
+    var ocrOk = !!(imgsLer.length && window.FarmaOCR && window.FarmaOCR.disponivel());
+    var outrosAnexos = anexos.filter(function (a) { return !(a.imagem && a.arquivo); }).length;
     var nota = (opts && opts.opcao) ? '<p class="farma-source">' + esc(tr('Essa opção ainda está em preparação. Por enquanto, só respondo perguntas escritas.')) + '</p>'
-      : anexos.length ? '<p class="farma-source">' + esc(tr('Ainda não consigo ler imagens nem arquivos anexados. Escreva sua dúvida em texto que eu respondo.')) + '</p>' : '';
+      : (anexos.length && (outrosAnexos || (imgsLer.length && !ocrOk))) ? '<p class="farma-source">' + esc(tr(outrosAnexos ? 'Leio o texto de imagens, mas ainda não leio PDF nem outros arquivos anexados.' : 'Este navegador não consegue ler imagens. Escreva sua dúvida em texto que eu respondo.')) + '</p>' : '';
+    var preOCR = '', veioDeImagem = false;
     window.setTimeout(function () {
       if (meu !== runId) return;
       var preFala = '';   // declarada aqui: no caminho "só anexos" ela ainda não existia e virava o texto "undefined" antes da resposta
@@ -2018,65 +2024,113 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
         busy = false; avisarOcupado();
       };
       if (opts && opts.tratado) { typing.remove(); typingAtual = null; busy = false; avisarOcupado(); return; }   // quem tratou o envio (ex.: conversor de PDF) responde sozinho
-      if (!q) {   // só anexos, sem texto: não há pergunta para o motor responder
-        nota = '';
-        finishNota(R(falaMidia(nMidias || 1), []));
-        return;
-      }
-      var res, calculado = null, qc = q, qCalc = q, dialogoIA = null;
-      preFala = '';
-      // Camada central de interpretação (farmacia-interpretacao.js): normaliza, entende conversa/gíria/pedido de ajuda e reescreve
-      // frases com ruído ("n entendi oq é X") para a forma que os classificadores entendem. O texto original continua no balão.
-      try {
-        var it0 = (!viaIA && !awaiting && !tema && window.FarmaInterp) ? window.FarmaInterp.preparar(q) : null;
-        if (it0 && it0.resposta && !it0.ia) { finishNota(R(it0.resposta.html, it0.resposta.chips || [])); return; }
-        // relato + pedido de opinião: a resposta local é a reserva; se a IA online puder, ela recebe o texto enxuto (passando pelos mesmos portões de risco e consentimento)
-        if (it0 && it0.resposta && it0.ia) { dialogoIA = it0; qc = it0.ia.texto; }
-        if (it0 && it0.corpo) { qc = it0.corpo; qCalc = it0.corpo; if (it0.prefixo) preFala = '<p>' + esc(it0.prefixo) + '</p>'; }
-        if (it0 && it0.canonico) { qc = it0.canonico; if (it0.prefixo) preFala = '<p>' + esc(it0.prefixo) + '</p>'; }
-      } catch (errI) { console.warn('FarmacIA interpretação:', errI); qc = q; preFala = ''; }
-      ultimoOriginal = q; if (window.FarmaInterp) window.FarmaInterp._ultimo = q;
-      // Motor de cálculo offline (farmacia-calculo.js): contas, conversões, farmácia e notas; só assume o que é conta.
-      // Enunciados longos (várias linhas, dados + pergunta) vão primeiro para o resolvedor de problemas (farmacia-problemas.js);
-      // frases curtas continuam no motor de cálculo, que cai no resolvedor quando pede dados que o enunciado completo já traz.
-      try {
-        // pedido de gráfico de função ("construa o gráfico de f(x) = x^2 - 4"): farmacia-katex.js calcula os pontos com o parser próprio
-        if (!dialogoIA && !viaIA && !awaiting && !tema && window.FarmaGraficoFn) calculado = window.FarmaGraficoFn.tentar(qCalc) || null;
-        if (!calculado && !dialogoIA && !viaIA && !awaiting && !tema && window.FarmaCalculo) {
-          var longoQ = qCalc.trim().split(/\s+/).length >= 14 || /\n/.test(qCalc), probs = window.FarmaProblemas;
-          if (longoQ && probs) calculado = probs.tentar(qCalc);
-          if (!calculado) calculado = window.FarmaCalculo.tentar(qCalc);
-          if (probs && (!calculado || calculado.id === 'pedido')) { var pp = probs.tentar(qCalc); if (pp) calculado = pp; }
-        }
-      } catch (errC) { console.warn('FarmacIA cálculo:', errC); calculado = null; }
-      if (calculado) {
-        var chipsC = calculado.chips || [];
-        finishNota(R(calculado.html, chipsC));
-        return;
-      }
-      // Camada química (farmacia-quimica.js): pedidos de estrutura/SMILES. O RDKit é carregado só aqui, sob demanda;
-      // a resposta é uma Promise (carregar o motor leva tempo) e o desenho é feito depois, em hidratar().
-      try {
-        var quim = (!dialogoIA && !viaIA && !awaiting && !tema && window.FarmaQuimica) ? (window.FarmaQuimica.tentar(q) || (qCalc !== q ? window.FarmaQuimica.tentar(qCalc) : null)) : null;
-        if (quim) {
-          if (quim.promessa && typeof quim.promessa.then === 'function') {
-            quim.promessa.then(function (rq) { finishNota(R(rq.html, rq.chips || [])); },
-              function (errQ2) { console.warn('FarmacIA química:', errQ2); finishNota(R(p('Não consegui montar a estrutura agora. Tente de novo em instantes.'), [])); });
-          } else finishNota(R(quim.html, quim.chips || []));
+      var prosseguir = function () {
+        if (!q) {   // só anexos, sem texto: não há pergunta para o motor responder
+          nota = '';
+          finishNota(R(falaMidia(nMidias || 1), []));
           return;
         }
-      } catch (errQ) { console.warn('FarmacIA química:', errQ); }
-      try { res = dialogoIA ? { id: 'topic', html: dialogoIA.resposta.html, chips: dialogoIA.resposta.chips || [], forcarIA: true } : viaIA ? iaIndisponivel() : respond(qc); if (tema && res) res.forcarIA = true; } catch (err) {
-        console.warn('FarmacIA:', err);
-        res = R(p('Tive um problema para responder essa. Tente reformular a pergunta, por favor.'));
-      }
-      var finish = finishNota;
-      // Camada v2 (farmacia-ia.js): pode assumir perguntas de conteúdo (RAG + IA online) e devolve uma Promise.
-      var orq = window.FarmaMod && window.FarmaMod.orquestrador, pending = null;
-      try { pending = orq && !(viaIA && awaiting) ? orq.interceptar(qc, viaIA ? { id: 'unknown', html: res.html, chips: res.chips, forcarIA: true } : res) : null; } catch (err2) { console.warn('FarmacIA v2:', err2); pending = null; }
-      if (pending && typeof pending.then === 'function') {
-        pending.then(function (r2) { finish(r2 || res); }, function (err3) { console.warn('FarmacIA v2:', err3); finish(res); });
-      } else finish(res);
+        var res, calculado = null, qc = q, qCalc = q, dialogoIA = null;
+        preFala = preOCR;
+        // Camada central de interpretação (farmacia-interpretacao.js): normaliza, entende conversa/gíria/pedido de ajuda e reescreve
+        // frases com ruído ("n entendi oq é X") para a forma que os classificadores entendem. O texto original continua no balão.
+        try {
+          var it0 = (!viaIA && !awaiting && !tema && !veioDeImagem && window.FarmaInterp) ? window.FarmaInterp.preparar(q) : null;
+          if (it0 && it0.resposta && !it0.ia) { finishNota(R(it0.resposta.html, it0.resposta.chips || [])); return; }
+          // relato + pedido de opinião: a resposta local é a reserva; se a IA online puder, ela recebe o texto enxuto (passando pelos mesmos portões de risco e consentimento)
+          if (it0 && it0.resposta && it0.ia) { dialogoIA = it0; qc = it0.ia.texto; }
+          if (it0 && it0.corpo) { qc = it0.corpo; qCalc = it0.corpo; if (it0.prefixo) preFala = preOCR + '<p>' + esc(it0.prefixo) + '</p>'; }
+          if (it0 && it0.canonico) { qc = it0.canonico; if (it0.prefixo) preFala = preOCR + '<p>' + esc(it0.prefixo) + '</p>'; }
+        } catch (errI) { console.warn('FarmacIA interpretação:', errI); qc = q; preFala = preOCR; }
+        ultimoOriginal = q; if (window.FarmaInterp) window.FarmaInterp._ultimo = q;
+        // Motor de cálculo offline (farmacia-calculo.js): contas, conversões, farmácia e notas; só assume o que é conta.
+        // Enunciados longos (várias linhas, dados + pergunta) vão primeiro para o resolvedor de problemas (farmacia-problemas.js);
+        // frases curtas continuam no motor de cálculo, que cai no resolvedor quando pede dados que o enunciado completo já traz.
+        try {
+          // pedido de gráfico de função ("construa o gráfico de f(x) = x^2 - 4"): farmacia-katex.js calcula os pontos com o parser próprio
+          if (!dialogoIA && !viaIA && !awaiting && !tema && window.FarmaGraficoFn) calculado = window.FarmaGraficoFn.tentar(qCalc) || null;
+          if (!calculado && !dialogoIA && !viaIA && !awaiting && !tema && window.FarmaCalculo) {
+            var longoQ = qCalc.trim().split(/\s+/).length >= 14 || /\n/.test(qCalc), probs = window.FarmaProblemas;
+            if (longoQ && probs) calculado = probs.tentar(qCalc);
+            if (!calculado) calculado = window.FarmaCalculo.tentar(qCalc);
+            if (probs && (!calculado || calculado.id === 'pedido')) { var pp = probs.tentar(qCalc); if (pp) calculado = pp; }
+          }
+        } catch (errC) { console.warn('FarmacIA cálculo:', errC); calculado = null; }
+        if (calculado) {
+          var chipsC = calculado.chips || [];
+          finishNota(R(calculado.html, chipsC));
+          return;
+        }
+        // Camada química (farmacia-quimica.js): pedidos de estrutura/SMILES. O RDKit é carregado só aqui, sob demanda;
+        // a resposta é uma Promise (carregar o motor leva tempo) e o desenho é feito depois, em hidratar().
+        try {
+          var quim = (!dialogoIA && !viaIA && !awaiting && !tema && window.FarmaQuimica) ? (window.FarmaQuimica.tentar(q) || (qCalc !== q ? window.FarmaQuimica.tentar(qCalc) : null)) : null;
+          if (quim) {
+            if (quim.promessa && typeof quim.promessa.then === 'function') {
+              quim.promessa.then(function (rq) { finishNota(R(rq.html, rq.chips || [])); },
+                function (errQ2) { console.warn('FarmacIA química:', errQ2); finishNota(R(p('Não consegui montar a estrutura agora. Tente de novo em instantes.'), [])); });
+            } else finishNota(R(quim.html, quim.chips || []));
+            return;
+          }
+        } catch (errQ) { console.warn('FarmacIA química:', errQ); }
+        try { res = dialogoIA ? { id: 'topic', html: dialogoIA.resposta.html, chips: dialogoIA.resposta.chips || [], forcarIA: true } : viaIA ? iaIndisponivel() : respond(qc); if (tema && res) res.forcarIA = true; } catch (err) {
+          console.warn('FarmacIA:', err);
+          res = R(p('Tive um problema para responder essa. Tente reformular a pergunta, por favor.'));
+        }
+        var finish = finishNota;
+        // Camada v2 (farmacia-ia.js): pode assumir perguntas de conteúdo (RAG + IA online) e devolve uma Promise.
+        var orq = window.FarmaMod && window.FarmaMod.orquestrador, pending = null;
+        try { pending = orq && !(viaIA && awaiting) ? orq.interceptar(qc, viaIA ? { id: 'unknown', html: res.html, chips: res.chips, forcarIA: true } : res) : null; } catch (err2) { console.warn('FarmacIA v2:', err2); pending = null; }
+        if (pending && typeof pending.then === 'function') {
+          pending.then(function (r2) { finish(r2 || res); }, function (err3) { console.warn('FarmacIA v2:', err3); finish(res); });
+        } else finish(res);
+      };
+      var lerImagens = function () {
+        var bolha = typing.querySelector('.farma-bubble'), st = document.createElement('span');
+        st.className = 'farma-ocr-status'; st.setAttribute('role', 'status'); st.textContent = tr('Preparando o leitor de imagens… (só na primeira vez ele é baixado)');
+        if (bolha) bolha.appendChild(st);
+        var aoProgresso = function (pg) {
+          if (meu !== runId) return;
+          var n = pg.total > 1 ? ' ' + (pg.indice + 1) + '/' + pg.total : '', pc = Math.round((pg.fracao || 0) * 100);
+          st.textContent = pg.etapa === 'lendo' ? tr('Lendo a imagem') + n + '… ' + pc + '%' : tr('Preparando o leitor de imagens… (só na primeira vez ele é baixado)');
+        };
+        window.FarmaOCR.ler(imgsLer.map(function (a) { return a.arquivo; }), { aoProgresso: aoProgresso }).then(function (rs) {
+          if (meu !== runId) return;
+          if (st.parentNode) st.parentNode.removeChild(st);
+          var oks = rs.filter(function (r) { return r.ok; }), baixas = rs.filter(function (r) { return r.motivo === 'baixa'; });
+          var temDigito = false, extra = '';
+          if (imgsLer.length > window.FarmaOCR.maxImagens) extra += p(esc(tr('Li só as ' + window.FarmaOCR.maxImagens + ' primeiras imagens.')));
+          var bloco = function (lista) {
+            var txt = lista.map(function (r) { return r.texto; }).join('\n\n'), vis = txt.length > 700 ? txt.slice(0, 700).replace(/\s+\S*$/, '') + '…' : txt;
+            temDigito = /\d/.test(txt);
+            return '<blockquote class="farma-lido"><span class="farma-lido-rot">' + esc(tr('Li na imagem')) + '</span>' + esc(vis).replace(/\n/g, '<br>') + '</blockquote>';
+          };
+          var textoDigitado = q, pergunta = textoDigitado.split(/\s+/).filter(Boolean).length >= 4;
+          if (oks.length) {
+            var lido = oks.map(function (r) { return r.texto; }).join('\n\n');
+            preOCR = bloco(oks) + (temDigito ? '<p class="farma-source">' + esc(tr('Confira se os números e símbolos foram lidos certo; se algo estiver errado, escreva a pergunta corrigida.')) + '</p>' : '') + extra;
+            q = textoDigitado ? textoDigitado + '\n' + lido : lido; veioDeImagem = true; nota = '';
+            prosseguir(); return;
+          }
+          if (baixas.length) {   // há texto, mas incerto: mostra para conferir em vez de responder em cima de um palpite
+            var t = baixas.map(function (r) { return r.texto; }).join('\n\n');
+            nota = '';
+            finishNota(R(bloco(baixas) + p(esc(tr('Li com pouca certeza, então não vou responder em cima de um palpite. Se o texto acima estiver certo, use-o; senão, mande uma foto mais nítida, reta e bem iluminada.'))) + extra,
+              [{ label: tr('Usar este texto'), q: t.slice(0, 1500) }]));
+            return;
+          }
+          var m0 = rs[0] ? rs[0].motivo : 'erro', msg;
+          if (m0 === 'rede') msg = 'Não consegui carregar o leitor de imagens. Ele precisa de internet só na primeira vez (cerca de 6 MB); depois funciona offline. Tente de novo conectado ou escreva a dúvida em texto.';
+          else if (m0 === 'formato') msg = 'Não consegui abrir essa imagem. Fotos em formato HEIC (iPhone) podem não abrir; tente JPG ou PNG.';
+          else if (m0 === 'tempo') msg = 'A leitura demorou demais neste aparelho. Tente uma imagem menor ou com menos texto.';
+          else if (m0 === 'sem-texto' || m0 === 'ilegivel') msg = 'Não achei texto legível nessa imagem. Eu só leio texto (enunciados, slides, caderno impresso); não interpreto desenhos nem esquemas, e letra de mão sai mal.';
+          else msg = 'Tive um problema para ler essa imagem. Tente de novo ou escreva a dúvida em texto.';
+          nota = '';
+          if (pergunta) { preOCR = p(esc(tr(msg))); prosseguir(); return; }   // havia uma pergunta escrita: responde a ela e avisa da imagem
+          finishNota(R(p(esc(tr(msg))) + extra, []));
+        }, function (errO) { console.warn('FarmacIA OCR:', errO); if (meu !== runId) return; if (st.parentNode) st.parentNode.removeChild(st); nota = ''; finishNota(R(p(esc(tr('Tive um problema para ler essa imagem. Tente de novo ou escreva a dúvida em texto.'))), [])); });
+      };
+      if (ocrOk) lerImagens(); else prosseguir();
     }, delay);
   }
 

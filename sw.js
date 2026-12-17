@@ -3,7 +3,11 @@
  *   tempo, e cache como reserva offline. Assim uma correção publicada chega na próxima abertura, sem depender de
  *   número de versão nos nomes dos arquivos.
  * Fontes, imagens e ícones (não mudam): cache primeiro.
- * Motor químico (RDKit_minimal.js / RDKit_minimal.wasm, ~7,4 MB): incluído no cache inicial para uso offline imediato.
+ * Motor químico (RDKit_minimal.js / RDKit_minimal.wasm, ~7,4 MB): fora da instalação, para não pesar no primeiro acesso.
+ *   Entra no cache na primeira vez que a FarmácIA precisa desenhar uma molécula e, dali em diante, é cache primeiro
+ *   (arquivos versionados e imutáveis: baixar de novo a cada abertura seria desperdício de dados no celular).
+ * Leitor de imagens da FarmácIA (tesseract-ocr*.js, tesseract-core*-lstm.wasm.js, por.traineddata, ~6 MB): mesma regra do RDKit, fora da
+ *   instalação, guardado na primeira imagem lida. São arquivos imutáveis; para trocar um deles, troque o nome do arquivo ou o CACHE_NAME.
  * A versão oficial do site mora SÓ em app.js (APP_VERSION); nada aqui precisa ser editado a cada publicação.
  */
 'use strict';
@@ -26,8 +30,7 @@ const FIXED_SHELL = [
   './chirp-heavy.woff2',
   './icon-192.png',
   './icon-512.png',
-  './RDKit_minimal.js',
-  './RDKit_minimal.wasm',
+  './icon-maskable-512.png',
   './fluxograma-curriculo-novo.pdf',
   './fluxograma-curriculo-novo.webp',
   './katex.min.js',   // KaTeX (fórmulas da FarmacIA): carregado sob demanda, guardado para uso offline
@@ -60,57 +63,25 @@ const FIXED_SHELL = [
 // Os scripts e estilos vêm do próprio index.html: acrescentar um arquivo novo lá já o coloca no uso offline.
 async function listAppShell() {
   const urls = new Set(FIXED_SHELL);
-  // Sem conseguir ler o HTML, não há como garantir o cache de todos os módulos.
-  const res = await fetch('./index.html', { cache: 'reload' });
-  if (!res.ok) throw new Error('Não foi possível obter o index.html para montar o cache offline.');
-  const html = await res.text();
-  for (const m of html.matchAll(/<(?:script[^>]*\ssrc|link[^>]*\shref)="([^"#?]+\.(?:js|css))(?:[?#][^"]*)?"/g)) {
-    urls.add('./' + m[1].replace(/^\.\//, ''));
-  }
+  try {
+    const res = await fetch('./index.html', { cache: 'reload' });
+    const html = await res.text();
+    for (const m of html.matchAll(/<(?:script[^>]*\ssrc|link[^>]*\shref)="([^"#?]+\.(?:js|css))(?:[?#][^"]*)?"/g)) urls.add('./' + m[1].replace(/^\.\//, ''));
+  } catch (_) { /* sem rede na instalação: o cache de execução completa depois */ }
   return Array.from(urls);
 }
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
+    // Um arquivo ausente não pode impedir a instalação inteira (addAll falharia por completo).
     const shell = await listAppShell();
-    const failures = [];
-    let next = 0;
-
-    // Limita downloads simultâneos para não sobrecarregar a rede nem o celular.
-    async function worker() {
-      while (true) {
-        const index = next++;
-        if (index >= shell.length) return;
-        const url = shell[index];
-        let stored = false;
-
-        // Duas tentativas por arquivo. Se algum recurso essencial falhar, o SW
-        // não é ativado como se o cache offline estivesse completo.
-        for (let attempt = 0; attempt < 2 && !stored; attempt++) {
-          const controller = new AbortController();
-          const timeoutMs = /\.wasm(?:$|[?#])/.test(url) ? 45000 : 12000;
-          const timer = setTimeout(() => controller.abort(), timeoutMs);
-          try {
-            const response = await fetch(url, { cache: 'reload', signal: controller.signal });
-            if (!response || !response.ok) throw new Error('HTTP ' + (response ? response.status : 'sem resposta'));
-            await cache.put(url, response);
-            stored = true;
-          } catch (error) {
-            if (attempt === 1) failures.push(url + ': ' + (error && error.message ? error.message : 'falha no download'));
-          } finally {
-            clearTimeout(timer);
-          }
-        }
-      }
-    }
-
-    const workers = Math.min(4, shell.length);
-    await Promise.all(Array.from({ length: workers }, () => worker()));
-    if (failures.length) {
-      console.error('[Planejador] Cache offline incompleto:', failures);
-      throw new Error('Não foi possível armazenar todos os recursos do site. A instalação do cache será tentada novamente.');
-    }
+    await Promise.all(shell.map(async url => {
+      try {
+        const response = await fetch(url, { cache: 'reload' });
+        if (response && response.ok) await cache.put(url, response);
+      } catch (_) { /* segue sem esse arquivo */ }
+    }));
     await self.skipWaiting();
   })());
 });
@@ -126,13 +97,13 @@ self.addEventListener('activate', event => {
 });
 
 function fetchWithTimeout(request, ms) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ms);
-  return fetch(request.url, {
-    cache: 'no-cache',
-    credentials: 'same-origin',
-    signal: controller.signal
-  }).finally(() => clearTimeout(timer));
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timeout')), ms);
+    fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' }).then(
+      response => { clearTimeout(timer); resolve(response); },
+      error => { clearTimeout(timer); reject(error); }
+    );
+  });
 }
 
 async function networkFirst(request, cacheKey) {
@@ -177,7 +148,7 @@ self.addEventListener('fetch', event => {
   }
 
   const isStatic = /\.(woff2?|ttf|png|jpg|jpeg|svg|ico|webp)$/i.test(url.pathname)
-    || /\/(RDKit_minimal\.(js|wasm)|pdf-lib\.min\.js|jszip\.min\.js)$/.test(url.pathname);
+    || /\/(RDKit_minimal\.(js|wasm)|pdf-lib\.min\.js|jszip\.min\.js|tesseract-ocr(-worker)?\.min\.js|tesseract-core(-simd)?-lstm\.wasm\.js|por\.traineddata)$/.test(url.pathname);
   event.respondWith((isStatic ? cacheFirst(request) : networkFirst(request))
     .catch(() => new Response('', { status: 504, statusText: 'Offline' })));
 });
