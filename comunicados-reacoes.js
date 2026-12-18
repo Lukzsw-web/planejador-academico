@@ -174,7 +174,19 @@
   function montar(id) {
     var row = document.createElement('div'); row.className = 'cp-acoes'; row.dataset.cid = id; row.setAttribute('role', 'group'); row.setAttribute('aria-label', tr('Reagir ao comunicado'));
     var like = button('like', 'Curtir'), dis = button('dislike', 'Não curtir');
-    row.appendChild(like); row.appendChild(dis);
+    var share = document.createElement('button');
+    share.type = 'button'; share.className = 'rx-btn rx-share';
+    share.setAttribute('aria-label', tr('Compartilhar comunicado'));
+    share.title = tr('Compartilhar comunicado');
+    var shareSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    shareSvg.setAttribute('viewBox', '0 0 24 24'); shareSvg.setAttribute('fill', 'none');
+    shareSvg.setAttribute('stroke', 'currentColor'); shareSvg.setAttribute('stroke-width', '2.1');
+    shareSvg.setAttribute('stroke-linecap', 'round'); shareSvg.setAttribute('stroke-linejoin', 'round');
+    shareSvg.setAttribute('aria-hidden', 'true'); shareSvg.classList.add('rx-ico');
+    var sharePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    sharePath.setAttribute('d', 'M18 8a3 3 0 1 0-2.83-4M6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm12-7a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM8.6 16.2l6.8-4.4M8.6 17.8l6.8-4.4');
+    shareSvg.appendChild(sharePath); share.appendChild(shareSvg);
+    row.appendChild(like); row.appendChild(dis); row.appendChild(share);
     // Sem foco ao tocar: o botão não fica "selecionado" (o foco do teclado continua funcionando).
     row.addEventListener('mousedown', function (e) { if (e.target.closest('.rx-btn')) e.preventDefault(); });
     // Segurar o dedo (ou o botão do mouse) por ~0,5 s num botão mostra o balão com o que ele significa; soltar depois disso não reage.
@@ -188,7 +200,16 @@
     row.addEventListener('pointermove', function (e) { if (seg && Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) > 10) { clearTimeout(seg); seg = 0; } });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { row.addEventListener(n, soltar); });
     row.addEventListener('contextmenu', function (e) { if (e.target.closest('.rx-btn')) e.preventDefault(); });
-    row.addEventListener('click', function (e) { var b = e.target.closest('.rx-btn'); if (!b || !row.contains(b)) return; e.stopPropagation(); if (seguro) { seguro = false; return; } react(id, b.dataset.rx, b); if (e.detail > 0) b.blur(); });
+    row.addEventListener('click', function (e) {
+      var b = e.target.closest('.rx-btn'); if (!b || !row.contains(b)) return;
+      e.stopPropagation();
+      if (seguro) { seguro = false; return; }
+      if (b.classList.contains('rx-share')) {
+        var api = C();
+        if (api && typeof api.compartilhar === 'function') api.compartilhar(id, row.closest('.cp-card'));
+      } else react(id, b.dataset.rx, b);
+      if (e.detail > 0) b.blur();
+    });
     // Desenha na própria linha: ela ainda não está na página, então paint(id) não a encontraria (as reações "sumiam" ao voltar para a aba).
     paintRow(row, id); want(id); return row;
   }
