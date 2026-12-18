@@ -302,7 +302,7 @@
       return new Promise(function(ok,fail){cv.toBlob(function(blob){blob?ok(blob):fail(new Error('Falha ao exportar imagem.'));},'image/png');});
     });
   }
-  function gerarImagem() {
+  function gerarImagem(elemento) {\n    if (elemento && elemento !== $('planner-card')) return gerarImagemElemento(elemento);
     var card = $('planner-card'); if (!card) return Promise.reject(new Error('sem cartão'));
     fecharTip();
     var ed = card.querySelector('.pcard-name-in'); if (ed) ed.blur();
