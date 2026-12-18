@@ -1396,7 +1396,7 @@
   }
   function consentHTML() {
     return p('<strong>Quer que eu use IA online para explicar melhor' + (nomeHTML() ? ', ' + nomeHTML() : '') + '?</strong>') +
-      p('Só para perguntas de conteúdo de Farmácia. Ao permitir, enviamos ao serviço de IA a sua pergunta, as últimas mensagens (resumidas), trechos do material usado e o seu período e turno, se estiverem no perfil. <strong>Não enviamos</strong> nome, pronome, foto, notas nem as matérias que você marcou. Dá para desligar quando quiser.');
+      p('Só para perguntas de conteúdo de Farmácia. Ao permitir, enviamos ao serviço de IA a sua pergunta (se ela veio de uma imagem, o <strong>texto lido</strong> dela; a foto nunca é enviada), as últimas mensagens (resumidas), trechos do material usado e o seu período e turno, se estiverem no perfil. <strong>Não enviamos</strong> nome, pronome, foto, notas nem as matérias que você marcou. Dá para desligar quando quiser.');
   }
   var CHIPS_CONSENT = [{ label: 'Permitir IA online', q: 'Permitir IA online' }, { label: 'Só offline', q: 'Usar só offline' }, { label: 'O que é enviado?', q: 'O que é enviado?' }];
   function avisoFalha(e) {

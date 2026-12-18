@@ -12,6 +12,13 @@ const GERADOR = `window.__img = async function (kind) {
   const c = document.createElement('canvas'), x = c.getContext('2d'); let tipo = 'image/png', q;
   const texto = (linhas, px, cor, x0, y0, lh) => { x.fillStyle = cor; x.font = px + 'px Arial, Helvetica, sans-serif'; linhas.forEach((t, i) => x.fillText(t, x0, y0 + i * lh)); };
   if (kind === 'enunciado') { c.width = 1000; c.height = 240; x.fillStyle = '#fff'; x.fillRect(0, 0, 1000, 240); texto(ENUN, 30, '#111', 40, 90, 54); }
+  else if (kind === 'mg') { c.width = 1100; c.height = 220; x.fillStyle = '#fff'; x.fillRect(0, 0, 1100, 220); texto(['Questão 2. Calcule a dose de 15 Mg/kg para um paciente', 'de 60 kg e responda em miligramas por dose.'], 30, '#111', 40, 80, 54); }
+  else if (kind === 'tabela') {
+    c.width = 900; c.height = 300; x.fillStyle = '#fbfaf6'; x.fillRect(0, 0, 900, 300); x.strokeStyle = '#1a1a1a'; x.lineWidth = 2;
+    const cols = [30, 330, 600, 870], rows = [20, 80, 150, 220, 280];
+    rows.forEach(r => { x.beginPath(); x.moveTo(cols[0], r); x.lineTo(cols[3], r); x.stroke(); }); cols.forEach(q => { x.beginPath(); x.moveTo(q, rows[0]); x.lineTo(q, rows[3]); x.stroke(); });
+    [['Fármaco', 'Dose', 'Intervalo'], ['Dipirona', '500 mg', '6 h'], ['Paracetamol', '750 mg', '8 h']].forEach((l, i) => l.forEach((t, j) => texto([t], 30, '#1a1a1a', cols[j] + 16, rows[i] + 48, 0)));
+  }
   else if (kind === 'foto') {
     c.width = 1100; c.height = 420; x.fillStyle = '#555'; x.fillRect(0, 0, 1100, 420); x.save(); x.translate(550, 210); x.rotate(2.2 * Math.PI / 180); x.translate(-450, -140);
     const g = x.createLinearGradient(0, 0, 900, 0); g.addColorStop(0, '#f2efe6'); g.addColorStop(.55, '#d6d2c6'); g.addColorStop(1, '#9d9a90'); x.fillStyle = g; x.fillRect(0, 0, 900, 280);
@@ -77,10 +84,57 @@ async function enviarPeloChat(pg, kinds, texto) {   // anexa pelo input real e e
   T('progresso informado e termina em "lendo"', prog.length > 0 && /^lendo:/.test(prog[prog.length - 1]), prog.slice(-3));
   T('nenhuma requisição saiu do aparelho durante as leituras', externos.length === nExt0, externos.slice(nExt0));
 
+  // ---------- 1a. estrutura: tabela com grade mantém linhas e colunas ----------
+  r = (await ler(pg, ['tabela']))[0];
+  T('tabela com grade: linhas e colunas preservadas ("Dipirona | 500 mg")', r.ok && r.tabela === true && /Dipirona \| 500 mg \|/.test(r.texto) && /Paracetamol \| 750 mg/.test(r.texto) && r.texto.split('\n').length >= 3, r);
+  T('tabela: a grade foi apagada antes de ler (correção registrada)', (r.correcoes || []).includes('grade de tabela'), r.correcoes);
+  r = (await ler(pg, ['mg']))[0];
+  T('"15 Mg/kg" é lido E sinalizado como dúvida de gravidade alta (sem corrigir o texto)', r.ok && /15 Mg\/kg/.test(r.texto) && r.precisaConfirmar === true && r.alertas.some(a => a.tipo === 'unidade-caixa' && a.sugestao === '15 mg/kg'), { t: r.texto, a: r.alertas });
+  r = (await ler(pg, ['enunciado']))[0];
+  // 'incerta' vem da confiança do motor (ex.: NaCl), não de regra: é um sinal legítimo, mas nunca bloqueia
+  T('texto limpo: nenhum alerta de regra (fórmula/unidade/número) e nada bloqueia a resposta', r.ok && r.precisaConfirmar === false && r.alertas.every(a => a.tipo === 'incerta'), r.alertas);
+
+  // ---------- 1b. segunda leitura adaptativa, Worker, limites de tempo ----------
+  r = (await ler(pg, ['enunciado']))[0];
+  T('imagem limpa: UMA passada só (não gasta a segunda leitura sem necessidade)', r.ok && r.passadas === 1, { passadas: r.passadas, desigual: r.desigual, conf: r.confianca });
+  r = (await ler(pg, ['sombra']))[0];
+  T('sombra forte: a segunda leitura adaptativa é acionada pela iluminação desigual', r.passadas === 2 && r.desigual >= 1.5, { passadas: r.passadas, desigual: r.desigual });
+  r = (await pg.evaluate(async () => (await window.FarmaOCR.ler([await window.__img('sombra')], { semMelhoria: true }))[0]));
+  T('semMelhoria: respeita o pedido e faz uma passada', r.passadas === 1, r);
+  let est = await pg.evaluate(() => window.FarmaOCR.estado());
+  T('Worker fica carregado entre leituras (reaproveitado)', est.worker === true, est);
+  const enc0 = est.encerrados;
+  await pg.evaluate(() => window.FarmaOCR.parar());
+  est = await pg.evaluate(() => window.FarmaOCR.estado());
+  T('parar() encerra o Worker e libera a memória', est.worker === false && est.encerrados === enc0 + 1, est);
+  r = (await ler(pg, ['enunciado']))[0];
+  T('depois de parar(), a leitura seguinte recria o Worker e funciona', r.ok, r);
+  await pg.evaluate(() => window.FarmaOCR._config({ ocioso: 400 }));
+  await ler(pg, ['enunciado']);
+  est = await pg.evaluate(() => window.FarmaOCR.estado());
+  T('depois de ler, aguarda a ociosidade (Worker ainda vivo)', est.worker === true && est.ocioso === true, est);
+  await pg.waitForTimeout(1200);
+  est = await pg.evaluate(() => window.FarmaOCR.estado());
+  T('ocioso: o Worker é encerrado sozinho', est.worker === false && est.ocioso === false, est);
+  r = (await ler(pg, ['enunciado']))[0];
+  T('depois do encerramento por ociosidade, volta a funcionar', r.ok, r);
+  await pg.evaluate(() => window.FarmaOCR._config({ ocioso: 90000 }));
+  const concorrentes = await pg.evaluate(async () => { const a = [await window.__img('enunciado')], b = [await window.__img('slide')]; const rs = await Promise.all([window.FarmaOCR.ler(a), window.FarmaOCR.ler(b)]); return rs.map(x => x[0].texto.slice(0, 20)); });
+  T('duas leituras ao mesmo tempo são enfileiradas (concorrência 1) e ambas terminam certas', /Questão 3/.test(concorrentes[0]) && /Farmaco/.test(concorrentes[1]), concorrentes);
+  await pg.evaluate(() => window.FarmaOCR._config({ tempoMax: 60 }));
+  r = (await ler(pg, ['enunciado']))[0];
+  T('estouro de tempo: motivo "tempo", sem resultado falso', !r.ok && r.motivo === 'tempo' && r.texto === '', r);
+  est = await pg.evaluate(() => window.FarmaOCR.estado());
+  T('depois do estouro de tempo o Worker é descartado (pode estar travado)', est.worker === false, est);
+  await pg.evaluate(() => window.FarmaOCR._config({ tempoMax: 100000 }));
+  r = (await ler(pg, ['enunciado']))[0];
+  T('recupera do estouro de tempo na leitura seguinte', r.ok, r);
+
   // ---------- 2. dentro do chat, como o aluno usa ----------
   let c = await enviarPeloChat(pg, ['enunciado']);
   T('chat: mostra o que leu', c.lido && /LI NA IMAGEM/i.test(c.txt) && /250 mL/.test(c.txt), c.txt);
   T('chat: pede para conferir números', /Confira se os números/.test(c.txt), c.txt);
+  T('chat: com a IA online desligada, NÃO diz que o texto pode ser enviado', !/IA online está ligada/.test(c.txt), c.txt);
   T('chat: a leitura vira pergunta e é resolvida pelo motor de problemas', /solução percentual|0,9 ?%/i.test(c.txt) && /DESENVOLVIMENTO|Dados/i.test(c.txt), c.txt);
   c = await enviarPeloChat(pg, ['sombra']);
   T('chat: imagem de dose é lida e resolvida', c.lido && /15 mg\/kg/.test(c.txt) && /(900|dose)/i.test(c.txt), c.txt);
@@ -128,6 +182,47 @@ async function enviarPeloChat(pg, kinds, texto) {   // anexa pelo input real e e
   r = (await ler(p3, ['enunciado']))[0];
   T('OFFLINE: lê a imagem sem nenhuma rede', r.ok && /Qual a massa de NaCl/.test(r.texto), r);
   await ctx3.close();
+
+  // ---------- 4b. dúvida de gravidade alta: o chat para, aponta o trecho e pede confirmação ----------
+  {
+    const ctx5 = await b.newContext({ viewport: { width: 400, height: 820 }, serviceWorkers: 'block' });
+    await ctx5.route('**/*', r => { const u = r.request().url(); if (/^(http:\/\/localhost|data:|blob:)/.test(u)) r.continue(); else r.abort(); });
+    const p5 = await ctx5.newPage(); p5.on('pageerror', e => { if (/importScripts/.test(e.message)) return; falhas++; console.log('ERRO NA PÁGINA:', e.message); });
+    await p5.addInitScript(() => { try { localStorage.setItem('farmacia_nome', 'Teste'); localStorage.setItem('planejador_onboarded_v1', '1'); } catch (_) {} });
+    await p5.addInitScript(GERADOR); await p5.goto(URL); await p5.waitForTimeout(1500); await p5.click('#bottom-nav-farmacia'); await p5.waitForTimeout(1200);
+    for (const q of ['Maria', 'ela']) { await p5.evaluate(q => window.FarmacIA.ask(q), q); await p5.waitForTimeout(600); }
+    const cc = await enviarPeloChat(p5, ['mg']);
+    const marca = await p5.evaluate(() => { const m = [...document.querySelectorAll('#farma-messages .farma-msg.is-bot')].pop(); return { marcas: [...m.querySelectorAll('mark.farma-duvida')].map(e => e.textContent), chips: [...document.querySelectorAll('#farma-chips .farma-chip')].map(e => e.textContent), lido: m.querySelector('.farma-lido') && m.querySelector('.farma-lido').textContent }; });
+    T('chat: pede confirmação antes de responder ("Antes de responder, confira")', /Antes de responder, confira/.test(cc.txt), cc.txt);
+    T('chat: o trecho duvidoso "15 Mg/kg" aparece destacado, e o texto lido segue intacto', marca.marcas.some(t => /15 Mg\/kg/.test(t)) && /15 Mg\/kg/.test(marca.lido || ''), marca);
+    T('chat: mostra a hipótese "(talvez seja 15 mg/kg)" sem aplicá-la sozinho', /talvez seja 15 mg\/kg/.test(cc.txt) && /15 Mg\/kg/.test(marca.lido || ''), cc.txt);
+    T('chat: oferece "Usar este texto" e "Usar com as correções sugeridas"', marca.chips.some(t => /Usar este texto/.test(t)) && marca.chips.some(t => /correções sugeridas/.test(t)), marca.chips);
+    T('chat: não respondeu a conta em cima da leitura duvidosa', !/Identificação do problema|Dados\b/.test(cc.txt), cc.txt);
+    const antes = await p5.evaluate(() => document.querySelectorAll('#farma-messages .farma-msg.is-bot').length);
+    await p5.evaluate(() => { const ch = [...document.querySelectorAll('#farma-chips .farma-chip')].find(e => /correções sugeridas/.test(e.textContent)); window.__ultimoAsk = ch.getAttribute('data-farma-ask'); ch.click(); });
+    await p5.waitForFunction(() => !window.FarmacIA.ocupado(), null, { timeout: 30000, polling: 200 }); await p5.waitForTimeout(500);
+    const depois = await p5.evaluate(() => ({ n: document.querySelectorAll('#farma-messages .farma-msg.is-bot').length, ask: window.__ultimoAsk || '', bot: [...document.querySelectorAll('#farma-messages .farma-msg.is-bot')].pop().innerText }));
+    T('chat: escolher a correção sugerida envia o texto com "15 mg/kg" e a conversa segue', depois.n > antes && /15 mg\/kg/.test(depois.ask || '') && /Identificação do problema|Dados\b/.test(depois.bot), depois);
+    await ctx5.close();
+  }
+
+  // ---------- 5. aviso de processamento online: só quando a IA online está de fato ligada ----------
+  const ctx4 = await b.newContext({ viewport: { width: 400, height: 820 }, serviceWorkers: 'block' });
+  await ctx4.route('**/*', r => { const u = r.request().url(); if (/^(http:\/\/localhost|data:|blob:)/.test(u)) r.continue(); else r.abort(); });
+  const p4 = await ctx4.newPage(); p4.on('pageerror', e => { if (/importScripts/.test(e.message)) return; falhas++; console.log('ERRO NA PÁGINA:', e.message); });
+  await p4.addInitScript(() => { try { localStorage.setItem('farmacia_nome', 'Teste'); localStorage.setItem('planejador_onboarded_v1', '1'); localStorage.setItem('planejador_farma_ia_consent_v1', '1'); } catch (_) {} });
+  await p4.addInitScript(GERADOR);
+  await p4.goto(URL); await p4.waitForTimeout(1500);
+  await p4.click('#bottom-nav-farmacia'); await p4.waitForTimeout(1200);
+  for (const q of ['Maria', 'ela']) { await p4.evaluate(q => window.FarmacIA.ask(q), q); await p4.waitForTimeout(600); }
+  T('IA online ligada neste teste', await p4.evaluate(() => window.FarmaMod.ia.ativada()) === true);
+  c = await enviarPeloChat(p4, ['enunciado']);
+  T('chat: com a IA online ligada, avisa que o TEXTO lido pode ser enviado (e que a foto não)', c.lido && /IA online está ligada/.test(c.txt) && /foto nunca é enviada/.test(c.txt), c.txt);
+  c = await enviarPeloChat(p4, ['vazio']);
+  T('chat: imagem sem texto não gera aviso de envio (nada foi lido)', !/IA online está ligada/.test(c.txt), c.txt);
+  c = await enviarPeloChat(p4, ['enunciado', 'slide', 'enunciado', 'slide']);
+  T('chat: mais de 3 imagens avisa que só leu as 3 primeiras', /Li só as 3 primeiras/.test(c.txt) || c.n <= 3, c.txt && c.txt.slice(0, 200));
+  await ctx4.close();
 
   console.log('e2e leitura de imagens: ' + ok + ' ok, ' + falhas + ' falhas, de ' + (ok + falhas));
   await b.close(); process.exit(falhas ? 1 : 0);

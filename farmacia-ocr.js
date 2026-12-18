@@ -16,8 +16,8 @@
 (function (root) {
   'use strict';
 
-  var ARQ = { lib: 'tesseract-ocr.min.js', worker: 'tesseract-ocr-worker.min.js', coreSimd: 'tesseract-core-simd-lstm.wasm.js', core: 'tesseract-core-lstm.wasm.js' };
-  var MAX_IMAGENS = 3, TEMPO_MAX = 100000, OCIOSO = 90000, LADO_MAX = 2200, LADO_MIN = 1500, CONF_MIN = 70, LETRAS_MIN = 6;
+  var ARQ = { lib: 'tesseract-ocr.min.js', worker: 'tesseract-ocr-worker.min.js', coreSimd: 'tesseract-core-simd-lstm.wasm.js', core: 'tesseract-core-lstm.wasm.js', analise: 'farmacia-ocr-analise.js', validar: 'farmacia-ocr-validar.js' };
+  var MAX_IMAGENS = 3, TEMPO_MAX = 100000, OCIOSO = 90000, LADO_MAX = 2200, LADO_MIN = 1500, CONF_MIN = 70, CONF_ILEGIVEL = 25, LETRAS_MIN = 6;
 
   // Pasta de onde este script foi carregado (a raiz do site, também quando publicado em subpasta no GitHub Pages).
   var BASE = (function () {
@@ -29,23 +29,36 @@
   function contar(re, s) { var m = String(s).match(re); return m ? m.length : 0; }
   // Palavra curta e incerta (1 a 2 letras, confiança baixa) quase sempre é ruído de borda/sombra ("ER", "EE"); as palavras curtas reais do português ficam.
   var CURTAS = /^(a|e|o|é|à|ao|as|os|de|do|da|em|no|na|um|se|ou|eu|me|te|já|há|ex|vs|mg|ml|kg|mm|cm|g|l|h|ph|ii|iv|vi|ix|xi|oh|nh|co|na|k|c|n|p|s|t|x|y|z)$/i;
-  function textoDaLinha(l) {
+  // tabela: colunas separadas por " | " quando o vão entre duas palavras é bem maior que a altura da letra (a estrutura não vira uma sopa de palavras)
+  function juntarComColunas(ws) {
+    var alturas = ws.map(function (w) { return w.bbox ? w.bbox.y1 - w.bbox.y0 : 0; }).filter(Boolean).sort(function (a, b) { return a - b; });
+    var alt = alturas.length ? alturas[Math.floor(alturas.length / 2)] : 0, out = '';
+    ws.forEach(function (w, i) {
+      var t = String(w.text).trim();
+      if (i === 0) { out = t; return; }
+      var gap = (w.bbox && ws[i - 1].bbox) ? w.bbox.x0 - ws[i - 1].bbox.x1 : 0;
+      out += (alt && gap > alt * 1.3 ? ' | ' : ' ') + t;
+    });
+    return out;
+  }
+  function textoDaLinha(l, tabela) {
     if (l.words && l.words.length) {
-      var ps = l.words.filter(function (w) {
+      var ws = l.words.filter(function (w) {
         var t = String(w.text || '').trim(); if (!t) return false;
         if (t.length <= 2 && typeof w.confidence === 'number' && w.confidence < 45 && !/\d/.test(t) && !CURTAS.test(t)) return false;
         return true;
-      }).map(function (w) { return String(w.text).trim(); });
-      return ps.join(' ').replace(/\s+/g, ' ').trim();
+      });
+      if (tabela) return juntarComColunas(ws).replace(/[ \t]+/g, ' ').trim();
+      return ws.map(function (w) { return String(w.text).trim(); }).join(' ').replace(/\s+/g, ' ').trim();
     }
     return String(l.text || '').replace(/\s+/g, ' ').trim();
   }
-  function limparTexto(dados) {
+  function limparTexto(dados, tabela) {
     dados = dados || {};
     var linhas = (dados.lines && dados.lines.length) ? dados.lines : String(dados.text || '').split('\n').map(function (t) { return { text: t, confidence: dados.confidence }; });
     var out = [];
     linhas.forEach(function (l) {
-      var t = textoDaLinha(l); if (!t) return;
+      var t = textoDaLinha(l, tabela); if (!t) return;
       var letras = contar(/[A-Za-zÀ-ÿ0-9]/g, t);
       if (letras < 2) return;                                         // só símbolos: sujeira de borda ou de desenho
       if (typeof l.confidence === 'number' && l.confidence < 30 && letras < 10) return;   // fragmento curto e incerto
@@ -66,6 +79,7 @@
     if (letras < LETRAS_MIN) return 'sem-texto';
     var palavras = String(texto).split(/\s+/).filter(Boolean), boas = palavras.filter(function (w) { return /[A-Za-zÀ-ÿ]{2,}/.test(w) || /\d/.test(w); }).length;
     if (palavras.length >= 4 && boas / palavras.length < 0.5) return 'ilegivel';   // maioria de símbolos soltos: ruído, não vale nem mostrar
+    if (typeof confianca === 'number' && confianca < CONF_ILEGIVEL) return 'ilegivel';   // confiança irrisória: é ruído lido como letras; nem vale mostrar
     return (typeof confianca === 'number' && confianca < CONF_MIN) ? 'baixa' : 'ok';
   }
 
@@ -80,9 +94,14 @@
   }
   function percentil(hist, total, p) { var acc = 0, alvo = total * p; for (var i = 0; i < 256; i++) { acc += hist[i]; if (acc >= alvo) return i; } return 255; }
   // cinza + fundo escuro invertido + correção de sombra (divide pelo fundo local) + esticamento de contraste
-  function melhorar(ctx, w, h) {
+  function melhorar(ctx, w, h, suave) {
     var img = ctx.getImageData(0, 0, w, h), d = img.data, n = w * h, g = new Uint8ClampedArray(n), i, soma = 0;
     for (i = 0; i < n; i++) { var v = (d[i * 4] * 299 + d[i * 4 + 1] * 587 + d[i * 4 + 2] * 114) / 1000; g[i] = v; soma += v; }
+    if (suave) {   // foto granulada (pouca luz): borrão [1 2 1] separável tira o grão sem apagar o traço do texto; só quando o ruído medido é alto
+      var tmp = new Uint8ClampedArray(n), xx, yy;
+      for (yy = 0; yy < h; yy++) for (xx = 0; xx < w; xx++) { var a0 = g[yy * w + (xx > 0 ? xx - 1 : xx)], a1 = g[yy * w + xx], a2 = g[yy * w + (xx < w - 1 ? xx + 1 : xx)]; tmp[yy * w + xx] = (a0 + 2 * a1 + a2) >> 2; }
+      for (yy = 0; yy < h; yy++) for (xx = 0; xx < w; xx++) { var b0 = tmp[(yy > 0 ? yy - 1 : yy) * w + xx], b1 = tmp[yy * w + xx], b2 = tmp[(yy < h - 1 ? yy + 1 : yy) * w + xx]; g[yy * w + xx] = (b0 + 2 * b1 + b2) >> 2; }
+    }
     if (soma / n < 105) for (i = 0; i < n; i++) g[i] = 255 - g[i];                      // slide/tela escura: texto claro sobre fundo escuro
     var B = Math.max(24, Math.round(Math.min(w, h) / 20)), gx = Math.ceil(w / B), gy = Math.ceil(h / B), bg = new Float32Array(gx * gy), bx, by, x, y;
     for (by = 0; by < gy; by++) for (bx = 0; bx < gx; bx++) {                          // fundo de cada bloco = percentil 85 (o papel, não a tinta)
@@ -127,16 +146,61 @@
     var lo = Math.max(fundos[Math.floor(fundos.length * 0.05)], 40), hi = fundos[Math.floor(fundos.length * 0.95)];
     return hi / lo;
   }
-  function prepararImagem(arquivo, semMelhoria) {
+  // Quadro reduzido (uns 520 px) para a análise: barato, e suficiente para medir inclinação, ruído e grade.
+  function quadroPequeno(cv) {
+    var esc = Math.min(1, 520 / Math.max(cv.width, cv.height)), w = Math.max(8, Math.round(cv.width * esc)), h = Math.max(8, Math.round(cv.height * esc));
+    var p = document.createElement('canvas'); p.width = w; p.height = h;
+    var c = p.getContext('2d', { willReadFrequently: true }); c.imageSmoothingQuality = 'medium'; c.drawImage(cv, 0, 0, w, h);
+    return { rgba: c.getImageData(0, 0, w, h).data, w: w, h: h, esc: esc };
+  }
+  function corDosCantos(cv) {
+    var c = cv.getContext('2d', { willReadFrequently: true }), r = 0, g = 0, b = 0, n = 0, k = Math.min(6, cv.width >> 2, cv.height >> 2) || 1;
+    [[0, 0], [cv.width - k, 0], [0, cv.height - k], [cv.width - k, cv.height - k]].forEach(function (q) { var d = c.getImageData(q[0], q[1], k, k).data; for (var i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; } });
+    return 'rgb(' + Math.round(r / n) + ',' + Math.round(g / n) + ',' + Math.round(b / n) + ')';
+  }
+  // Gira o quadro (graus > 0 = sentido horário), aumentando a tela para não cortar os cantos; o vazio sai com a cor dos cantos da foto.
+  function girarQuadro(cv, graus) {
+    var rad = graus * Math.PI / 180, c = Math.abs(Math.cos(rad)), s = Math.abs(Math.sin(rad)), nw = Math.round(cv.width * c + cv.height * s), nh = Math.round(cv.width * s + cv.height * c);
+    var lim = LADO_MAX * 1.5; if (Math.max(nw, nh) > lim) { var f = lim / Math.max(nw, nh); nw = Math.round(nw * f); nh = Math.round(nh * f); }
+    var o = document.createElement('canvas'); o.width = nw; o.height = nh;
+    var x = o.getContext('2d', { willReadFrequently: true }); x.fillStyle = corDosCantos(cv); x.fillRect(0, 0, nw, nh);
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.translate(nw / 2, nh / 2); x.rotate(rad);
+    var k = nw / (cv.width * c + cv.height * s) || 1; x.scale(k, k); x.drawImage(cv, -cv.width / 2, -cv.height / 2);
+    return o;
+  }
+  // Apaga as linhas da grade de uma tabela (com a cor do papel); o texto fica nas células, entre as linhas.
+  function apagarGrade(cv, g, esc, papel) {
+    var x = cv.getContext('2d'); x.fillStyle = 'rgb(' + papel + ',' + papel + ',' + papel + ')';
+    g.horizontais.forEach(function (l) { var t = Math.max(3, Math.round(l.esp / esc) + 4); x.fillRect(0, Math.round(l.pos / esc - t / 2), cv.width, t); });
+    g.verticais.forEach(function (l) { var t = Math.max(3, Math.round(l.esp / esc) + 4); x.fillRect(Math.round(l.pos / esc - t / 2), 0, t, cv.height); });
+  }
+  // opcoes: { melhorar, analise (objeto de FarmaOCRAnalise, ou null), info (análise já feita), giro (0|90|270) }. Booleano = semMelhoria (compatível).
+  function prepararImagem(arquivo, opcoes) {
+    if (typeof opcoes !== 'object' || opcoes === null) opcoes = { melhorar: !opcoes };
     return abrirImagem(arquivo).then(function (a) {
       var maior = Math.max(a.w, a.h), esc = maior > LADO_MAX ? LADO_MAX / maior : (maior < LADO_MIN ? Math.min(3, LADO_MIN / maior) : 1);
       var w = Math.max(1, Math.round(a.w * esc)), h = Math.max(1, Math.round(a.h * esc)), cv = document.createElement('canvas');
       cv.width = w; cv.height = h;
       var ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(a.fonte, 0, 0, w, h); a.fim();
-      var desigual = semMelhoria ? medirDesigualdade(cv) : 1;
-      if (!semMelhoria) melhorar(ctx, w, h);
-      return new Promise(function (resolve, reject) { cv.toBlob(function (b) { b ? resolve({ blob: b, desigual: desigual }) : reject(new Error('formato')); }, 'image/png'); });
+      var A = opcoes.analise, info = opcoes.info || null, correcoes = [];
+      if (A && !info) {
+        var q = quadroPequeno(cv); info = A.analisar(q.rgba, q.w, q.h); info.esc = q.esc;
+        // o grão some na versão reduzida: o ruído é medido no tamanho real de leitura, num recorte central
+        var rw = Math.min(cv.width, 800), rh = Math.min(cv.height, 800), rc = ctx.getImageData((cv.width - rw) >> 1, (cv.height - rh) >> 1, rw, rh);
+        info.ruido = A.ruido(A.cinzaDe(rc.data, rw, rh), rw, rh); info.ruidoAlto = info.ruido >= A.RUIDO_ALTO;
+      }
+      var original = info;   // medidas da foto como veio (reaproveitadas na 2ª passada: não repete a análise)
+      if (info && A) {
+        var giro = opcoes.giro != null ? opcoes.giro : (info.sentido && info.sentido.deitada ? 90 : 0);
+        if (info.sentido && info.sentido.deitada && giro) { cv = girarQuadro(cv, giro); correcoes.push('giro ' + giro + '°'); ctx = cv.getContext('2d', { willReadFrequently: true }); var q2 = quadroPequeno(cv); var depois = A.analisar(q2.rgba, q2.w, q2.h); depois.esc = q2.esc; depois.giroAplicado = giro; info = Object.assign({}, depois, { deitada: true }); }
+        if (info.corrigirInclinacao) { cv = girarQuadro(cv, -info.inclinacao.graus); correcoes.push('inclinação ' + info.inclinacao.graus + '°'); ctx = cv.getContext('2d', { willReadFrequently: true }); var q3 = quadroPequeno(cv); var dep3 = A.analisar(q3.rgba, q3.w, q3.h); dep3.esc = q3.esc; dep3.inclinacaoCorrigida = info.inclinacao.graus; dep3.deitada = info.deitada; info = dep3; }
+        if (info.grade && info.grade.tabela) { apagarGrade(cv, info.grade, info.esc, info.papel); correcoes.push('grade de tabela'); }
+      }
+      var desigual = opcoes.melhorar ? 1 : medirDesigualdade(cv);
+      var suave = !!(info && info.ruidoAlto);
+      if (opcoes.melhorar || suave) { melhorar(cv.getContext('2d', { willReadFrequently: true }), cv.width, cv.height, suave); if (suave) correcoes.push('ruído'); }
+      return new Promise(function (resolve, reject) { cv.toBlob(function (b) { b ? resolve({ blob: b, desigual: desigual, info: info, original: original, correcoes: correcoes, tabela: !!(info && info.grade && info.grade.tabela) }) : reject(new Error('formato')); }, 'image/png'); });
     });
   }
 
@@ -157,11 +221,25 @@
     });
     return libP;
   }
+  // Módulos auxiliares pequenos (análise da imagem): carregados na primeira leitura. Se não carregarem, o OCR segue sem eles.
+  var modP = {};
+  function carregarModulo(arq, nomeGlobal) {
+    if (root[nomeGlobal]) return Promise.resolve(root[nomeGlobal]);
+    if (modP[arq]) return modP[arq];
+    modP[arq] = new Promise(function (resolve) {
+      var s = document.createElement('script'); s.src = BASE + arq; s.async = true;
+      s.onload = function () { resolve(root[nomeGlobal] || null); };
+      s.onerror = function () { delete modP[arq]; if (s.parentNode) s.parentNode.removeChild(s); resolve(null); };
+      document.head.appendChild(s);
+    });
+    return modP[arq];
+  }
   function logger(m) {
     if (!aoProg || !m) return;
     var st = String(m.status || ''), f = typeof m.progress === 'number' ? m.progress : 0;
     if (/recognizing/.test(st)) aoProg({ etapa: 'lendo', fracao: fatiaAtual[0] + f * (fatiaAtual[1] - fatiaAtual[0]) }); else aoProg({ etapa: 'preparando', fracao: f });
   }
+  var encerrados = 0;   // quantas vezes o Worker (e sua memória de WASM) foi liberado; só diagnóstico
   function obterWorker() {
     if (workerP) return workerP;
     workerP = carregarLib().then(function (T) {
@@ -176,7 +254,7 @@
   }
   function encerrar() {
     var p = workerP; workerP = null; clearTimeout(ociosoT); ociosoT = null;
-    if (p) p.then(function (w) { return w.terminate(); }).catch(function () {});
+    if (p) { encerrados++; p.then(function (w) { return w.terminate(); }).catch(function () {}); }
   }
   function agendarOcioso() { clearTimeout(ociosoT); ociosoT = setTimeout(encerrar, OCIOSO); }
   function comTempo(promessa, ms) {
@@ -191,8 +269,8 @@
     return /network|fetch|load|importScripts|NetworkError/i.test(m) ? 'rede' : 'erro';
   }
 
-  function resumir(r) {
-    var d = r.data || {}, t = limparTexto(d); return { texto: t, conf: typeof d.confidence === 'number' ? d.confidence : 0, letras: contar(/[A-Za-zÀ-ÿ0-9]/g, t) };
+  function resumir(r, tabela) {
+    var d = r.data || {}, t = limparTexto(d, tabela), inc = (d.words || []).filter(function (w) { return typeof w.confidence === 'number' && w.confidence < 65 && w.text && String(w.text).trim().length <= 24; }).map(function (w) { return String(w.text).trim(); }); return { texto: t, conf: typeof d.confidence === 'number' ? d.confidence : 0, letras: contar(/[A-Za-zÀ-ÿ0-9]/g, t), incertas: inc };
   }
   // A confiança sozinha não basta (sombra forte: metade do texto lida com 89%). Mais texto reconhecido vence; em empate, maior confiança.
   function melhorDe(a, b) {
@@ -206,19 +284,32 @@
     var emit = function (o) { if (aoProg) { o.indice = indice; o.total = total; aoProg(o); } };
     emit({ etapa: 'preparando', fracao: 0 });
     var t0 = Date.now();
-    var passada = function (w, melhorada, ini, fim) {
-      var desigual = 1;
-      return prepararImagem(arquivo, !melhorada).then(function (p) { desigual = p.desigual; fatiaAtual = [ini, fim]; return w.recognize(p.blob); }).then(resumir).then(function (r) { r.desigual = desigual; return r; });
+    var A = null, V = null, original = null, correcoes = [];
+    var passada = function (w, melhorada, ini, fim, giro) {
+      var desigual = 1, tabela = false;
+      return prepararImagem(arquivo, { melhorar: melhorada, analise: A, info: original, giro: giro }).then(function (p) {
+        desigual = p.desigual; tabela = p.tabela; if (!original && p.original) original = p.original;
+        p.correcoes.forEach(function (c) { if (correcoes.indexOf(c) < 0) correcoes.push(c); });
+        fatiaAtual = [ini, fim]; return w.recognize(p.blob);
+      }).then(function (r) { var x = resumir(r, tabela); x.desigual = desigual; x.tabela = tabela; return x; });
     };
-    return comTempo(obterWorker().then(function (w) {
+    var fraca = function (x) { return contar(/[A-Za-zÀ-ÿ0-9]/g, x.texto) < LETRAS_MIN * 3 || x.conf < 50; };
+    return comTempo(Promise.all([obterWorker(), carregarModulo(ARQ.analise, 'FarmaOCRAnalise'), carregarModulo(ARQ.validar, 'FarmaOCRValidar')]).then(function (rs) {
+      var w = rs[0]; A = rs[1]; V = rs[2];
       emit({ etapa: 'lendo', fracao: 0 });
       return passada(w, false, 0, 0.5).then(function (a) {
-        if (semMelhoria === true || (a.conf >= CONF_BOA && a.desigual < DESIGUAL_MAX) || Date.now() - t0 > LENTO) return a;   // aparelho lento: uma passada só
-        return passada(w, true, 0.5, 1).then(function (b) { return melhorDe(a, b); });
+        a.passadas = 1;
+        // foto de lado: a primeira tentativa gira 90°; se não deu leitura, tenta o outro sentido (270°)
+        if (original && original.sentido && original.sentido.deitada && fraca(a)) {
+          return passada(w, false, 0.5, 0.75, 270).then(function (a2) { var m = melhorDe(a, a2); m.passadas = 2; m.desigual = a.desigual; return m; });
+        }
+        // ruído já foi tratado (suavização) na 1ª passada: repetir não traria nada
+        if (semMelhoria === true || correcoes.indexOf('ruído') >= 0 || (a.conf >= CONF_BOA && a.desigual < DESIGUAL_MAX) || Date.now() - t0 > LENTO) return a;   // aparelho lento: uma passada só
+        return passada(w, true, 0.5, 1).then(function (b) { var m = melhorDe(a, b); m.passadas = 2; m.desigual = a.desigual; m.tabela = a.tabela || b.tabela; return m; });
       });
     }), TEMPO_MAX).then(function (m) {
-      var texto = m.texto, conf = m.conf, av = avaliar(texto, conf);
-      return { nome: nome, ok: av === 'ok', texto: texto, confianca: Math.round(conf), motivo: av === 'ok' ? null : av };
+      var texto = m.texto, conf = m.conf, av = avaliar(texto, conf), val = (V && av !== 'sem-texto' && av !== 'ilegivel') ? V.validar(texto, m.incertas) : { alertas: [], precisaConfirmar: false };
+      return { nome: nome, ok: av === 'ok', texto: texto, confianca: Math.round(conf), motivo: av === 'ok' ? null : av, passadas: m.passadas || 1, desigual: Math.round((m.desigual || 1) * 100) / 100, alertas: val.alertas, precisaConfirmar: val.precisaConfirmar, correcoes: correcoes.slice(), tabela: !!m.tabela, ruido: original ? original.ruido : null, inclinacao: original && original.inclinacao ? original.inclinacao.graus : null };
     }).catch(function (e) {
       var mot = classificar(e);
       if (mot === 'tempo' || mot === 'erro') encerrar();   // worker possivelmente travado: recomeça limpo na próxima
@@ -238,6 +329,9 @@
   }
   function parar() { cancelado++; aoProg = null; encerrar(); }
 
-  root.FarmaOCR = { versao: '1.0.0', disponivel: disponivel, ler: ler, parar: parar, maxImagens: MAX_IMAGENS, _limparTexto: limparTexto, _avaliar: avaliar, _melhorDe: melhorDe, _preparar: prepararImagem, _base: function () { return BASE; } };
+  root.FarmaOCR = { versao: '1.0.0', disponivel: disponivel, ler: ler, parar: parar, maxImagens: MAX_IMAGENS, _limparTexto: limparTexto, _avaliar: avaliar, _melhorDe: melhorDe, _preparar: prepararImagem, _base: function () { return BASE; },
+    // diagnóstico e testes: estado do Worker e ajuste dos limites (ociosidade/tempo) sem esperar 90–100 s
+    estado: function () { return { worker: !!workerP, encerrados: encerrados, ocioso: !!ociosoT }; },
+    _config: function (o) { o = o || {}; if (o.ocioso > 0) OCIOSO = o.ocioso; if (o.tempoMax > 0) TEMPO_MAX = o.tempoMax; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.FarmaOCR;
 })(typeof window !== 'undefined' ? window : globalThis);

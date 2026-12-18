@@ -2100,15 +2100,39 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
           var oks = rs.filter(function (r) { return r.ok; }), baixas = rs.filter(function (r) { return r.motivo === 'baixa'; });
           var temDigito = false, extra = '';
           if (imgsLer.length > window.FarmaOCR.maxImagens) extra += p(esc(tr('Li só as ' + window.FarmaOCR.maxImagens + ' primeiras imagens.')));
+          var VO = window.FarmaOCRValidar;
+          var alertasDe = function (lista) { return [].concat.apply([], lista.map(function (r) { return r.alertas || []; })); };
           var bloco = function (lista) {
-            var txt = lista.map(function (r) { return r.texto; }).join('\n\n'), vis = txt.length > 700 ? txt.slice(0, 700).replace(/\s+\S*$/, '') + '…' : txt;
+            var txt = lista.map(function (r) { return r.texto; }).join('\n\n'), vis = txt.length > 700 ? txt.slice(0, 700).replace(/\s+\S*$/, '') + '…' : txt, al = alertasDe(lista);
             temDigito = /\d/.test(txt);
-            return '<blockquote class="farma-lido"><span class="farma-lido-rot">' + esc(tr('Li na imagem')) + '</span>' + esc(vis).replace(/\n/g, '<br>') + '</blockquote>';
+            // trechos duvidosos destacados; o texto em si NUNCA é alterado
+            var corpo = (VO && al.length ? VO.marcar(vis, al) : esc(vis)).replace(/\n/g, '<br>');
+            return '<blockquote class="farma-lido"><span class="farma-lido-rot">' + esc(tr('Li na imagem')) + '</span>' + corpo + '</blockquote>';
           };
+          // "trecho": motivo (talvez seja X): só hipótese, nunca aplicada sozinha
+          var avisos = function (lista, max) {
+            return alertasDe(lista).slice(0, max || 4).map(function (a) {
+              return '<p class="farma-source farma-conferir"><strong>' + esc(a.trecho) + '</strong>: ' + esc(tr(a.motivo)) + (a.sugestao ? ' ' + esc(tr('(talvez seja')) + ' <strong>' + esc(a.sugestao) + '</strong>)' : '') + '.</p>';
+            }).join('');
+          };
+          var aplicarSugestoes = function (txt, lista) { alertasDe(lista).forEach(function (a) { if (a.sugestao && a.gravidade === 'alta') txt = txt.split(a.trecho).join(a.sugestao); }); return txt; };
           var textoDigitado = q, pergunta = textoDigitado.split(/\s+/).filter(Boolean).length >= 4;
+          var precisam = oks.filter(function (r) { return r.precisaConfirmar; });
+          if (precisam.length) {   // dúvida que pode mudar uma conta ou uma fórmula: mostra, aponta o trecho e pede confirmação (não responde em cima de um palpite)
+            var tc = oks.map(function (r) { return r.texto; }).join('\n\n'), corr = aplicarSugestoes(tc, oks), chips = [{ label: tr('Usar este texto'), q: tc.slice(0, 1500) }];
+            if (corr !== tc) chips.unshift({ label: tr('Usar com as correções sugeridas'), q: corr.slice(0, 1500) });
+            nota = '';
+            finishNota(R(bloco(oks) + p(esc(tr('Antes de responder, confira estes trechos: a leitura pode ter trocado um número, uma unidade ou um símbolo, e isso muda o resultado.'))) + avisos(oks, 4) + p(esc(tr('Se o texto estiver certo, use-o; senão, escreva a pergunta corrigida ou mande uma foto mais nítida.'))) + extra, chips));
+            return;
+          }
           if (oks.length) {
             var lido = oks.map(function (r) { return r.texto; }).join('\n\n');
-            preOCR = bloco(oks) + (temDigito ? '<p class="farma-source">' + esc(tr('Confira se os números e símbolos foram lidos certo; se algo estiver errado, escreva a pergunta corrigida.')) + '</p>' : '') + extra;
+            // Se a IA online estiver ligada, o texto lido pode ser enviado a ela (só texto, nunca a foto): o aluno é avisado antes da resposta.
+            var iaOn = false; try { iaOn = !!(window.FarmaMod && window.FarmaMod.ia && window.FarmaMod.ia.ativada()); } catch (_) {}
+            var avMedia = avisos(oks, 3);
+            var cobreNumeros = oks.some(function (r) { return (r.alertas || []).some(function (a) { return /^(numero|unidade|formula|parenteses)/.test(a.tipo); }); });
+            preOCR = bloco(oks) + avMedia + (temDigito && !cobreNumeros ? '<p class="farma-source">' + esc(tr('Confira se os números e símbolos foram lidos certo; se algo estiver errado, escreva a pergunta corrigida.')) + '</p>' : '') +
+              (iaOn ? '<p class="farma-source farma-ocr-online">' + esc(tr('A IA online está ligada: se a dúvida for de conteúdo, este texto lido pode ser enviado a ela (a foto nunca é enviada).')) + '</p>' : '') + extra;
             q = textoDigitado ? textoDigitado + '\n' + lido : lido; veioDeImagem = true; nota = '';
             prosseguir(); return;
           }

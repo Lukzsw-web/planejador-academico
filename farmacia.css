@@ -456,6 +456,8 @@ html.dark #modal-farmacia .farma-msg.is-bot .farma-bubble { border: 0; border-le
 /* texto lido de uma imagem anexada (farmacia-ocr.js): citação discreta, com o mesmo traço verde das demais réguas do chat */
 .farma-bubble .farma-lido { margin: 0; padding: .15em 0 .15em .8em; border-left: 3px solid var(--fm-rule); color: var(--fm-soft); font-size: .9em; line-height: 1.5; overflow-wrap: anywhere; }
 .farma-lido-rot { display: block; margin-bottom: .2em; font-size: .74em; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--fm-deep); }
+.farma-bubble .farma-duvida { background: var(--fm-ate-bg); color: var(--fm-ate-fg); border-bottom: 1px dashed var(--fm-ate-ln); border-radius: 2px; padding: 0 .12em; }
+.farma-bubble .farma-conferir { margin: .35em 0 0; }
 .farma-ocr-status { margin-left: .55rem; font-size: .78rem; color: var(--fm-soft); }
 .farma-bubble .farma-note { padding-top: .5em; border-top: 1px solid var(--fm-line); opacity: .85; }
 
