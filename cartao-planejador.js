@@ -239,7 +239,18 @@
       }
       var imageMap = new Map(), svgMap = new Map();
       await Promise.all(nodes.filter(function(n){return n.tagName==='IMG' && !hidden.has(n);}).map(async function(n){
-        var src=n.currentSrc||n.src, im=await imageFor(src); if(im) imageMap.set(n,im);
+        var src=n.currentSrc||n.src, safeSrc=src;
+        try {
+          if (src && !/^data:/i.test(src)) {
+            var response=await fetch(src,{mode:'cors',credentials:'omit'});
+            if (!response.ok) throw new Error('imagem indisponível');
+            var blob=await response.blob();
+            safeSrc=await new Promise(function(resolve,reject){
+              var reader=new FileReader(); reader.onload=function(){resolve(reader.result);}; reader.onerror=reject; reader.readAsDataURL(blob);
+            });
+          }
+          var im=await imageFor(safeSrc); if(im) imageMap.set(n,im);
+        } catch (_) { /* imagem remota sem CORS: exporta o comunicado sem ela */ }
       }));
       await Promise.all(nodes.filter(function(n){return n.tagName==='svg' && !hidden.has(n);}).map(async function(n){
         try {
