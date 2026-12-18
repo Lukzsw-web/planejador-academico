@@ -686,7 +686,7 @@
     if (!cardEl || !cardEl.isConnected) return Promise.reject(new Error('Comunicado indisponível.'));
     return (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(async () => {
       const rect = cardEl.getBoundingClientRect();
-      const width = Math.ceil(rect.width), height = Math.ceil(cardEl.scrollHeight);
+      const width = Math.ceil(rect.width), height = Math.ceil(rect.height);
       if (!width || !height || height > 12000) throw new Error('Dimensões inválidas.');
       const clone = cardEl.cloneNode(true);
       const orig = [cardEl].concat(Array.from(cardEl.querySelectorAll('*')));
@@ -707,7 +707,7 @@
       clone.style.left = '0';
       clone.style.top = '0';
       clone.style.width = width + 'px';
-      clone.style.height = 'auto';
+      clone.style.height = height + 'px';
       clone.style.maxWidth = 'none';
       clone.style.margin = '0';
       clone.style.transform = 'none';
