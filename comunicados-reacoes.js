@@ -184,7 +184,7 @@
     shareSvg.setAttribute('stroke-linecap', 'round'); shareSvg.setAttribute('stroke-linejoin', 'round');
     shareSvg.setAttribute('aria-hidden', 'true'); shareSvg.classList.add('rx-ico');
     var sharePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    sharePath.setAttribute('d', 'M18 8a3 3 0 1 0-2.83-4M6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm12-7a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM8.6 16.2l6.8-4.4M8.6 17.8l6.8-4.4');
+    sharePath.setAttribute('d', 'M18 7.6a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2ZM6 14.6a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2ZM18 21.6a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2ZM8.3 10.7l7.4-4.4M8.3 13.3l7.4 4.4');
     shareSvg.appendChild(sharePath); share.appendChild(shareSvg);
     row.appendChild(like); row.appendChild(dis); row.appendChild(share);
     // Sem foco ao tocar: o botão não fica "selecionado" (o foco do teclado continua funcionando).
