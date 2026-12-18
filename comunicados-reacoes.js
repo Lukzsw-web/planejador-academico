@@ -174,18 +174,29 @@
   function montar(id) {
     var row = document.createElement('div'); row.className = 'cp-acoes'; row.dataset.cid = id; row.setAttribute('role', 'group'); row.setAttribute('aria-label', tr('Ações do comunicado'));
     var like = button('like', 'Curtir'), dis = button('dislike', 'Não curtir');
-    var share = document.createElement('button');
-    share.type = 'button'; share.className = 'rx-btn rx-share';
+    // Reutiliza o próprio botão e o SVG de #pcard-share (aba "O que puxar?").
+    // Só troca a identidade visual/semântica necessária para a linha de reações.
+    var modeloShare = document.getElementById('pcard-share');
+    var share = modeloShare ? modeloShare.cloneNode(true) : document.createElement('button');
+    share.removeAttribute('id');
+    share.type = 'button';
+    share.className = 'rx-btn rx-share';
     share.setAttribute('aria-label', tr('Compartilhar comunicado'));
     share.title = tr('Compartilhar comunicado');
-    var shareSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    shareSvg.setAttribute('viewBox', '0 0 24 24'); shareSvg.setAttribute('fill', 'none');
-    shareSvg.setAttribute('stroke', 'currentColor'); shareSvg.setAttribute('stroke-width', '2.1');
-    shareSvg.setAttribute('stroke-linecap', 'round'); shareSvg.setAttribute('stroke-linejoin', 'round');
-    shareSvg.setAttribute('aria-hidden', 'true'); shareSvg.classList.add('rx-ico');
-    var sharePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    sharePath.setAttribute('d', 'M18 7.6a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2ZM6 14.6a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2ZM18 21.6a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2ZM8.3 10.7l7.4-4.4M8.3 13.3l7.4 4.4');
-    shareSvg.appendChild(sharePath); share.appendChild(shareSvg);
+    share.setAttribute('aria-haspopup', 'dialog');
+    if (!share.querySelector('svg')) {
+      var shareSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      shareSvg.setAttribute('viewBox', '0 0 24 24'); shareSvg.setAttribute('fill', 'none');
+      shareSvg.setAttribute('stroke', 'currentColor'); shareSvg.setAttribute('stroke-width', '2.2');
+      shareSvg.setAttribute('stroke-linecap', 'round'); shareSvg.setAttribute('stroke-linejoin', 'round');
+      shareSvg.setAttribute('aria-hidden', 'true');
+      ['M18 7.6a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2', 'M6 14.6a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2', 'M18 21.6a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2', 'M8.3 10.7l7.4-4.4M8.3 13.3l7.4 4.4'].forEach(function (d) {
+        var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); shareSvg.appendChild(p);
+      });
+      share.appendChild(shareSvg);
+    }
+    var shareIcon = share.querySelector('svg');
+    if (shareIcon) shareIcon.classList.add('rx-ico');
     row.appendChild(like); row.appendChild(dis); row.appendChild(share);
     // Sem foco ao tocar: o botão não fica "selecionado" (o foco do teclado continua funcionando).
     row.addEventListener('mousedown', function (e) { if (e.target.closest('.rx-btn')) e.preventDefault(); });
