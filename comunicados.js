@@ -278,10 +278,10 @@
 
   // Aplica a formatação de linha em qualquer destino (texto normal ou conteúdo do balão).
   // O texto continua sendo inserido como nós seguros; nunca é interpretado como HTML.
-  function appendFormattedLines(targetNode, value, ctr) {
+  function appendFormattedLines(targetNode, value, ctr, paragraphClass) {
     String(value || '').split(/\n+/).forEach(line => {
       if (!line.trim()) return;
-      const p = el('p');
+      const p = el('p', paragraphClass || '');
       // [B], [I], [S] ou combinações como [BIS] / [B I S].
       const format = /^\s*\[([BIS](?:\s*[BIS])*)\]\s*(.*)$/i.exec(line);
       if (format) {
@@ -341,8 +341,7 @@
       box.appendChild(header);
       const contentBox = el('div', 'cp-explainer-content');
       const contentInner = el('div', 'cp-explainer-content-inner');
-      contentInner.classList.add('cp-explainer-text');
-      appendFormattedLines(contentInner, content, ctr);
+      appendFormattedLines(contentInner, content, ctr, 'cp-explainer-text');
       contentBox.appendChild(contentInner);
       box.appendChild(contentBox);
       toggle.addEventListener('click', () => {
