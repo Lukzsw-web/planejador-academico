@@ -276,6 +276,26 @@
     if (last < text.length) appendCodes(node, text.slice(last), ctr);
   }
 
+  // Linhas especiais viram blocos explicativos puramente visuais. O conteúdo é texto simples:
+  // nunca é interpretado como HTML nem transformado em link.
+  function appendMessageLines(node, raw, ctr) {
+    String(raw || '').split(/\n{1,}/).forEach(line => {
+      if (!line.trim()) return;
+      const note = /^\s*\[\[explicacao:\s*([\s\S]{1,1200}?)\]\]\s*$/i.exec(line);
+      if (note) {
+        const box = el('aside', 'cp-explainer');
+        box.setAttribute('role', 'note');
+        box.appendChild(el('span', 'cp-explainer-label', 'Entenda'));
+        box.appendChild(el('p', 'cp-explainer-text', note[1].trim()));
+        node.appendChild(box);
+      } else {
+        const p = el('p');
+        appendRich(p, line, ctr);
+        node.appendChild(p);
+      }
+    });
+  }
+
   // Dia, mês e hora sempre no horário de Brasília (o ano só aparece quando não é o ano atual).
   function dateParts(isoStr) {
     const d = new Date(isoStr); if (Number.isNaN(d.getTime())) return null;
@@ -310,7 +330,7 @@
     const main = el('div', 'com-main'), ctr = { i: 0 };
     const h3 = el('h3', 'com-title'); appendRich(h3, c.titulo, ctr); main.appendChild(h3);
     const body = el('div', 'com-body');
-    c.mensagem.split(/\n{1,}/).forEach(line => { if (line.trim()) { const p = el('p'); appendRich(p, line, ctr); body.appendChild(p); } });
+    appendMessageLines(body, c.mensagem, ctr);
     main.appendChild(body);
     if (c.link_url) {
       const a = el('a', 'com-link', tr('Abrir link'));
@@ -387,7 +407,7 @@
     const text = el('div', 'cp-text');
     const h3 = el('h3', 'cp-title'); appendRich(h3, c.titulo, ctr); text.appendChild(h3);
     const body = el('div', 'cp-body');
-    img.lines.split(/\n{1,}/).forEach(line => { if (line.trim()) { const p = el('p'); appendRich(p, line, ctr); body.appendChild(p); } });
+    appendMessageLines(body, img.lines, ctr);
     if (body.childNodes.length) text.appendChild(body);
     bolha.appendChild(text);
     if (img.url) {
