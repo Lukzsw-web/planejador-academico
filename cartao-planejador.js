@@ -221,15 +221,12 @@
       var ctx = cv.getContext('2d'); if (!ctx) throw new Error('Canvas indisponível.');
       ctx.scale(scale, scale);
       var nodes = [elemento].concat(Array.prototype.slice.call(elemento.querySelectorAll('*')));
-      var hidden = new Set(), seenLinks = new Set();
+      // A captura representa o cartão inteiro como ele está na tela.
+      // Não ocultamos menu, reações, contadores, coração, tomate, links ou data.
+      // Só os elementos de partículas transitórias não fazem parte do conteúdo estático.
+      var hidden = new Set();
       nodes.forEach(function (n) {
-        if (n.matches && n.matches('.cp-more,.cp-actions,.cp-menu,.rx-btn:not(.rx-share),.rx-burst,.rx-n')) hidden.add(n);
-        // Um mesmo endereço pode aparecer no texto e também no botão "Abrir link".
-        // Na imagem ele é mostrado uma única vez.
-        if (n.tagName==='A' && n.href) {
-          var key=n.href.replace(/#.*$/,'');
-          if(seenLinks.has(key)) hidden.add(n); else seenLinks.add(key);
-        }
+        if (n.matches && n.matches('.rx-burst')) hidden.add(n);
         if (n.parentElement && hidden.has(n.parentElement)) hidden.add(n);
       });
       function box(n) { var r=n.getBoundingClientRect(); return {x:r.left-rect.left,y:r.top-rect.top,w:r.width,h:r.height}; }
