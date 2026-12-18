@@ -280,7 +280,9 @@
   // nunca é interpretado como HTML nem transformado em link.
   function appendMessageLines(node, raw, ctr) {
     const source = String(raw || '');
-    const marker = /^[ \t]*\[\[explicacao:[ \t]*([\s\S]{1,1200}?)\]\][ \t]*(?=\n|$)/gim;
+    // Formato personalizável: [[Título: texto do balão]].
+    // O formato antigo [[explicacao: texto]] continua aceito por compatibilidade.
+    const marker = /^[ \t]*\[\[([^:\]\n]{1,48}):[ \t]*([\s\S]{1,1200}?)\]\][ \t]*(?=\n|$)/gim;
     let last = 0, match;
     function appendPlain(value) {
       value.split(/\n+/).forEach(line => {
@@ -292,10 +294,13 @@
     }
     while ((match = marker.exec(source))) {
       appendPlain(source.slice(last, match.index));
+      const title = match[1].trim();
+      const content = match[2].trim();
+      if (!title || !content) continue;
       const box = el('aside', 'cp-explainer');
       box.setAttribute('role', 'note');
-      box.appendChild(el('span', 'cp-explainer-label', 'Entenda'));
-      box.appendChild(el('p', 'cp-explainer-text', match[1].trim()));
+      box.appendChild(el('span', 'cp-explainer-label', /^explicacao$/i.test(title) ? 'Entenda' : title));
+      box.appendChild(el('p', 'cp-explainer-text', content));
       node.appendChild(box);
       last = marker.lastIndex;
     }
