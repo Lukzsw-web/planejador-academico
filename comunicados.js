@@ -702,7 +702,7 @@
         target.style.animation = 'none';
         target.style.transition = 'none';
       });
-      clone.querySelectorAll('.cp-acoes, .cp-more').forEach(n => n.remove());
+      clone.querySelectorAll('.cp-more, .rx-share').forEach(n => n.remove());
       clone.style.position = 'relative';
       clone.style.left = '0';
       clone.style.top = '0';
