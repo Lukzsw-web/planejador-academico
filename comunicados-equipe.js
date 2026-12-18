@@ -304,7 +304,7 @@
     fecharTela();
     const quem = ORIGEM[S.perfil.papel];
     const titulo = h('input', { id: 'staff-titulo', class: 'cx-title', type: 'text', maxlength: '180', placeholder: 'Título do comunicado', autocomplete: 'off', 'aria-label': 'Título' });
-    const msg = h('textarea', { id: 'staff-mensagem', class: 'cx-text', rows: '3', maxlength: '20000', placeholder: 'Escreva o comunicado. Para inserir um balão explicativo, use [[explicacao: seu texto]]. Códigos de disciplinas (BQM101) são reconhecidos automaticamente.', 'aria-label': 'Mensagem' });
+    const msg = h('textarea', { id: 'staff-mensagem', class: 'cx-text', rows: '3', maxlength: '20000', placeholder: 'Escreva o comunicado. Formate linhas com [B] negrito, [I] itálico, [S] sublinhado ou combine: [BIS]. Balão explicativo: [[explicacao: seu texto]]. Códigos de disciplinas (BQM101) são reconhecidos automaticamente.', 'aria-label': 'Mensagem' });
     const cat = h('select', { id: 'staff-cat', 'aria-label': 'Categoria' }, Object.keys(C.CATS).map(k => h('option', { value: k, selected: k === 'avisos' }, C.CATS[k])));
     const tag = h('span', { id: 'cx-cat-tag', class: 'cp-tag cp-tag-avisos' }, h('span', { text: 'Avisos' }), ico('chev', 'cx-chev'));
     const prio = h('select', { id: 'staff-prio', 'aria-label': 'Prioridade' }, [['normal', 'Prioridade normal'], ['importante', 'Importante'], ['urgente', 'Urgente']].map(([v, t]) => h('option', { value: v }, t)));
