@@ -221,9 +221,15 @@
       var ctx = cv.getContext('2d'); if (!ctx) throw new Error('Canvas indisponível.');
       ctx.scale(scale, scale);
       var nodes = [elemento].concat(Array.prototype.slice.call(elemento.querySelectorAll('*')));
-      var hidden = new Set();
+      var hidden = new Set(), seenLinks = new Set();
       nodes.forEach(function (n) {
         if (n.matches && n.matches('.cp-more,.rx-share,.cp-actions,.cp-menu')) hidden.add(n);
+        // Um mesmo endereço pode aparecer no texto e também no botão "Abrir link".
+        // Na imagem ele é mostrado uma única vez.
+        if (n.tagName==='A' && n.href) {
+          var key=n.href.replace(/[?#].*$/,'');
+          if(seenLinks.has(key)) hidden.add(n); else seenLinks.add(key);
+        }
         if (n.parentElement && hidden.has(n.parentElement)) hidden.add(n);
       });
       function box(n) { var r=n.getBoundingClientRect(); return {x:r.left-rect.left,y:r.top-rect.top,w:r.width,h:r.height}; }
@@ -254,7 +260,38 @@
       }));
       await Promise.all(nodes.filter(function(n){return n.tagName==='svg' && !hidden.has(n);}).map(async function(n){
         try {
-          var markup=new XMLSerializer().serializeToString(n);
+          // SVGs usam currentColor e classes do CSS da página. Ao serializar sem
+          // estilos computados, o navegador assume preto. Congela as cores reais
+          // de cada parte antes de rasterizar, preservando coração, tomate e cálice.
+          var clone=n.cloneNode(true), originals=[n].concat(Array.prototype.slice.call(n.querySelectorAll('*')));
+          var copies=[clone].concat(Array.prototype.slice.call(clone.querySelectorAll('*')));
+          var pressed=n.closest('.rx-btn') && n.closest('.rx-btn').getAttribute('aria-pressed')==='true';
+          originals.forEach(function(src,index){
+            var dst=copies[index]; if(!dst) return;
+            var st=getComputedStyle(src);
+            var fill=st.fill, stroke=st.stroke, color=st.color;
+            if(fill==='currentColor') fill=color;
+            if(stroke==='currentColor') stroke=color;
+            dst.style.setProperty('fill',fill);
+            dst.style.setProperty('stroke',stroke);
+            dst.style.setProperty('color',color);
+            dst.style.setProperty('stroke-width',st.strokeWidth);
+            dst.style.setProperty('stroke-linecap',st.strokeLinecap);
+            dst.style.setProperty('stroke-linejoin',st.strokeLinejoin);
+            dst.style.setProperty('opacity',st.opacity);
+            dst.style.setProperty('visibility',st.visibility);
+            dst.style.setProperty('display',st.display);
+            // Não captura o quadro intermediário da animação de arremesso.
+            dst.style.setProperty('transform','none');
+            dst.style.setProperty('animation','none');
+          });
+          if(n.classList.contains('rx-ico-tomate')){
+            var halo=clone.querySelector('.tm-halo'), drops=clone.querySelector('.tm-drops'), drips=clone.querySelector('.tm-drips');
+            if(halo) halo.style.opacity=pressed?'.38':'0';
+            if(drops) drops.style.opacity=pressed?'1':'0';
+            if(drips) drips.style.opacity=pressed?'1':'0';
+          }
+          var markup=new XMLSerializer().serializeToString(clone);
           if (!/xmlns=/.test(markup)) markup=markup.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');
           var data='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(markup), svgImg= new Image();
           await new Promise(function(resolve,reject){svgImg.onload=resolve;svgImg.onerror=reject;svgImg.src=data;});
