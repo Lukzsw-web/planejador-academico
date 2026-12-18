@@ -237,9 +237,18 @@
         if (!src) return null;
         try { return await carregarImagem(src); } catch (_) { return null; }
       }
-      var imageMap = new Map();
+      var imageMap = new Map(), svgMap = new Map();
       await Promise.all(nodes.filter(function(n){return n.tagName==='IMG' && !hidden.has(n);}).map(async function(n){
         var src=n.currentSrc||n.src, im=await imageFor(src); if(im) imageMap.set(n,im);
+      }));
+      await Promise.all(nodes.filter(function(n){return n.tagName==='svg' && !hidden.has(n);}).map(async function(n){
+        try {
+          var markup=new XMLSerializer().serializeToString(n);
+          if (!/xmlns=/.test(markup)) markup=markup.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');
+          var data='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(markup), svgImg= new Image();
+          await new Promise(function(resolve,reject){svgImg.onload=resolve;svgImg.onerror=reject;svgImg.src=data;});
+          svgMap.set(n,svgImg);
+        } catch (_) {}
       }));
       // Pinta fundos, bordas, imagens, SVGs e texto na mesma ordem visual do DOM.
       function paint(n) {
@@ -259,15 +268,8 @@
             ctx.save(); ctx.beginPath(); rounded(0,0,b,cs); ctx.clip(); ctx.drawImage(im,sx,sy,sw,sh,b.x,b.y,b.w,b.h); ctx.restore();
           }
         } else if (n.tagName==='svg') {
-          try {
-            var markup=new XMLSerializer().serializeToString(n);
-            if (!/xmlns=/.test(markup)) markup=markup.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');
-            var data='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(markup), svgImg= new Image();
-            // SVGs são independentes de rede e podem ser desenhados sem foreignObject.
-            svgImg.src=data;
-            if (svgImg.complete && svgImg.naturalWidth) ctx.drawImage(svgImg,b.x,b.y,b.w,b.h);
-            else svgImg.onload=function(){ try { ctx.drawImage(svgImg,b.x,b.y,b.w,b.h); } catch(_){} };
-          } catch (_) {}
+          var svgImg=svgMap.get(n); if(svgImg) ctx.drawImage(svgImg,b.x,b.y,b.w,b.h);
+          return;
         }
         Array.prototype.forEach.call(n.childNodes,function(ch){
           if (ch.nodeType===1) paint(ch);
