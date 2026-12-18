@@ -1435,7 +1435,7 @@ html #modal-planner #planner-search-wrapper .planner-search-shell, html #modal-p
 @media (hover: hover) { .rx-btn:hover { background: color-mix(in srgb, var(--rx) 11%, transparent); color: var(--rx); } }
 .rx-ico { width: 21px; height: 21px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; stroke-linecap: round; }
 .rx-n { min-width: .6em; }
- .rx-n:empty { display: none; }
+.rx-n:empty { display: none; }
 .rx-share { --rx: var(--pa-muted); padding-left: .55rem; padding-right: .55rem; }
 .rx-share .rx-ico { width: 21px; height: 21px; }
 
