@@ -195,7 +195,7 @@ html.dark #modal-comunicados .com-date .com-mon { color: #b4d8c8; }
 #modal-comunicados .com-urgente .com-date { border: 0; padding-right: .2rem; background: #f6d9d4; }
 html.dark #modal-comunicados .com-importante .com-date { background: #3b3322; }
 html.dark #modal-comunicados .com-urgente .com-date { background: #402826; }
-#modal-comunicados .com-title { margin: .1rem 1.5rem .45rem 0; font-family: inherit; font-size: 1.1rem; font-weight: 800; line-height: 1.28; letter-spacing: -.025em; color: var(--pq-ink); }
+#modal-comunicados .com-title { margin: .1rem 1.5rem 1.15rem 0; font-family: inherit; font-size: 1.1rem; font-weight: 800; line-height: 1.28; letter-spacing: -.025em; color: var(--pq-ink); }
 #modal-comunicados .com-body { padding: 0; }
 #modal-comunicados .com-body p { margin: 0 0 .5rem; font-size: .92rem; line-height: 1.58; color: var(--pq-ink-soft); }
 #modal-comunicados .com-body p:last-child { margin-bottom: .2rem; }
