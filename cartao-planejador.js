@@ -313,8 +313,9 @@
         navigator.clipboard.write([new root.ClipboardItem({ 'image/png': blob })]).then(function () { dizer('Imagem copiada.'); }, function () { dizer('Não foi possível copiar a imagem.'); });
       });
       if (!acts.querySelector('.is-primario')) acts.firstChild.classList.add('is-primario');
-    }).catch(function () {
+    }).catch(function (erro) {
       if (sheet !== estado) return;
+      try { console.error('[Compartilhamento] Falha ao preparar a imagem:', erro); } catch (_) {}
       el.querySelector('.pcard-sheet-prev').textContent = tr('Não foi possível gerar a imagem.');
     });
   }
