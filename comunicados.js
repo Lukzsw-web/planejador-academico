@@ -748,7 +748,16 @@
     });
   }
   function compartilhar(id, cardEl) {
-    const cardAtual = cardEl || document.querySelector('.cp-card[data-cid="' + String(id).replace(/["\\]/g, '') + '"]');
+    // A referência recebida pelo botão pode ficar obsoleta após uma atualização da lista.
+    // Nesse caso, localiza novamente o cartão pelo ID real, sem depender de seletor interpolado.
+    const idTexto = String(id);
+    const cardAtual = cardEl && cardEl.isConnected
+      ? cardEl
+      : Array.from(document.querySelectorAll('.cp-card')).find(el => el.dataset.cid === idTexto);
+    if (!cardAtual) {
+      if (typeof showToast === 'function') showToast({ text: tr('Não foi possível localizar este comunicado para compartilhar.'), mode: 'error' });
+      return;
+    }
     if (!window.CartaoPlanejador || typeof window.CartaoPlanejador.compartilharImagem !== 'function') {
       if (typeof showToast === 'function') showToast({ text: tr('Compartilhamento indisponível neste aparelho.'), mode: 'error' });
       return;
