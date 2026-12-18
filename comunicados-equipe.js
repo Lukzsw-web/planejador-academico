@@ -198,7 +198,7 @@
   function fecharTela() {
     const r = el('com-rascunhos'); if (r) r.remove();
     if (ov) { ov.remove(); ov = null; }
-    if (vvFn && window.visualViewport) { visualViewport.removeEventListener('resize', vvFn); visualViewport.removeEventListener('scroll', vvFn); vvFn = null; }
+    if (vvFn && window.visualViewport) { visualViewport.removeEventListener('resize', vvFn); vvFn = null; }
     document.removeEventListener('keydown', onEsc, true);
     S.editing = null; S.img = null; S.poll = null; S.base = '';
   }
@@ -367,8 +367,10 @@
     [titulo, msg, cat, prio, fix.firstChild, linkIn, valIn].forEach(n => { n.addEventListener('input', atualizar); n.addEventListener('change', atualizar); });
     const prioTxt = () => { el('cx-prio-txt').textContent = { normal: 'Prioridade normal', importante: 'Importante', urgente: 'Urgente' }[prio.value]; };
     prio.addEventListener('change', prioTxt); prioTxt();
-    // teclado virtual: a tela acompanha a área realmente visível
-    vvFn = () => { const vv = window.visualViewport; if (!vv || !ov) return; ov.style.height = vv.height + 'px'; ov.style.top = vv.offsetTop + 'px'; };
+    // O resize acompanha a abertura/fechamento do teclado. Não acompanhar o evento
+    // scroll nem reposicionar o overlay por offsetTop: no Android isso fazia a tela
+    // inteira saltar enquanto o usuário digitava.
+    vvFn = () => { const vv = window.visualViewport; if (!vv || !ov) return; ov.style.height = vv.height + 'px'; };
     if (window.visualViewport) { visualViewport.addEventListener('resize', vvFn); vvFn(); }
     document.addEventListener('keydown', onEsc, true);
     preencherInicio();
