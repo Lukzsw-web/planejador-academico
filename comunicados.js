@@ -727,8 +727,9 @@
       }));
       const ns = 'http://www.w3.org/1999/xhtml';
       clone.setAttribute('xmlns', ns);
+      // O wrapper XHTML explícito melhora a rasterização do article em navegadores móveis.
       const markup = new XMLSerializer().serializeToString(clone);
-      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '"><foreignObject width="100%" height="100%">' + markup + '</foreignObject></svg>';
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '"><foreignObject x="0" y="0" width="' + width + '" height="' + height + '"><div xmlns="' + ns + '" style="width:' + width + 'px;height:' + height + 'px;overflow:visible;">' + markup + '</div></foreignObject></svg>';
       const svgUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
       try {
         const image = new Image();
