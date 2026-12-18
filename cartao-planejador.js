@@ -298,7 +298,7 @@
       if (sheet !== estado) return;
       estado.url = URL.createObjectURL(blob);
       var prev = el.querySelector('.pcard-sheet-prev'); prev.textContent = '';
-      var img = doc.createElement('img'); img.src = estado.url; img.alt = tr('Prévia do cartão'); prev.appendChild(img);
+      var img = doc.createElement('img'); img.src = estado.url; img.alt = tr(titulo === 'Compartilhar comunicado' ? 'Prévia do comunicado' : 'Prévia do cartão'); prev.appendChild(img);
       var acts = el.querySelector('.pcard-sheet-acts');
       var arq = new File([blob], nomeArquivo, { type: 'image/png' });
       function botao(txt, fn) { var b = doc.createElement('button'); b.type = 'button'; b.className = 'pcard-sheet-b'; b.textContent = tr(txt); b.addEventListener('click', fn); acts.appendChild(b); return b; }
