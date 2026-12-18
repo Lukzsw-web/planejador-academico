@@ -1594,3 +1594,38 @@ html.no-anim .pq-check.is-anim path, html.no-anim .pq-check.is-anim circle { ani
 @keyframes rxHalo { 0%, 48% { opacity: 0; transform: scale(.3); } 58% { opacity: .55; transform: scale(1.12); } 100% { opacity: .38; transform: scale(1); } }
 @keyframes rxDrops { 0%, 49% { opacity: 0; transform: scale(.2); } 60% { opacity: 1; transform: scale(1.15); } 100% { opacity: 1; transform: scale(1); } }
 @keyframes rxDrip { 0%, 58% { transform: scaleY(0); opacity: 0; } 62% { opacity: 1; } 100% { transform: scaleY(1); opacity: 1; } }
+
+
+/* E-mails nos comunicados: destaque vermelho e atalho para escrever ao destinatário. */
+.cp-email-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #ea4335;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: rgba(234, 67, 53, .55);
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  animation: cp-email-pulse 2.4s ease-in-out infinite;
+}
+.cp-email-link:hover,
+.cp-email-link:focus-visible {
+  color: #ff5548;
+  text-shadow: 0 0 7px rgba(234, 67, 53, .42);
+}
+.cp-email-icon {
+  width: 1.08em;
+  height: 1.08em;
+  flex: 0 0 auto;
+  color: #ea4335;
+  filter: drop-shadow(0 0 3px rgba(234, 67, 53, .35));
+}
+@keyframes cp-email-pulse {
+  0%, 100% { text-shadow: 0 0 0 rgba(234, 67, 53, 0); }
+  50% { text-shadow: 0 0 7px rgba(234, 67, 53, .38); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cp-email-link { animation: none; }
+}
