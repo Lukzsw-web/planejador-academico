@@ -213,24 +213,52 @@
     if (last < text.length) node.appendChild(document.createTextNode(text.slice(last)));
   }
 
-  // URLs escritas no texto viram links, sem interpretar HTML fornecido pelo banco.
+  // URLs e e-mails viram links seguros, sem interpretar HTML fornecido pelo banco.
   function appendRich(node, text, ctr) {
-    const re = /https?:\/\/[^\s<>"']+/gi;
+    const re = /https?:\/\/[^\s<>"']+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
     let last = 0, m;
     while ((m = re.exec(text))) {
-      let urlText = m[0];
-      // Pontuação final pertence à frase, não ao endereço.
-      while (/[.,!?;:)}\]]$/.test(urlText)) urlText = urlText.slice(0, -1);
-      const href = safeLink(urlText);
-      if (!href) continue;
-      const start = m.index, end = start + urlText.length;
-      if (start > last) appendCodes(node, text.slice(last, start), ctr);
-      const a = el('a', 'cp-inline-link', urlText);
-      a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
-      a.referrerPolicy = 'no-referrer';
-      node.appendChild(a);
-      last = end;
-      re.lastIndex = end;
+      const start = m.index;
+      if (/^https?:\/\//i.test(m[0])) {
+        let urlText = m[0];
+        // Pontuação final pertence à frase, não ao endereço.
+        while (/[.,!?;:)}\]]$/.test(urlText)) urlText = urlText.slice(0, -1);
+        const href = safeLink(urlText);
+        if (!href) continue;
+        const end = start + urlText.length;
+        if (start > last) appendCodes(node, text.slice(last, start), ctr);
+        const a = el('a', 'cp-inline-link', urlText);
+        a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        a.referrerPolicy = 'no-referrer';
+        node.appendChild(a);
+        last = end;
+        re.lastIndex = end;
+      } else {
+        const address = m[0];
+        const end = start + address.length;
+        if (start > last) appendCodes(node, text.slice(last, start), ctr);
+        const a = el('a', 'cp-email-link');
+        a.href = 'mailto:' + address;
+        a.setAttribute('aria-label', 'Enviar e-mail para ' + address);
+        a.title = 'Enviar e-mail para ' + address;
+        a.appendChild(document.createTextNode(address));
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('class', 'cp-email-icon');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '1.8');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.setAttribute('aria-hidden', 'true');
+        const outline = document.createElementNS(ns, 'path');
+        outline.setAttribute('d', 'M3.5 8 12 14.2 20.5 8M5 6h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 18H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5h14');
+        svg.appendChild(outline);
+        a.appendChild(svg);
+        node.appendChild(a);
+        last = end;
+      }
     }
     if (last < text.length) appendCodes(node, text.slice(last), ctr);
   }
