@@ -276,12 +276,16 @@
   /* ---------- menu de compartilhamento ---------- */
   var sheet = null;
   function fecharSheet() { if (!sheet) return; if (sheet.url) URL.revokeObjectURL(sheet.url); sheet.el.remove(); doc.removeEventListener('keydown', sheet.tecla, true); var f = sheet.foco; sheet = null; try { f && f.focus({ preventScroll: true }); } catch (_) { /* foco perdido */ } }
-  function abrirCompartilhar() {
+  function abrirCompartilhar(opcoes) {
+    opcoes = opcoes && typeof opcoes === 'object' ? opcoes : {};
+    var gerar = typeof opcoes.gerarImagem === 'function' ? opcoes.gerarImagem : gerarImagem;
+    var titulo = typeof opcoes.titulo === 'string' ? opcoes.titulo : 'Compartilhar cartão';
+    var nomeArquivo = typeof opcoes.nomeArquivo === 'string' ? opcoes.nomeArquivo : 'meu-cartao-planejador.png';
     if (sheet) return;
-    var el = doc.createElement('div'); el.className = 'pcard-sheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', tr('Compartilhar cartão'));
+    var el = doc.createElement('div'); el.className = 'pcard-sheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', tr(titulo));
     el.setAttribute('data-no-tab-swipe', 'true');
     el.innerHTML = '<div class="pcard-sheet-box"><p class="pcard-sheet-t"></p><div class="pcard-sheet-prev" aria-live="polite"><span class="pcard-sheet-wait"></span></div><div class="pcard-sheet-acts"></div><button type="button" class="pcard-sheet-x"></button></div>';
-    el.querySelector('.pcard-sheet-t').textContent = tr('Compartilhar cartão');
+    el.querySelector('.pcard-sheet-t').textContent = tr(titulo);
     el.querySelector('.pcard-sheet-wait').textContent = tr('Preparando a imagem…');
     el.querySelector('.pcard-sheet-x').textContent = tr('Fechar');
     doc.body.appendChild(el);
@@ -290,19 +294,19 @@
     el.addEventListener('pointerdown', function (e) { if (e.target === el) fecharSheet(); });
     el.querySelector('.pcard-sheet-x').addEventListener('click', fecharSheet);
     el.querySelector('.pcard-sheet-x').focus({ preventScroll: true });
-    gerarImagem().then(function (blob) {
+    Promise.resolve().then(gerar).then(function (blob) {
       if (sheet !== estado) return;
       estado.url = URL.createObjectURL(blob);
       var prev = el.querySelector('.pcard-sheet-prev'); prev.textContent = '';
       var img = doc.createElement('img'); img.src = estado.url; img.alt = tr('Prévia do cartão'); prev.appendChild(img);
       var acts = el.querySelector('.pcard-sheet-acts');
-      var arq = new File([blob], 'meu-cartao-planejador.png', { type: 'image/png' });
+      var arq = new File([blob], nomeArquivo, { type: 'image/png' });
       function botao(txt, fn) { var b = doc.createElement('button'); b.type = 'button'; b.className = 'pcard-sheet-b'; b.textContent = tr(txt); b.addEventListener('click', fn); acts.appendChild(b); return b; }
       var msg = doc.createElement('p'); msg.className = 'pcard-sheet-msg'; msg.setAttribute('role', 'status'); el.querySelector('.pcard-sheet-box').insertBefore(msg, el.querySelector('.pcard-sheet-x'));
       var dizer = function (t) { msg.textContent = tr(t); };
       if (navigator.canShare && navigator.share) {
         var ok = false; try { ok = navigator.canShare({ files: [arq] }); } catch (_) { ok = false; }
-        if (ok) botao('Enviar para…', function () { navigator.share({ files: [arq], title: tr('Meu planejamento') }).catch(function (e) { if (e && e.name !== 'AbortError') dizer('Não foi possível abrir o compartilhamento.'); }); }).classList.add('is-primario');
+        if (ok) botao('Enviar para…', function () { navigator.share({ files: [arq], title: tr(titulo) }).catch(function (e) { if (e && e.name !== 'AbortError') dizer('Não foi possível abrir o compartilhamento.'); }); }).classList.add('is-primario');
       }
       botao('Salvar imagem', function () { var a = doc.createElement('a'); a.href = estado.url; a.download = arq.name; doc.body.appendChild(a); a.click(); a.remove(); dizer('Imagem salva.'); });
       if (root.ClipboardItem && navigator.clipboard && navigator.clipboard.write) botao('Copiar imagem', function () {
@@ -323,6 +327,6 @@
     try { if (typeof updatePlannerSummary === 'function') updatePlannerSummary(); } catch (_) { /* a primeira marcação atualiza o cartão */ }
   }
 
-  root.CartaoPlanejador = { dados: dados, atualizar: renderizar, imagem: gerarImagem, apelido: apelido, rotulo: rotulo, compartilhar: abrirCompartilhar };
+  root.CartaoPlanejador = { dados: dados, atualizar: renderizar, imagem: gerarImagem, apelido: apelido, rotulo: rotulo, compartilhar: abrirCompartilhar, compartilharImagem: function (gerador, titulo, nomeArquivo) { abrirCompartilhar({ gerarImagem: gerador, titulo: titulo, nomeArquivo: nomeArquivo }); } };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })(window);
