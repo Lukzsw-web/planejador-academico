@@ -288,7 +288,23 @@
       value.split(/\n+/).forEach(line => {
         if (!line.trim()) return;
         const p = el('p');
-        appendRich(p, line, ctr);
+        // Formatação por linha: [B], [I], [S] ou qualquer combinação, como [BIS].
+        // Também aceita espaços entre as letras ([B I S]); a ordem não altera o resultado.
+        const format = /^\s*\[([BIS](?:\s*[BIS])*)\]\s*(.*)$/i.exec(line);
+        if (format) {
+          const flags = new Set(format[1].replace(/\s+/g, '').toUpperCase().split(''));
+          let target = p;
+          ['B', 'I', 'S'].forEach(flag => {
+            if (!flags.has(flag)) return;
+            const tag = flag === 'B' ? 'strong' : flag === 'I' ? 'em' : 'u';
+            const wrapper = document.createElement(tag);
+            target.appendChild(wrapper);
+            target = wrapper;
+          });
+          appendRich(target, format[2], ctr);
+        } else {
+          appendRich(p, line, ctr);
+        }
         node.appendChild(p);
       });
     }
