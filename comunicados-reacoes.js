@@ -216,6 +216,11 @@
       e.stopPropagation();
       if (seguro) { seguro = false; return; }
       if (b.classList.contains('rx-share')) {
+        // Feedback visual discreto; também fica visível na imagem gerada.
+        b.classList.remove('is-sharing');
+        void b.getBoundingClientRect();
+        b.classList.add('is-sharing');
+        window.setTimeout(function () { if (b.isConnected) b.classList.remove('is-sharing'); }, 900);
         var api = C();
         if (api && typeof api.compartilhar === 'function') api.compartilhar(id, row.closest('.cp-card'));
       } else react(id, b.dataset.rx, b);
