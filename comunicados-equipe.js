@@ -304,7 +304,7 @@
     fecharTela();
     const quem = ORIGEM[S.perfil.papel];
     const titulo = h('input', { id: 'staff-titulo', class: 'cx-title', type: 'text', maxlength: '180', placeholder: 'Título do comunicado', autocomplete: 'off', 'aria-label': 'Título' });
-    const msg = h('textarea', { id: 'staff-mensagem', class: 'cx-text', rows: '3', maxlength: '20000', placeholder: 'Escreva o comunicado. Pode digitar o código de uma disciplina (BQM101): o site troca pelo nome.', 'aria-label': 'Mensagem' });
+    const msg = h('textarea', { id: 'staff-mensagem', class: 'cx-text', rows: '3', maxlength: '20000', placeholder: 'Escreva o comunicado. Para inserir um balão explicativo, use [[explicacao: seu texto]]. Códigos de disciplinas (BQM101) são reconhecidos automaticamente.', 'aria-label': 'Mensagem' });
     const cat = h('select', { id: 'staff-cat', 'aria-label': 'Categoria' }, Object.keys(C.CATS).map(k => h('option', { value: k, selected: k === 'avisos' }, C.CATS[k])));
     const tag = h('span', { id: 'cx-cat-tag', class: 'cp-tag cp-tag-avisos' }, h('span', { text: 'Avisos' }), ico('chev', 'cx-chev'));
     const prio = h('select', { id: 'staff-prio', 'aria-label': 'Prioridade' }, [['normal', 'Prioridade normal'], ['importante', 'Importante'], ['urgente', 'Urgente']].map(([v, t]) => h('option', { value: v }, t)));
@@ -369,7 +369,7 @@
     prio.addEventListener('change', prioTxt); prioTxt();
     // teclado virtual: a tela acompanha a área realmente visível
     vvFn = () => { const vv = window.visualViewport; if (!vv || !ov) return; ov.style.height = vv.height + 'px'; ov.style.top = vv.offsetTop + 'px'; };
-    if (window.visualViewport) { visualViewport.addEventListener('resize', vvFn); visualViewport.addEventListener('scroll', vvFn); vvFn(); }
+    if (window.visualViewport) { visualViewport.addEventListener('resize', vvFn); vvFn(); }
     document.addEventListener('keydown', onEsc, true);
     preencherInicio();
     if (!reduzido()) { ov.classList.add('is-pre'); void ov.offsetWidth; requestAnimationFrame(() => ov && ov.classList.remove('is-pre')); }
