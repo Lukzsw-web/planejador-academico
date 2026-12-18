@@ -279,21 +279,27 @@
   // Linhas especiais viram blocos explicativos puramente visuais. O conteúdo é texto simples:
   // nunca é interpretado como HTML nem transformado em link.
   function appendMessageLines(node, raw, ctr) {
-    String(raw || '').split(/\n{1,}/).forEach(line => {
-      if (!line.trim()) return;
-      const note = /^\s*\[\[explicacao:\s*([\s\S]{1,1200}?)\]\]\s*$/i.exec(line);
-      if (note) {
-        const box = el('aside', 'cp-explainer');
-        box.setAttribute('role', 'note');
-        box.appendChild(el('span', 'cp-explainer-label', 'Entenda'));
-        box.appendChild(el('p', 'cp-explainer-text', note[1].trim()));
-        node.appendChild(box);
-      } else {
+    const source = String(raw || '');
+    const marker = /^[ \t]*\[\[explicacao:[ \t]*([\s\S]{1,1200}?)\]\][ \t]*(?=\n|$)/gim;
+    let last = 0, match;
+    function appendPlain(value) {
+      value.split(/\n+/).forEach(line => {
+        if (!line.trim()) return;
         const p = el('p');
         appendRich(p, line, ctr);
         node.appendChild(p);
-      }
-    });
+      });
+    }
+    while ((match = marker.exec(source))) {
+      appendPlain(source.slice(last, match.index));
+      const box = el('aside', 'cp-explainer');
+      box.setAttribute('role', 'note');
+      box.appendChild(el('span', 'cp-explainer-label', 'Entenda'));
+      box.appendChild(el('p', 'cp-explainer-text', match[1].trim()));
+      node.appendChild(box);
+      last = marker.lastIndex;
+    }
+    appendPlain(source.slice(last));
   }
 
   // Dia, mês e hora sempre no horário de Brasília (o ano só aparece quando não é o ano atual).
