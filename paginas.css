@@ -1428,8 +1428,9 @@ html #modal-planner #planner-search-wrapper .planner-filter-btn { background: va
 html #modal-planner #planner-search-wrapper .planner-search-shell, html #modal-planner #planner-search-wrapper .planner-search-field { box-shadow: none !important; border: 0 !important; }
 
 /* Reações dos comunicados: coração e coração partido com animações curtas */
+/* Ações do comunicado: mesma altura, alinhamento central e intervalo uniforme entre os três botões. */
 .cp-acoes { display: flex; align-items: center; gap: .15rem; margin: 2px 0 0 -8px; }
-.rx-btn { --rx: #f91880; position: relative; display: inline-flex; align-items: center; gap: .3rem; min-width: 44px; height: 40px; padding: 0 .7rem 0 .55rem; border: 0; border-radius: 999px; background: transparent; color: var(--pa-muted); font: inherit; font-size: .82rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .15s ease, color .15s ease, transform .12s ease; }
+.rx-btn { --rx: #f91880; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-width: 44px; height: 40px; padding: 0 .7rem 0 .55rem; border: 0; border-radius: 999px; background: transparent; color: var(--pa-muted); font: inherit; font-size: .82rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .15s ease, color .15s ease, transform .12s ease; }
 .rx-btn:active { transform: scale(.96); }
 .rx-btn:focus, .rx-btn:focus-visible { outline: none !important; box-shadow: none !important; }
 @media (hover: hover) { .rx-btn:hover { background: color-mix(in srgb, var(--rx) 11%, transparent); color: var(--rx); } }
@@ -1438,8 +1439,8 @@ html #modal-planner #planner-search-wrapper .planner-search-shell, html #modal-p
 .rx-n:empty { display: none; }
 .rx-share { --rx: var(--pa-muted); padding-left: .55rem; padding-right: .55rem; }
 /* O compartilhar dos comunicados replica o botão circular de #pcard-share. */
-.cp-acoes .rx-share { display: inline-grid; place-items: center; flex: 0 0 2.5rem; width: 2.5rem; min-width: 2.5rem; height: 2.5rem; padding: 0; border-radius: 50%; color: var(--pa-ink); }
-.cp-acoes .rx-share .rx-ico { width: 1.3rem; height: 1.3rem; stroke-width: 2.2; }
+.cp-acoes .rx-share { display: inline-flex; flex: 0 0 44px; width: 44px; min-width: 44px; height: 40px; padding: 0; border-radius: 999px; color: var(--pa-muted); }
+.cp-acoes .rx-share .rx-ico { width: 21px; height: 21px; stroke-width: 1.9; }
 
 /* Curtida: pulso com partículas. Não deixa o botão marcado depois da animação. */
 .rx-like .rx-ico.rx-go { animation: rxPop .36s cubic-bezier(.3, 1.4, .5, 1) both; }
