@@ -689,7 +689,6 @@
       const width = Math.ceil(rect.width), height = Math.ceil(cardEl.scrollHeight);
       if (!width || !height || height > 12000) throw new Error('Dimensões inválidas.');
       const clone = cardEl.cloneNode(true);
-      clone.querySelectorAll('.cp-acoes, .cp-more').forEach(n => n.remove());
       const orig = [cardEl].concat(Array.from(cardEl.querySelectorAll('*')));
       const copy = [clone].concat(Array.from(clone.querySelectorAll('*')));
       orig.forEach((node, i) => {
@@ -703,6 +702,7 @@
         target.style.animation = 'none';
         target.style.transition = 'none';
       });
+      clone.querySelectorAll('.cp-acoes, .cp-more').forEach(n => n.remove());
       clone.style.position = 'relative';
       clone.style.left = '0';
       clone.style.top = '0';
