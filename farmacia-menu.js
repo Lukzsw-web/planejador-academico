@@ -145,81 +145,32 @@
   var visualizador = null;
   function abrirBiblioteca() {
     var t = abrirTela('Biblioteca', 'fmn-biblioteca'); if (!t) return;
-    var abas = mk('div', 'fmn-bib-abas', { role: 'tablist', 'aria-label': T('Seções da biblioteca') });
-    var painel = mk('div', 'fmn-bib-painel');
-    var tabGeral = mk('button', 'fmn-bib-aba', { type: 'button', role: 'tab', 'aria-selected': 'false' });
-    var tabPessoal = mk('button', 'fmn-bib-aba is-ativa', { type: 'button', role: 'tab', 'aria-selected': 'true' });
-    tabGeral.textContent = T('Comunitária'); tabPessoal.textContent = T('Privada');
-    abas.appendChild(tabGeral); abas.appendChild(tabPessoal);
-    t.corpo.appendChild(abas); t.corpo.appendChild(painel);
-
-    function alternar(secao) {
-      var privada = secao === 'privada';
-      tabPessoal.classList.toggle('is-ativa', privada);
-      tabGeral.classList.toggle('is-ativa', !privada);
-      tabPessoal.setAttribute('aria-selected', privada ? 'true' : 'false');
-      tabGeral.setAttribute('aria-selected', privada ? 'false' : 'true');
-      painel.textContent = '';
-      if (privada) renderPrivada(); else renderComunitaria();
-    }
-
-    function renderComunitaria() {
-      var card = mk('section', 'fmn-bib-conexao');
-      var titulo = mk('strong'); titulo.textContent = T('Biblioteca comunitária');
-      var descricao = mk('p'); descricao.textContent = T('Materiais enviados pelos estudantes e compartilhados com todos após a publicação.');
-      var estado = mk('p', 'fmn-bib-status'); estado.textContent = T('O Google Drive comunitário do Planejador Acadêmico ainda não foi conectado.');
-      var nota = mk('small'); nota.textContent = T('A conexão será configurada posteriormente. A moderação e a exclusão administrativa serão controladas pelo Planejador.');
-      card.appendChild(titulo); card.appendChild(descricao); card.appendChild(estado); card.appendChild(nota);
-      painel.appendChild(card);
-    }
-
-    function renderPrivada() {
-      var topo = mk('section', 'fmn-bib-conexao');
-      var titulo = mk('strong'); titulo.textContent = T('Seu espaço privado');
-      var descricao = mk('p'); descricao.textContent = T('Conecte seu Google Drive para acessar seus arquivos pessoais em outros dispositivos. A senha é digitada somente no Google; o Planejador não recebe nem armazena sua senha.');
-      var conectar = mk('button', 'fmn-bib-google', { type: 'button', disabled: 'disabled' });
-      conectar.textContent = T('Conectar com Google');
-      var estado = mk('small'); estado.textContent = T('A conexão OAuth 2.0 será ativada após configurar as credenciais do Google e o fluxo seguro no servidor.');
-      topo.appendChild(titulo); topo.appendChild(descricao); topo.appendChild(conectar); topo.appendChild(estado);
-      painel.appendChild(topo);
-
-      var local = mk('section', 'fmn-bib-local');
-      var subtitulo = mk('h3'); subtitulo.textContent = T('Imagens já salvas neste dispositivo');
-      var ajuda = mk('p'); ajuda.textContent = T('Estas são as imagens da biblioteca antiga. Elas continuam preservadas no armazenamento local deste navegador e ainda não foram enviadas ao Google Drive.');
-      var grade = mk('div', 'fmn-grid'), vazio = mk('div', 'fmn-vazio');
-      vazio.innerHTML = '<strong></strong><span></span>';
-      vazio.firstChild.textContent = T('Nenhuma imagem ainda');
-      vazio.lastChild.textContent = T('As imagens enviadas para a FarmacIA aparecerão aqui.');
-      vazio.hidden = true;
-      local.appendChild(subtitulo); local.appendChild(ajuda); local.appendChild(vazio); local.appendChild(grade);
-      painel.appendChild(local);
-
-      if (win.Selecao) win.Selecao.anexar({
-        container: grade, item: '.fmn-thumb', id: function (el) { return el.getAttribute('data-id'); }, canto: true,
-        aoExcluir: function (ids) {
-          Midia.remover(ids).then(function () {
-            ids.forEach(function (i) { var b = grade.querySelector('.fmn-thumb[data-id="' + i + '"]'); if (b) b.remove(); });
-            if (!grade.children.length) vazio.hidden = false;
-          });
-        }
-      });
-      Midia.listar().then(function (lista) {
-        if (!t.el.isConnected || !painel.contains(local)) return;
-        if (!lista.length) { vazio.hidden = false; return; }
-        lista.forEach(function (r, i) {
-          var b = mk('button', 'fmn-thumb', { type: 'button', 'aria-label': T('Abrir imagem') + ' ' + (i + 1) });
-          var im = mk('img', null, { alt: '', loading: 'lazy', decoding: 'async' });
-          b.appendChild(im); b.setAttribute('data-id', r.id);
-          Midia.url(r.id).then(function (u) { if (u) im.src = u; });
-          b.addEventListener('click', function () { abrirImagem(r, lista, i); });
-          grade.appendChild(b);
+    var grade = mk('div', 'fmn-grid'), vazio = mk('div', 'fmn-vazio');
+    vazio.innerHTML = '<strong></strong><span></span>';
+    vazio.firstChild.textContent = T('Nenhuma imagem ainda');
+    vazio.lastChild.textContent = T('As imagens que você enviar para a FarmacIA ficam guardadas aqui, só neste aparelho.');
+    t.corpo.appendChild(vazio); t.corpo.appendChild(grade); vazio.hidden = true;
+    if (win.Selecao) win.Selecao.anexar({
+      container: grade, item: '.fmn-thumb', id: function (el) { return el.getAttribute('data-id'); }, canto: true,
+      aoExcluir: function (ids) {
+        Midia.remover(ids).then(function () {
+          ids.forEach(function (i) { var b = grade.querySelector('.fmn-thumb[data-id="' + i + '"]'); if (b) b.remove(); });
+          if (!grade.children.length) vazio.hidden = false;
         });
+      }
+    });
+    Midia.listar().then(function (lista) {
+      if (!t.el.isConnected) return;
+      if (!lista.length) { vazio.hidden = false; return; }
+      lista.forEach(function (r, i) {
+        var b = mk('button', 'fmn-thumb', { type: 'button', 'aria-label': T('Abrir imagem') + ' ' + (i + 1) });
+        var im = mk('img', null, { alt: '', loading: 'lazy', decoding: 'async' });
+        b.appendChild(im); b.setAttribute('data-id', r.id);
+        Midia.url(r.id).then(function (u) { if (u) im.src = u; });
+        b.addEventListener('click', function () { abrirImagem(r, lista, i); });
+        grade.appendChild(b);
       });
-    }
-
-    tabGeral.addEventListener('click', function () { alternar('geral'); });
-    tabPessoal.addEventListener('click', function () { alternar('privada'); });
-    alternar('privada');
+    });
     var primeiro = t.el.querySelector('.fmn-voltar'); if (primeiro) primeiro.focus({ preventScroll: true });
   }
 
