@@ -285,7 +285,7 @@
         Array.prototype.forEach.call(n.childNodes,function(ch){
           if (ch.nodeType===1) paint(ch);
           else if (ch.nodeType===3 && ch.nodeValue.trim()) {
-            var range=doc.createRange(), re=/\\S+/g, m;
+            var range=doc.createRange(), re=/\S+/g, m;
             while ((m=re.exec(ch.nodeValue))) {
               range.setStart(ch,m.index); range.setEnd(ch,m.index+m[0].length);
               Array.prototype.forEach.call(range.getClientRects(),function(r){
@@ -302,7 +302,8 @@
       return new Promise(function(ok,fail){cv.toBlob(function(blob){blob?ok(blob):fail(new Error('Falha ao exportar imagem.'));},'image/png');});
     });
   }
-  function gerarImagem(elemento) {\n    if (elemento && elemento !== $('planner-card')) return gerarImagemElemento(elemento);
+  function gerarImagem(elemento) {
+    if (elemento && elemento !== $('planner-card')) return gerarImagemElemento(elemento);
     var card = $('planner-card'); if (!card) return Promise.reject(new Error('sem cartão'));
     fecharTip();
     var ed = card.querySelector('.pcard-name-in'); if (ed) ed.blur();
