@@ -209,6 +209,86 @@
       c.fillText(l.texto, l.left - cr.left, l.top - cr.top + asc);
     });
   }
+  // Renderizador compartilhado: usa as medidas e os estilos computados do elemento real.
+  // O cartão acadêmico mantém seu desenho especializado; outros cartões usam esta pintura DOM→Canvas.
+  function gerarImagemElemento(elemento) {
+    if (!elemento || !elemento.isConnected) return Promise.reject(new Error('Elemento indisponível.'));
+    return (doc.fonts && doc.fonts.ready ? doc.fonts.ready : Promise.resolve()).then(async function () {
+      var rect = elemento.getBoundingClientRect(), w = Math.ceil(rect.width), h = Math.ceil(rect.height);
+      if (!w || !h || h > 12000 || w > 5000) throw new Error('Dimensões inválidas.');
+      var scale = Math.min(3, 1800 / w, 10000 / h), cv = doc.createElement('canvas');
+      cv.width = Math.max(1, Math.round(w * scale)); cv.height = Math.max(1, Math.round(h * scale));
+      var ctx = cv.getContext('2d'); if (!ctx) throw new Error('Canvas indisponível.');
+      ctx.scale(scale, scale);
+      var nodes = [elemento].concat(Array.prototype.slice.call(elemento.querySelectorAll('*')));
+      var hidden = new Set();
+      nodes.forEach(function (n) {
+        if (n.matches && n.matches('.cp-more,.rx-share,.cp-actions,.cp-menu')) hidden.add(n);
+        if (n.parentElement && hidden.has(n.parentElement)) hidden.add(n);
+      });
+      function box(n) { var r=n.getBoundingClientRect(); return {x:r.left-rect.left,y:r.top-rect.top,w:r.width,h:r.height}; }
+      function color(v) { return v && v !== 'transparent' && v !== 'rgba(0, 0, 0, 0)' ? v : ''; }
+      function rounded(x,y,b,cs) {
+        if (b.w<=0 || b.h<=0) return;
+        var rs=raios(cs);
+        arredondado(ctx,x+b.x,y+b.y,b.w,b.h,rs);
+      }
+      async function imageFor(src) {
+        if (!src) return null;
+        try { return await carregarImagem(src); } catch (_) { return null; }
+      }
+      var imageMap = new Map();
+      await Promise.all(nodes.filter(function(n){return n.tagName==='IMG' && !hidden.has(n);}).map(async function(n){
+        var src=n.currentSrc||n.src, im=await imageFor(src); if(im) imageMap.set(n,im);
+      }));
+      // Pinta fundos, bordas, imagens, SVGs e texto na mesma ordem visual do DOM.
+      function paint(n) {
+        if (hidden.has(n)) return;
+        var b=box(n); if (!b.w || !b.h) return;
+        var cs=getComputedStyle(n), bg=color(cs.backgroundColor);
+        if (bg) { ctx.save(); rounded(0,0,b,cs); ctx.fillStyle=bg; ctx.fill(); ctx.restore(); }
+        var bw=parseFloat(cs.borderTopWidth)||0;
+        if (bw && color(cs.borderTopColor)) {
+          ctx.save(); rounded(0,0,b,cs); ctx.lineWidth=bw; ctx.strokeStyle=cs.borderTopColor; ctx.stroke(); ctx.restore();
+        }
+        if (n.tagName==='IMG') {
+          var im=imageMap.get(n);
+          if (im) {
+            var fit=cs.objectFit||'fill', iw=im.naturalWidth, ih=im.naturalHeight, sx=0,sy=0,sw=iw,sh=ih;
+            if (fit==='cover') { var ratio=Math.max(b.w/iw,b.h/ih); sw=b.w/ratio; sh=b.h/ratio; sx=(iw-sw)/2; sy=(ih-sh)/2; }
+            ctx.save(); ctx.beginPath(); rounded(0,0,b,cs); ctx.clip(); ctx.drawImage(im,sx,sy,sw,sh,b.x,b.y,b.w,b.h); ctx.restore();
+          }
+        } else if (n.tagName==='svg') {
+          try {
+            var markup=new XMLSerializer().serializeToString(n);
+            if (!/xmlns=/.test(markup)) markup=markup.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');
+            var data='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(markup), svgImg= new Image();
+            // SVGs são independentes de rede e podem ser desenhados sem foreignObject.
+            svgImg.src=data;
+            if (svgImg.complete && svgImg.naturalWidth) ctx.drawImage(svgImg,b.x,b.y,b.w,b.h);
+            else svgImg.onload=function(){ try { ctx.drawImage(svgImg,b.x,b.y,b.w,b.h); } catch(_){} };
+          } catch (_) {}
+        }
+        Array.prototype.forEach.call(n.childNodes,function(ch){
+          if (ch.nodeType===1) paint(ch);
+          else if (ch.nodeType===3 && ch.nodeValue.trim()) {
+            var range=doc.createRange(), re=/\\S+/g, m;
+            while ((m=re.exec(ch.nodeValue))) {
+              range.setStart(ch,m.index); range.setEnd(ch,m.index+m[0].length);
+              Array.prototype.forEach.call(range.getClientRects(),function(r){
+                var fs=parseFloat(cs.fontSize)||14, asc=fs*.82;
+                ctx.font=[cs.fontStyle,cs.fontVariant,cs.fontWeight,cs.fontSize,cs.fontFamily].filter(Boolean).join(' ');
+                ctx.fillStyle=cs.color; ctx.textBaseline='alphabetic'; ctx.textAlign='left';
+                ctx.fillText(m[0],r.left-rect.left,r.top-rect.top+asc);
+              });
+            }
+          }
+        });
+      }
+      paint(elemento);
+      return new Promise(function(ok,fail){cv.toBlob(function(blob){blob?ok(blob):fail(new Error('Falha ao exportar imagem.'));},'image/png');});
+    });
+  }
   function gerarImagem() {
     var card = $('planner-card'); if (!card) return Promise.reject(new Error('sem cartão'));
     fecharTip();
