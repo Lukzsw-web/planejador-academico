@@ -322,16 +322,19 @@
         Array.prototype.forEach.call(n.childNodes,function(ch){
           if (ch.nodeType===1) paint(ch);
           else if (ch.nodeType===3 && ch.nodeValue.trim()) {
-            var range=doc.createRange(), re=/\S+/g, m;
-            while ((m=re.exec(ch.nodeValue))) {
-              range.setStart(ch,m.index); range.setEnd(ch,m.index+m[0].length);
-              Array.prototype.forEach.call(range.getClientRects(),function(r){
-                var fs=parseFloat(cs.fontSize)||14, asc=fs*.82;
-                ctx.font=[cs.fontStyle,cs.fontVariant,cs.fontWeight,cs.fontSize,cs.fontFamily].filter(Boolean).join(' ');
-                ctx.fillStyle=cs.color; ctx.textBaseline='alphabetic'; ctx.textAlign='left';
-                ctx.fillText(m[0],r.left-rect.left,r.top-rect.top+asc);
-              });
-            }
+            // Um link longo pode quebrar em várias linhas. Desenhar a palavra
+            // inteira em cada ClientRect repetia o endereço 2 ou 3 vezes.
+            // Renderiza caractere por caractere, usando somente o primeiro retângulo.
+            var range=doc.createRange(), value=ch.nodeValue, offset=0;
+            ctx.font=[cs.fontStyle,cs.fontVariant,cs.fontWeight,cs.fontSize,cs.fontFamily].filter(Boolean).join(' ');
+            ctx.fillStyle=cs.color; ctx.textBaseline='alphabetic'; ctx.textAlign='left';
+            var asc=(parseFloat(cs.fontSize)||14)*.82;
+            Array.from(value).forEach(function(char){
+              var len=char.length;
+              range.setStart(ch,offset); range.setEnd(ch,offset+len); offset+=len;
+              var r=range.getBoundingClientRect();
+              if(r.width || char.trim()) ctx.fillText(char,r.left-rect.left,r.top-rect.top+asc);
+            });
           }
         });
       }
