@@ -1441,6 +1441,12 @@ html #modal-planner #planner-search-wrapper .planner-search-shell, html #modal-p
 /* O compartilhar dos comunicados replica o botão circular de #pcard-share. */
 .cp-acoes .rx-share { display: inline-flex; flex: 0 0 44px; width: 44px; min-width: 44px; height: 40px; padding: 0; border-radius: 999px; color: var(--pa-muted); }
 .cp-acoes .rx-share .rx-ico { width: 21px; height: 21px; stroke-width: 1.9; }
+/* Ao compartilhar: preenchimento discreto em cinza, sem cor de destaque forte. */
+.cp-acoes .rx-share.is-sharing { color: #737b76; background: rgba(112, 122, 115, .10); }
+.cp-acoes .rx-share.is-sharing .rx-ico { animation: rxShareFill .48s cubic-bezier(.2,.8,.2,1) both; }
+.cp-acoes .rx-share.is-sharing .rx-ico circle { fill: rgba(112, 122, 115, .28); stroke: #737b76; }
+.cp-acoes .rx-share.is-sharing .rx-ico path { stroke: #737b76; }
+@keyframes rxShareFill { 0% { transform: scale(.88); opacity: .65; } 62% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
 
 /* Curtida: pulso com partículas. Não deixa o botão marcado depois da animação. */
 .rx-like .rx-ico.rx-go { animation: rxPop .36s cubic-bezier(.3, 1.4, .5, 1) both; }
