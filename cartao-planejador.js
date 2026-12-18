@@ -223,7 +223,7 @@
       var nodes = [elemento].concat(Array.prototype.slice.call(elemento.querySelectorAll('*')));
       var hidden = new Set(), seenLinks = new Set();
       nodes.forEach(function (n) {
-        if (n.matches && n.matches('.cp-more,.rx-share,.cp-actions,.cp-menu')) hidden.add(n);
+        if (n.matches && n.matches('.cp-more,.cp-actions,.cp-menu,.rx-btn:not(.rx-share),.rx-burst,.rx-n')) hidden.add(n);
         // Um mesmo endereço pode aparecer no texto e também no botão "Abrir link".
         // Na imagem ele é mostrado uma única vez.
         if (n.tagName==='A' && n.href) {
@@ -322,18 +322,27 @@
         Array.prototype.forEach.call(n.childNodes,function(ch){
           if (ch.nodeType===1) paint(ch);
           else if (ch.nodeType===3 && ch.nodeValue.trim()) {
-            // Um link longo pode quebrar em várias linhas. Desenhar a palavra
-            // inteira em cada ClientRect repetia o endereço 2 ou 3 vezes.
-            // Renderiza caractere por caractere, usando somente o primeiro retângulo.
-            var range=doc.createRange(), value=ch.nodeValue, offset=0;
+            // Mede os caracteres no DOM para identificar cada linha, mas desenha
+            // cada sequência inteira. Assim o Canvas preserva kerning e espaçamento.
+            var range=doc.createRange(), value=ch.nodeValue, offset=0, runs=[];
             ctx.font=[cs.fontStyle,cs.fontVariant,cs.fontWeight,cs.fontSize,cs.fontFamily].filter(Boolean).join(' ');
+            try { if ('letterSpacing' in ctx) ctx.letterSpacing=cs.letterSpacing==='normal'?'0px':cs.letterSpacing; } catch (_) {}
             ctx.fillStyle=cs.color; ctx.textBaseline='alphabetic'; ctx.textAlign='left';
-            var asc=(parseFloat(cs.fontSize)||14)*.82;
             Array.from(value).forEach(function(char){
               var len=char.length;
               range.setStart(ch,offset); range.setEnd(ch,offset+len); offset+=len;
               var r=range.getBoundingClientRect();
-              if(r.width || char.trim()) ctx.fillText(char,r.left-rect.left,r.top-rect.top+asc);
+              if(!r.height) return;
+              var line=runs.length?runs[runs.length-1]:null;
+              if(line && Math.abs(line.top-r.top)<2) line.text+=char;
+              else runs.push({text:char,left:r.left,top:r.top,height:r.height});
+            });
+            var metrics=ctx.measureText('Mg');
+            var asc=metrics.fontBoundingBoxAscent || (parseFloat(cs.fontSize)||14)*.82;
+            var desc=metrics.fontBoundingBoxDescent || (parseFloat(cs.fontSize)||14)*.22;
+            runs.forEach(function(line){
+              var baseline=(line.height>asc+desc?(line.height-asc-desc)/2:0)+asc;
+              ctx.fillText(line.text,line.left-rect.left,line.top-rect.top+baseline);
             });
           }
         });
