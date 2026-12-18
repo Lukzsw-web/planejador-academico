@@ -672,81 +672,14 @@
     alvo.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); verImagem(url, alt, acao); });
   }
 
-  // Gera uma imagem do comunicado a partir do DOM já renderizado, preservando
-  // dimensões, tipografia, cores, quebras de linha, balão explicativo e mídia.
-  function blobDataUrl(blob) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = reject;
-      reader.readAsDataURL(blob);
-    });
-  }
+  // Usa o mesmo gerador Canvas e o mesmo menu de compartilhamento do cartão "O Que Puxar".
+  // A origem é o comunicado selecionado, não o cartão acadêmico.
   function gerarImagemComunicado(cardEl) {
     if (!cardEl || !cardEl.isConnected) return Promise.reject(new Error('Comunicado indisponível.'));
-    return (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(async () => {
-      const rect = cardEl.getBoundingClientRect();
-      const width = Math.ceil(rect.width), height = Math.ceil(rect.height);
-      if (!width || !height || height > 12000) throw new Error('Dimensões inválidas.');
-      const clone = cardEl.cloneNode(true);
-      const orig = [cardEl].concat(Array.from(cardEl.querySelectorAll('*')));
-      const copy = [clone].concat(Array.from(clone.querySelectorAll('*')));
-      orig.forEach((node, i) => {
-        const target = copy[i];
-        if (!target) return;
-        const cs = getComputedStyle(node);
-        for (let k = 0; k < cs.length; k++) {
-          const prop = cs[k];
-          try { target.style.setProperty(prop, cs.getPropertyValue(prop), cs.getPropertyPriority(prop)); } catch (_) {}
-        }
-        target.style.animation = 'none';
-        target.style.transition = 'none';
-      });
-      clone.querySelectorAll('.cp-more, .rx-share').forEach(n => n.remove());
-      clone.style.position = 'relative';
-      clone.style.left = '0';
-      clone.style.top = '0';
-      clone.style.width = width + 'px';
-      clone.style.height = height + 'px';
-      clone.style.maxWidth = 'none';
-      clone.style.margin = '0';
-      clone.style.transform = 'none';
-      clone.style.boxSizing = 'border-box';
-      const imagens = Array.from(clone.querySelectorAll('img'));
-      await Promise.all(imagens.map(async im => {
-        const src = im.currentSrc || im.src;
-        if (!src || src.startsWith('data:')) return;
-        try {
-          const response = await fetch(src, { mode: 'cors', credentials: 'omit' });
-          if (!response.ok) throw new Error('imagem');
-          im.src = await blobDataUrl(await response.blob());
-        } catch (_) {
-          // A imagem remota pode bloquear CORS; não impede compartilhar o restante do comunicado.
-          im.remove();
-        }
-      }));
-      const ns = 'http://www.w3.org/1999/xhtml';
-      clone.setAttribute('xmlns', ns);
-      // O wrapper XHTML explícito melhora a rasterização do article em navegadores móveis.
-      const markup = new XMLSerializer().serializeToString(clone);
-      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '"><foreignObject x="0" y="0" width="' + width + '" height="' + height + '"><div xmlns="' + ns + '" style="width:' + width + 'px;height:' + height + 'px;overflow:visible;">' + markup + '</div></foreignObject></svg>';
-      const svgUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
-      try {
-        const image = new Image();
-        await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject; image.src = svgUrl; });
-        const scale = Math.min(3, 1800 / width, 10000 / height);
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(width * scale));
-        canvas.height = Math.max(1, Math.round(height * scale));
-        const ctx = canvas.getContext('2d');
-        if (!ctx) throw new Error('Canvas indisponível.');
-        ctx.scale(scale, scale);
-        ctx.drawImage(image, 0, 0, width, height);
-        return await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Falha ao exportar imagem.')), 'image/png'));
-      } finally {
-        URL.revokeObjectURL(svgUrl);
-      }
-    });
+    if (!window.CartaoPlanejador || typeof window.CartaoPlanejador.imagem !== 'function') {
+      return Promise.reject(new Error('Gerador de imagem indisponível.'));
+    }
+    return window.CartaoPlanejador.imagem(cardEl);
   }
   function compartilhar(id, cardEl) {
     // A referência recebida pelo botão pode ficar obsoleta após uma atualização da lista.
