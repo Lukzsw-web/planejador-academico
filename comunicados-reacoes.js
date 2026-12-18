@@ -172,7 +172,7 @@
     var n = document.createElement('span'); n.className = 'rx-n'; b.appendChild(n); return b;
   }
   function montar(id) {
-    var row = document.createElement('div'); row.className = 'cp-acoes'; row.dataset.cid = id; row.setAttribute('role', 'group'); row.setAttribute('aria-label', tr('Reagir ao comunicado'));
+    var row = document.createElement('div'); row.className = 'cp-acoes'; row.dataset.cid = id; row.setAttribute('role', 'group'); row.setAttribute('aria-label', tr('Ações do comunicado'));
     var like = button('like', 'Curtir'), dis = button('dislike', 'Não curtir');
     var share = document.createElement('button');
     share.type = 'button'; share.className = 'rx-btn rx-share';
@@ -193,7 +193,7 @@
     var seg = 0, seguro = false, x0 = 0, y0 = 0;
     function soltar() { if (seg) { clearTimeout(seg); seg = 0; } if (seguro) setTimeout(function () { seguro = false; }, 450); }
     row.addEventListener('pointerdown', function (e) {
-      var b = e.target.closest('.rx-btn'); if (!b || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      var b = e.target.closest('.rx-btn'); if (!b || b.classList.contains('rx-share') || (e.pointerType === 'mouse' && e.button !== 0)) return;
       seguro = false; x0 = e.clientX; y0 = e.clientY; clearTimeout(seg);
       seg = setTimeout(function () { seg = 0; seguro = true; if (typeof showToast === 'function') showToast({ text: tr(b.dataset.rx === 'like' ? 'Gostei' : 'Não gostei') }); }, 500);
     });
