@@ -276,6 +276,32 @@
     if (last < text.length) appendCodes(node, text.slice(last), ctr);
   }
 
+  // Aplica a formatação de linha em qualquer destino (texto normal ou conteúdo do balão).
+  // O texto continua sendo inserido como nós seguros; nunca é interpretado como HTML.
+  function appendFormattedLines(targetNode, value, ctr) {
+    String(value || '').split(/\n+/).forEach(line => {
+      if (!line.trim()) return;
+      const p = el('p');
+      // [B], [I], [S] ou combinações como [BIS] / [B I S].
+      const format = /^\s*\[([BIS](?:\s*[BIS])*)\]\s*(.*)$/i.exec(line);
+      if (format) {
+        const flags = new Set(format[1].replace(/\s+/g, '').toUpperCase().split(''));
+        let target = p;
+        ['B', 'I', 'S'].forEach(flag => {
+          if (!flags.has(flag)) return;
+          const tag = flag === 'B' ? 'strong' : flag === 'I' ? 'em' : 'u';
+          const wrapper = document.createElement(tag);
+          target.appendChild(wrapper);
+          target = wrapper;
+        });
+        appendRich(target, format[2], ctr);
+      } else {
+        appendRich(p, line, ctr);
+      }
+      targetNode.appendChild(p);
+    });
+  }
+
   // Linhas especiais viram blocos explicativos puramente visuais. O conteúdo é texto simples:
   // nunca é interpretado como HTML nem transformado em link.
   function appendMessageLines(node, raw, ctr) {
@@ -284,30 +310,7 @@
     // O formato antigo [[explicacao: texto]] continua aceito por compatibilidade.
     const marker = /^[ \t]*\[\[([^:\]\n]{1,48}):[ \t]*([\s\S]{1,1200}?)\]\][ \t]*(?=\n|$)/gim;
     let last = 0, match;
-    function appendPlain(value) {
-      value.split(/\n+/).forEach(line => {
-        if (!line.trim()) return;
-        const p = el('p');
-        // Formatação por linha: [B], [I], [S] ou qualquer combinação, como [BIS].
-        // Também aceita espaços entre as letras ([B I S]); a ordem não altera o resultado.
-        const format = /^\s*\[([BIS](?:\s*[BIS])*)\]\s*(.*)$/i.exec(line);
-        if (format) {
-          const flags = new Set(format[1].replace(/\s+/g, '').toUpperCase().split(''));
-          let target = p;
-          ['B', 'I', 'S'].forEach(flag => {
-            if (!flags.has(flag)) return;
-            const tag = flag === 'B' ? 'strong' : flag === 'I' ? 'em' : 'u';
-            const wrapper = document.createElement(tag);
-            target.appendChild(wrapper);
-            target = wrapper;
-          });
-          appendRich(target, format[2], ctr);
-        } else {
-          appendRich(p, line, ctr);
-        }
-        node.appendChild(p);
-      });
-    }
+    function appendPlain(value) { appendFormattedLines(node, value, ctr); }
     while ((match = marker.exec(source))) {
       appendPlain(source.slice(last, match.index));
       const title = match[1].trim();
@@ -338,7 +341,8 @@
       box.appendChild(header);
       const contentBox = el('div', 'cp-explainer-content');
       const contentInner = el('div', 'cp-explainer-content-inner');
-      contentInner.appendChild(el('p', 'cp-explainer-text', content));
+      contentInner.classList.add('cp-explainer-text');
+      appendFormattedLines(contentInner, content, ctr);
       contentBox.appendChild(contentInner);
       box.appendChild(contentBox);
       toggle.addEventListener('click', () => {
