@@ -672,6 +672,94 @@
     alvo.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); verImagem(url, alt, acao); });
   }
 
-  window.Comunicados = { post, verImagem, tornarAmpliavel, find: id => state.items.find(c => c.id === id) || null, rerender: () => render(), filtrarCategoria, cfg: { url: SUPABASE_URL, key: SUPABASE_KEY, columns: COLUMNS }, CATS, PRIOS, clean, card, appendRich, fmt, show() { state.drawn = false; render(); load(false); }, refresh: () => load(true), _state: state, _clean: clean, _isVisible: isVisible };
+  // Gera uma imagem do comunicado a partir do DOM já renderizado, preservando
+  // dimensões, tipografia, cores, quebras de linha, balão explicativo e mídia.
+  function blobDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  }
+  function gerarImagemComunicado(cardEl) {
+    if (!cardEl || !cardEl.isConnected) return Promise.reject(new Error('Comunicado indisponível.'));
+    return (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(async () => {
+      const rect = cardEl.getBoundingClientRect();
+      const width = Math.ceil(rect.width), height = Math.ceil(cardEl.scrollHeight);
+      if (!width || !height || height > 12000) throw new Error('Dimensões inválidas.');
+      const clone = cardEl.cloneNode(true);
+      clone.querySelectorAll('.cp-acoes, .cp-more').forEach(n => n.remove());
+      const orig = [cardEl].concat(Array.from(cardEl.querySelectorAll('*')));
+      const copy = [clone].concat(Array.from(clone.querySelectorAll('*')));
+      orig.forEach((node, i) => {
+        const target = copy[i];
+        if (!target) return;
+        const cs = getComputedStyle(node);
+        for (let k = 0; k < cs.length; k++) {
+          const prop = cs[k];
+          try { target.style.setProperty(prop, cs.getPropertyValue(prop), cs.getPropertyPriority(prop)); } catch (_) {}
+        }
+        target.style.animation = 'none';
+        target.style.transition = 'none';
+      });
+      clone.style.position = 'relative';
+      clone.style.left = '0';
+      clone.style.top = '0';
+      clone.style.width = width + 'px';
+      clone.style.height = 'auto';
+      clone.style.maxWidth = 'none';
+      clone.style.margin = '0';
+      clone.style.transform = 'none';
+      clone.style.boxSizing = 'border-box';
+      const imagens = Array.from(clone.querySelectorAll('img'));
+      await Promise.all(imagens.map(async im => {
+        const src = im.currentSrc || im.src;
+        if (!src || src.startsWith('data:')) return;
+        try {
+          const response = await fetch(src, { mode: 'cors', credentials: 'omit' });
+          if (!response.ok) throw new Error('imagem');
+          im.src = await blobDataUrl(await response.blob());
+        } catch (_) {
+          // A imagem remota pode bloquear CORS; não impede compartilhar o restante do comunicado.
+          im.remove();
+        }
+      }));
+      const ns = 'http://www.w3.org/1999/xhtml';
+      clone.setAttribute('xmlns', ns);
+      const markup = new XMLSerializer().serializeToString(clone);
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '"><foreignObject width="100%" height="100%">' + markup + '</foreignObject></svg>';
+      const svgUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+      try {
+        const image = new Image();
+        await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject; image.src = svgUrl; });
+        const scale = Math.min(3, 1800 / width, 10000 / height);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(width * scale));
+        canvas.height = Math.max(1, Math.round(height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Canvas indisponível.');
+        ctx.scale(scale, scale);
+        ctx.drawImage(image, 0, 0, width, height);
+        return await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Falha ao exportar imagem.')), 'image/png'));
+      } finally {
+        URL.revokeObjectURL(svgUrl);
+      }
+    });
+  }
+  function compartilhar(id, cardEl) {
+    const cardAtual = cardEl || document.querySelector('.cp-card[data-cid="' + String(id).replace(/["\\]/g, '') + '"]');
+    if (!window.CartaoPlanejador || typeof window.CartaoPlanejador.compartilharImagem !== 'function') {
+      if (typeof showToast === 'function') showToast({ text: tr('Compartilhamento indisponível neste aparelho.'), mode: 'error' });
+      return;
+    }
+    window.CartaoPlanejador.compartilharImagem(
+      () => gerarImagemComunicado(cardAtual),
+      'Compartilhar comunicado',
+      'comunicado.png'
+    );
+  }
+
+  window.Comunicados = { post, compartilhar, verImagem, tornarAmpliavel, find: id => state.items.find(c => c.id === id) || null, rerender: () => render(), filtrarCategoria, cfg: { url: SUPABASE_URL, key: SUPABASE_KEY, columns: COLUMNS }, CATS, PRIOS, clean, card, appendRich, fmt, show() { state.drawn = false; render(); load(false); }, refresh: () => load(true), _state: state, _clean: clean, _isVisible: isVisible };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
