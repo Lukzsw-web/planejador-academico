@@ -521,7 +521,7 @@
     if (!staffLoading) {
       staffLoading = new Promise((resolve, reject) => {
         const s = document.createElement('script');
-        s.src = 'comunicados-equipe.js'; s.onload = resolve; s.onerror = () => { staffLoading = null; reject(new Error('load')); };
+        s.src = 'comunicados-equipe.js?v=20261218-share1'; s.onload = resolve; s.onerror = () => { staffLoading = null; reject(new Error('load')); };
         document.head.appendChild(s);
       });
     }
