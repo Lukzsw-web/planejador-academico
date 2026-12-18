@@ -227,7 +227,7 @@
         // Um mesmo endereço pode aparecer no texto e também no botão "Abrir link".
         // Na imagem ele é mostrado uma única vez.
         if (n.tagName==='A' && n.href) {
-          var key=n.href.replace(/[?#].*$/,'');
+          var key=n.href.replace(/#.*$/,'');
           if(seenLinks.has(key)) hidden.add(n); else seenLinks.add(key);
         }
         if (n.parentElement && hidden.has(n.parentElement)) hidden.add(n);
