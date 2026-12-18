@@ -1401,3 +1401,16 @@ html.dark .pdfc-msg.is-erro, .dark .pdfc-msg.is-erro { color: #FF8A7A; }
 .fm-resol-un { margin: 0; font-size: .8rem; color: var(--fm-soft); }
 .fm-resol-int { margin: 0; font-size: .9rem; line-height: 1.45; }
 .fm-resol > .fm-tools { margin-top: .5rem; }
+
+
+/* Biblioteca em duas áreas: comunitária e privada */
+.fmn-bib-abas { display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; margin:0 0 1rem; border:1px solid var(--fa-rule); border-radius:12px; background:var(--fa-field); }
+.fmn-bib-aba { min-height:42px; border:0; border-radius:9px; background:transparent; color:var(--fa-ink-2); font:inherit; font-weight:700; cursor:pointer; }
+.fmn-bib-aba.is-ativa { background:var(--fa-panel); color:var(--fa-ink); box-shadow:0 1px 4px rgba(0,0,0,.08); }
+.fmn-bib-conexao { display:grid; gap:.55rem; padding:1rem; margin-bottom:1rem; border:1px solid var(--fa-rule); border-radius:14px; background:var(--fa-panel); }
+.fmn-bib-conexao strong { color:var(--fa-ink); font-size:1rem; }
+.fmn-bib-conexao p, .fmn-bib-conexao small, .fmn-bib-local p { margin:0; color:var(--fa-ink-2); font-size:.88rem; line-height:1.45; }
+.fmn-bib-status { font-weight:650; }
+.fmn-bib-google { min-height:44px; border:1px solid var(--fa-rule); border-radius:10px; background:var(--fa-field); color:var(--fa-ink-2); font:inherit; font-weight:650; opacity:.7; cursor:not-allowed; }
+.fmn-bib-local { display:grid; gap:.65rem; }
+.fmn-bib-local h3 { margin:.35rem 0 0; color:var(--fa-ink); font-size:.95rem; }
