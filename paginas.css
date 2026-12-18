@@ -1322,6 +1322,20 @@ html.dark .cp-tag-geral { --tg: #c2b8aa; --tg-bg: rgba(194, 184, 170, .14); }
 .cp-title { margin: 0 0 4px; font-family: var(--font-ui); font-size: 1.04rem; font-weight: 750; line-height: 1.3; color: var(--pa-ink); overflow-wrap: anywhere; }
 .cp-body p { margin: 0 0 .5rem; font-size: .96rem; line-height: 1.55; color: var(--pa-ink); overflow-wrap: anywhere; }
 .cp-body p:last-child { margin-bottom: 0; }
+.cp-explainer {
+  display: block; box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0;
+  margin: .75rem 0 .15rem; padding: .72rem .85rem;
+  border: 1px solid rgba(49, 126, 174, .24); border-left: 3px solid #3985b8;
+  border-radius: 12px; background: rgba(57, 133, 184, .09); color: var(--pa-ink);
+  overflow-wrap: anywhere; word-break: normal;
+}
+.cp-explainer-label {
+  display: block; margin: 0 0 .28rem; color: #2878a8;
+  font-size: .72rem; font-weight: 800; letter-spacing: .035em; text-transform: uppercase;
+}
+.cp-explainer-text { margin: 0; color: inherit; font-size: .91rem; line-height: 1.5; overflow-wrap: anywhere; }
+html.dark .cp-explainer { border-color: rgba(115, 183, 222, .28); border-left-color: #73b7de; background: rgba(75, 145, 184, .16); }
+html.dark .cp-explainer-label { color: #91c9e8; }
 .cp-media { margin: 12px 0 0; border: 1px solid var(--pa-line); border-radius: 14px; overflow: hidden; background: var(--pa-surface-soft); }
 .cp-media[hidden] { display: none; }
 .cp-media img { display: block; width: 100%; height: auto; max-height: 460px; object-fit: cover; }
