@@ -43,11 +43,73 @@
     if (estado.opcao) chipNome.textContent = T(estado.opcao.nome);
     chip.setAttribute('aria-label', estado.opcao ? T('Remover opção selecionada') + ': ' + T(estado.opcao.nome) : T('Remover opção selecionada'));
     anexosEl.hidden = !temAnexo;
-    // altura do campo: 1 linha recolhida; cresce com o texto quando expandida
+    // altura do campo: 1 linha recolhida; cresce com o texto até 10 linhas (a 11ª nunca aparece: rola, com degradê nas bordas)
     input.style.height = 'auto';
-    if (expandida) input.style.height = Math.min(input.scrollHeight, 140) + 'px';
+    var cheio = input.scrollHeight, max = alturaMaxima(), estoura = cheio > max + 1;
+    if (expandida) input.style.height = Math.min(cheio, max) + 'px';
     else input.style.removeProperty('height');
-    input.style.overflowY = input.scrollHeight > 140 ? 'auto' : 'hidden';
+    input.style.overflowY = expandida && estoura ? 'auto' : 'hidden';
+    if (expandir) expandir.hidden = !(expandida && cheio > ALTURA_LINHA * 2 + 4 && !(tela && !tela.hidden));
+    degrade();
+  }
+  var ALTURA_LINHA = 24, MAX_LINHAS = 10, expandir = null, tela = null, telaTxt = null;
+  // 10 linhas, ou menos se o teclado deixar pouco espaço (nunca fração de linha: o corte é sempre entre linhas)
+  function alturaMaxima() {
+    var vv = win.visualViewport, h = vv ? vv.height : win.innerHeight;
+    var linhas = Math.max(3, Math.min(MAX_LINHAS, Math.floor((h * 0.42) / ALTURA_LINHA)));
+    var pad = parseFloat(win.getComputedStyle(input).paddingBottom) || 0;
+    return linhas * ALTURA_LINHA + pad;
+  }
+  // degradê: só nas bordas onde ainda há texto escondido (o fim da linha vai ficando cinza e some)
+  function degrade() {
+    if (!input) return;
+    var rolavel = input.scrollHeight > input.clientHeight + 1 && win.getComputedStyle(input).overflowY !== 'hidden';
+    input.classList.toggle('fade-topo', rolavel && input.scrollTop > 2);
+    input.classList.toggle('fade-base', rolavel && input.scrollTop + input.clientHeight < input.scrollHeight - 2);
+  }
+
+  /* ---------- texto em tela cheia (ver e editar o que foi escrito) ---------- */
+  var ICO_EXPANDIR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7.5 7.5M3 21l7.5-7.5"></path></svg>';
+  var ICO_RECOLHER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7"></path></svg>';
+  function ajustarTela() {
+    if (!tela || tela.hidden) return;
+    var vv = win.visualViewport;
+    tela.style.height = vv ? vv.height + 'px' : '100%';
+    tela.style.top = vv ? vv.offsetTop + 'px' : '0';
+  }
+  function abrirTela() {
+    if (!tela) criarTela();
+    telaTxt.value = input.value;
+    tela.hidden = false; doc.documentElement.classList.add('farma-full-on');
+    ajustarTela(); sync();
+    win.requestAnimationFrame(function () { tela.classList.add('is-open'); });
+    try { telaTxt.focus({ preventScroll: true }); telaTxt.setSelectionRange(telaTxt.value.length, telaTxt.value.length); } catch (_) {}
+  }
+  function fecharTela(enviarAgora) {
+    if (!tela || tela.hidden) return;
+    input.value = telaTxt.value;
+    tela.classList.remove('is-open'); tela.hidden = true; doc.documentElement.classList.remove('farma-full-on');
+    sync();
+    if (enviarAgora) { if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event('submit', { cancelable: true })); }
+    else { try { input.focus({ preventScroll: true }); input.setSelectionRange(input.value.length, input.value.length); } catch (_) {} }
+  }
+  function criarTela() {
+    tela = mk('div', 'farma-full'); tela.id = 'farma-full'; tela.hidden = true; tela.setAttribute('role', 'dialog'); tela.setAttribute('aria-modal', 'true');
+    tela.setAttribute('aria-label', T('Mensagem em tela cheia')); tela.setAttribute('data-no-tab-swipe', 'true');
+    var topo = mk('div', 'farma-full-top');
+    var t = mk('span', 'farma-full-t'); t.textContent = T('Sua mensagem'); topo.appendChild(t);
+    var fe = mk('button', 'farma-full-x'); fe.type = 'button'; fe.innerHTML = ICO_RECOLHER; fe.setAttribute('aria-label', T('Voltar para o chat')); fe.title = T('Voltar para o chat');
+    fe.addEventListener('click', function () { fecharTela(false); }); topo.appendChild(fe);
+    telaTxt = mk('textarea', 'farma-full-txt'); telaTxt.setAttribute('aria-label', T('Mensagem')); telaTxt.spellcheck = false; telaTxt.setAttribute('enterkeyhint', 'enter');
+    telaTxt.addEventListener('input', function () { input.value = telaTxt.value; });
+    var rod = mk('div', 'farma-full-bot');
+    var en = mk('button', 'farma-full-send'); en.type = 'button'; en.setAttribute('aria-label', T('Enviar')); en.title = T('Enviar');
+    en.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"></path></svg>';
+    en.addEventListener('click', function () { if (telaTxt.value.trim()) fecharTela(true); }); rod.appendChild(en);
+    tela.appendChild(topo); tela.appendChild(telaTxt); tela.appendChild(rod);
+    ($('modal-farmacia') || doc.body).appendChild(tela);
+    doc.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !tela.hidden) { e.preventDefault(); e.stopPropagation(); fecharTela(false); } }, true);
+    if (win.visualViewport) { win.visualViewport.addEventListener('resize', ajustarTela); win.visualViewport.addEventListener('scroll', ajustarTela); }
   }
 
   /* ---------- anexos ---------- */
@@ -143,6 +205,7 @@
     // Quem implementar uma opção (ex.: conversor de PDF) escuta este evento, marca det.tratado = true e responde
     // com FarmacIA.adicionarResposta(html). Sem isso a FarmacIA responde só o texto.
     try { doc.dispatchEvent(new CustomEvent('farma:enviar', { detail: det })); } catch (_) {}
+    try { if (win.FarmaMensagens && win.FarmaMensagens.aoEnviar) win.FarmaMensagens.aoEnviar(); } catch (_) {}   // edição: apaga a mensagem antiga (e o que veio depois) antes de reenviar
     var vista = anexos.map(function (a) { return { url: a.url, nome: a.nome, imagem: a.imagem, arquivo: a.arquivo }; });   // as miniaturas passam para o chat
     estado.anexos = []; estado.opcao = null; desenharAnexos();
     input.value = '';
@@ -160,6 +223,12 @@
     var desc = Object.getOwnPropertyDescriptor(win.HTMLTextAreaElement.prototype, 'value');
     if (desc && desc.set) Object.defineProperty(input, 'value', { configurable: true, get: function () { return desc.get.call(input); }, set: function (v) { desc.set.call(input, v); sync(); } });
 
+    expandir = mk('button', 'farma-expandir'); expandir.type = 'button'; expandir.id = 'farma-expandir'; expandir.hidden = true;
+    expandir.innerHTML = ICO_EXPANDIR; expandir.setAttribute('aria-label', T('Abrir em tela cheia')); expandir.title = T('Abrir em tela cheia');
+    bar.insertBefore(expandir, send);
+    expandir.addEventListener('click', abrirTela);
+    input.addEventListener('scroll', degrade, { passive: true });
+    if (win.visualViewport) win.visualViewport.addEventListener('resize', sync);
     input.addEventListener('input', sync);
     input.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
@@ -205,7 +274,7 @@
     sync();
   }
 
-  win.FarmaBarra = { opcoes: OPCOES, estado: function () { return { opcao: estado.opcao && estado.opcao.id, anexos: estado.anexos.length }; }, sync: sync };
+  win.FarmaBarra = { definirTexto: function (t) { input.value = t; sync(); try { input.focus({ preventScroll: true }); input.setSelectionRange(t.length, t.length); } catch (_) {} }, abrirTela: abrirTela, fecharTela: fecharTela, opcoes: OPCOES, estado: function () { return { opcao: estado.opcao && estado.opcao.id, anexos: estado.anexos.length }; }, sync: sync };
 
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })();

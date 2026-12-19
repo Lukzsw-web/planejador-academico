@@ -246,6 +246,7 @@
         const svg = document.createElementNS(ns, 'svg');
         svg.setAttribute('viewBox', '0 0 24 24');
         svg.setAttribute('class', 'cp-email-icon');
+        svg.setAttribute('width', '16'); svg.setAttribute('height', '16');   // reserva: sem o CSS o ícone nunca fica gigante
         svg.setAttribute('aria-hidden', 'true');
         // Símbolo multicolorido do Gmail (M), desenhado em SVG para não depender de imagens externas.
         const logo = document.createElementNS(ns, 'path');
@@ -336,6 +337,7 @@
       arrowPath.setAttribute('d', 'm6 9 6 6 6-6');
       arrow.appendChild(arrowPath);
       arrow.classList.add('cp-explainer-chevron');
+      arrow.setAttribute('width', '18'); arrow.setAttribute('height', '18');
       toggle.appendChild(arrow);
       header.appendChild(toggle);
       box.appendChild(header);

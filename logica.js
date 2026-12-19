@@ -61,14 +61,33 @@ function setSubjectChecked(codigo, checked, originCodigo = codigo, showAutoToast
     const autoMat = getDisciplinaByCode(codigo);
     const originMat = getDisciplinaByCode(originCodigo);
     if (autoMat && originMat) {
-      showCoreqAutoToast(formatName(autoMat), formatName(originMat));
+      coreqAutoLote.push(codigo);
+      showCoreqAutoToast(formatName(autoMat), formatName(originMat), coreqAutoLote);
     }
   }
 
   return changed;
 }
 
+// Matérias marcadas automaticamente na ação em andamento: o botão "Desmarcar" do balão desfaz só elas.
+let coreqAutoLote = [];
+
+// Desfaz a marcação automática de co-requisito: volta as matérias do balão ao estado anterior (desmarcadas).
+function undoCoreqAutoMarks(codigos) {
+  const lista = Array.from(new Set(codigos || []));
+  if (!lista.length) return;
+  lista.forEach(code => {
+    const cb = getCheckboxByCode(code);
+    if (cb) cb.checked = false;
+    appState.concludedCodes.delete(code);
+  });
+  persistCheckedState();
+  updateDashboard();
+  applySelectedVisualization(new Set(appState.concludedCodes));
+}
+
 function synchronizeCorequisites(originCodigo, checked, showAutoToast = false) {
+  coreqAutoLote = [];
   const related = getCoreqRelatedCodes(originCodigo);
   related.forEach(code => setSubjectChecked(code, checked, originCodigo, showAutoToast));
   return related;

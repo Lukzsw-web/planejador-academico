@@ -189,6 +189,7 @@ window.I18N_ROWS = [
 
     // ---- Avisos, confirmações e desfazer ----
     ['Desfazer', 'Undo', 'Deshacer'],
+    ['Desmarcar', 'Uncheck', 'Desmarcar'],
     ['Confirmar ação', 'Confirm action', 'Confirmar acción'],
     ['Limpar tudo?', 'Clear all?', '¿Borrar todo?'],
     ['Deseja realmente limpar todas as matérias marcadas como concluídas?', 'Do you really want to clear all courses marked as completed?', '¿Realmente quieres borrar todas las asignaturas marcadas como cursadas?'],

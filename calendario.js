@@ -416,5 +416,26 @@
   }
 
   win.addEventListener('pagehide', function () { try { salvarAgora(); } catch (_) {} });
-  win.Calendario = { abrir: abrir, fechar: fechar, feriadosDoAno: feriadosDoAno, pascoa: pascoa, aberto: function () { return !!cal; }, _eventos: function () { return eventos.slice(); } };
+  // API para a FarmácIA: cria/remove eventos sem abrir o editor. Devolve o id (ou null se não coube/for inválido).
+  function adicionarEvento(o) {
+    o = o || {}; var d = String(o.data || '');
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d); if (!m) return null;
+    var y = +m[1], mo = +m[2], da = +m[3], t = new Date(y, mo - 1, da);
+    if (t.getFullYear() !== y || t.getMonth() !== mo - 1 || t.getDate() !== da || y < MIN_Y || y > MAX_Y) return null;
+    if (eventos.length >= MAX_EV) return null;
+    var titulo = String(o.titulo || '').replace(/\s+/g, ' ').trim().slice(0, MAX_TITULO); if (!titulo) return null;
+    var texto = String(o.texto || '').slice(0, MAX_TEXTO);
+    var ev = { id: novoId(), data: d, titulo: titulo, hora: /^\d{2}:\d{2}$/.test(o.hora || '') ? o.hora : '', html: '', texto: texto, upd: Date.now() };
+    eventos.push(ev); reindexar();
+    if (!gravar()) { eventos.pop(); reindexar(); return null; }
+    try { renderResumo(); if (cal) refazerPaginaAtual(); } catch (_) { /* a tela é só reflexo */ }
+    return ev.id;
+  }
+  function removerEvento(id) {
+    var i = -1; eventos.forEach(function (e, k) { if (e.id === id) i = k; }); if (i < 0) return false;
+    eventos.splice(i, 1); reindexar(); gravar();
+    try { renderResumo(); if (cal) refazerPaginaAtual(); } catch (_) { /* idem */ }
+    return true;
+  }
+  win.Calendario = { adicionarEvento: adicionarEvento, removerEvento: removerEvento, abrir: abrir, fechar: fechar, feriadosDoAno: feriadosDoAno, pascoa: pascoa, aberto: function () { return !!cal; }, _eventos: function () { return eventos.slice(); } };
 })();

@@ -2333,8 +2333,23 @@
     return atual;
   }
   V.novaConversa = function () { atual = null; };
+  // cada mensagem guardada tem uma chave (k) e a hora do envio (ts): é por elas que o chat apaga/edita uma mensagem e o histórico acompanha
+  var seqK = 0;
+  V.novaChave = function () { return 'm' + Date.now().toString(36) + (++seqK).toString(36); };
+  V.removerMsgs = function (ks) {
+    if (!atual || !ks || !ks.length) return [];
+    var tirados = [];
+    atual.msgs = atual.msgs.filter(function (m, i) { if (m.k && ks.indexOf(m.k) >= 0) { tirados.push({ pos: i, m: m }); return false; } return true; });
+    if (tirados.length) { atual.atualizado = Date.now(); salvarHist(); }
+    return tirados;
+  };
+  V.reinserirMsgs = function (itens) {
+    if (!atual || !itens || !itens.length) return;
+    itens.slice().sort(function (a, b) { return a.pos - b.pos; }).forEach(function (it) { atual.msgs.splice(Math.min(it.pos, atual.msgs.length), 0, it.m); });
+    atual.atualizado = Date.now(); salvarHist();
+  };
   V.registrarUsuario = function (texto, extra) {
-    var c = garantirConversa(texto), m = { r: 'u', t: limitar(extra && extra.semTexto ? '' : texto, 2000) };
+    var c = garantirConversa(texto), m = { r: 'u', t: limitar(extra && extra.semTexto ? '' : texto, 2000), k: V.novaChave(), ts: Date.now() };
     if (extra && extra.imgs && extra.imgs.length) m.i = extra.imgs.slice(0, 10);   // ids das imagens na Biblioteca
     if (extra && extra.midia) m.md = 1;
     c.msgs.push(m); c.chips = [];
@@ -2343,6 +2358,7 @@
     if (banal.test(c.titulo) && !banal.test(String(texto).trim()) && c.msgs.length > 1) c.titulo = limitar(String(texto).replace(/\s+/g, ' ').trim(), 56);
     if (c.msgs.length > MAX_MSG) c.msgs.splice(0, c.msgs.length - MAX_MSG);
     c.atualizado = Date.now(); salvarHist();
+    return m.k;
   };
   V.conversaAtualId = function () { return atual ? atual.id : ''; };
   // quantas mensagens da conversa atual trouxeram imagem (a que acabou de ser registrada inclusive)
@@ -2350,10 +2366,11 @@
   V.fecharMenu = function () { fecharMenu(false); };
   V.registrarResposta = function (html, chips) {
     if (!atual) return;
-    var m = { r: 'b' }, h0 = String(html || '');
+    var m = { r: 'b', k: V.novaChave(), ts: Date.now() }, h0 = String(html || '');
     if (h0.length <= MAX_HTML) m.h = h0; else { var t = doc.createElement('div'); t.innerHTML = root.DOMPurify ? root.DOMPurify.sanitize(h0) : ''; m.t = limitar(t.textContent, 4000); }
     atual.msgs.push(m); atual.chips = (chips || []).slice(0, 7).map(function (x) { return { label: String(x.label || ''), q: x.q ? String(x.q) : undefined, go: x.go ? String(x.go) : undefined }; });
     atual.atualizado = Date.now(); salvarHist();
+    return m.k;
   };
   var PURIFY_RESTAURAR = {
     ALLOWED_TAGS: ['p', 'br', 'hr', 'h1', 'h2', 'h3', 'h4', 'strong', 'b', 'em', 'i', 'small', 'sub', 'sup', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'span', 'a', 'div', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'button', 'img', 'svg', 'path', 'rect', 'circle', 'line', 'polyline', 'g', 'text', 'figure', 'figcaption', 'aside', 'section'],

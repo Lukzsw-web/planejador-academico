@@ -193,11 +193,12 @@ function showCoreqInfo(event, codigo) {
   openModal('modal-coreq');
 }
 
-function showCoreqAutoToast(autoName, originName) {
+function showCoreqAutoToast(autoName, originName, lote) {
   showToast({
     mode: 'coreq',
-    duration: 3500,
-    html: T('A matéria {auto} foi marcada automaticamente por ser co-requisito de {origin}', { auto: `<span class="toast-coreq-name">${escapeHTML(autoName)}</span>`, origin: `<span class="toast-coreq-name">${escapeHTML(originName)}</span>` })
+    duration: 5000,
+    html: T('A matéria {auto} foi marcada automaticamente por ser co-requisito de {origin}', { auto: `<span class="toast-coreq-name">${escapeHTML(autoName)}</span>`, origin: `<span class="toast-coreq-name">${escapeHTML(originName)}</span>` }),
+    action: Array.isArray(lote) ? { label: T('Desmarcar'), iconHTML: UNDO_ICON_HTML, onClick: () => undoCoreqAutoMarks(lote.slice()) } : null
   });
 }
 

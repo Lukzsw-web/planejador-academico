@@ -146,6 +146,14 @@ self.addEventListener('activate', event => {
     await Promise.all(keys
       .filter(key => key.startsWith('planejador-farmacia') && key !== CACHE_NAME)
       .map(key => caches.delete(key)));
+    // Limpeza das entradas antigas de código com "?v=" (versões velhas que o offline poderia devolver no lugar da atual).
+    try {
+      const cache = await caches.open(CACHE_NAME);
+      for (const req of await cache.keys()) {
+        const u = new URL(req.url);
+        if (u.search && /\.(js|css|json|html)$/i.test(u.pathname)) await cache.delete(req);
+      }
+    } catch (_) { /* limpeza é opcional */ }
     await self.clients.claim();
   })());
 });
@@ -160,15 +168,24 @@ function fetchWithTimeout(request, ms) {
   }).finally(() => clearTimeout(timer));
 }
 
+// Uma única entrada por arquivo: a chave NÃO leva o "?v=..." da URL. Antes, cada troca de versão criava outra entrada
+// (paginas.css?v=A, paginas.css?v=B…) e o modo offline, que ignora o "?v=", devolvia a MAIS ANTIGA: CSS velho com JS novo
+// (ícone do e-mail enorme, cores e balões sem estilo, reações quebradas).
+function chaveDoArquivo(request) {
+  const u = new URL(request.url);
+  return new Request(u.origin + u.pathname);
+}
+
 async function networkFirst(request, cacheKey) {
   const cache = await caches.open(CACHE_NAME);
+  const chave = cacheKey || chaveDoArquivo(request);
   try {
     const response = await fetchWithTimeout(request, NETWORK_TIMEOUT_MS);
-    if (response && response.ok) cache.put(cacheKey || request, response.clone()).catch(() => {});
+    if (response && response.ok && response.status === 200) cache.put(chave, response.clone()).catch(() => {});
     return response;
   } catch (_) {
-    const cached = (await cache.match(cacheKey || request, { ignoreSearch: true }))
-      || (await caches.match(request, { ignoreSearch: true }));
+    const cached = (await cache.match(chave))
+      || (await caches.match(request, { ignoreSearch: true }));   // reserva para arquivos guardados por versões antigas do SW
     if (cached) return cached;
     throw _;
   }

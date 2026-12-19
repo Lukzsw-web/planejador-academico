@@ -118,7 +118,7 @@
 
   // As ações de um mesmo comunicado são serializadas: evita que dois toggles
   // simultâneos cheguem ao Postgres fora de ordem.
-  var reactionQueue = {}, reactionRunning = {};
+  var reactionQueue = {}, reactionRunning = {}, snapshot = {};   // snapshot: estado de antes do 1º toque da fila, para desfazer se o servidor não responder
   function processReactionQueue(id) {
     var q = reactionQueue[id];
     if (reactionRunning[id] || !q || !q.length) return;
@@ -132,6 +132,7 @@
       } else {
         delete reactionQueue[id];
         delete reactionRunning[id];
+        delete snapshot[id];
         // O servidor confirma as contagens; a reação individual permanece no estado local.
         counts[id] = { likes: v.likes, dislikes: v.dislikes };
         jset(CNT_KEY, counts);
@@ -145,6 +146,13 @@
       rpc('obter_reacoes_comunicado', { p_comunicado_id: id, p_identificador_anonimo: anon() }).then(function (v) {
         setCounts(id, v);
       }, function () {
+        // Sem conexão: a reação não chegou ao servidor, então volta ao estado anterior (senão a tela mostraria algo que ninguém registrou).
+        var sn = snapshot[id]; delete snapshot[id];
+        if (sn) {
+          if (sn.m) mine[id] = sn.m; else delete mine[id];
+          if (sn.c) counts[id] = sn.c; else delete counts[id];
+          jset(MINE_KEY, mine); jset(CNT_KEY, counts); paint(id);
+        }
         if (typeof showToast === 'function') showToast({ text: tr('Não foi possível enviar sua reação. Tente de novo.'), mode: 'error' });
       });
     });
@@ -153,6 +161,7 @@
     var prev = mine[id] || '';
     var cur = prev === kind ? '' : kind;
     var c = counts[id] || { likes: 0, dislikes: 0 };
+    if (!reactionQueue[id]) snapshot[id] = { m: prev, c: counts[id] ? { likes: counts[id].likes, dislikes: counts[id].dislikes } : null };
     counts[id] = {
       likes: Math.max(0, c.likes + (cur === 'like' ? 1 : 0) - (prev === 'like' ? 1 : 0)),
       dislikes: Math.max(0, c.dislikes + (cur === 'dislike' ? 1 : 0) - (prev === 'dislike' ? 1 : 0))

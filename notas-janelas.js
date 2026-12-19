@@ -389,7 +389,7 @@
   function refreshMarks() {
     const total = st.notes.filter(filled).length;
     const b = $('planner-notes-open');
-    if (b) { b.classList.toggle('has-notes', total > 0); const c = b.querySelector('.notes-count'); if (c) { c.textContent = total > 99 ? '99+' : String(total); c.hidden = total === 0; } b.setAttribute('aria-label', total ? tr('Abrir anotações ({n})', { n: total }) : tr('Abrir anotações')); }
+    if (b) { /* botão limpo: sem bolinha com número nem destaque de borda; a contagem fica só no rótulo de acessibilidade */ b.classList.remove('has-notes'); const c = b.querySelector('.notes-count'); if (c) { c.textContent = ''; c.hidden = true; } b.setAttribute('aria-label', total ? tr('Abrir anotações ({n})', { n: total }) : tr('Abrir anotações')); }
     document.querySelectorAll('.planner-card .note-button').forEach(btn => {
       const n = st.notes.find(x => x.code === btn.dataset.codigo);
       btn.classList.toggle('has-note', !!(n && filled(n)));

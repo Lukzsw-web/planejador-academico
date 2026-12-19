@@ -394,6 +394,11 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
     if (max && list.length > max) html += '<p class="farma-note">…e mais ' + (list.length - max) + '.</p>';
     return html;
   }
+  // Tabela interativa (farmacia-tabela.js): toque na linha mostra o resumo. Sem o módulo, cai na lista de sempre.
+  function tabelaOuLista(list, titulo) {
+    if (window.FarmaTabela && list.length) { lastListed = list.slice(); return window.FarmaTabela.tabela({ titulo: titulo, lista: list }); }
+    return rowsHTML(list);
+  }
   function p(html) { return '<p>' + html + '</p>'; }
   function ul(items) { return '<p>' + items.map(function (i) { return '• ' + i; }).join('<br>') + '</p>'; }
   function verdict(kind, text) { return '<span class="farma-verdict is-' + kind + '">' + esc(text) + '</span>'; }
@@ -1385,7 +1390,8 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
     if (!pool.length) return R(p('Não encontrei obrigatórias disponíveis agora. Veja as de escolha condicionada em “Quais condicionadas posso puxar?”.'));
     var ranked = pool.slice().sort(function (a, b) { return depCount(b) - depCount(a) || Number(a.periodo) - Number(b.periodo); }).slice(0, 8);
     var html = p('As obrigatórias disponíveis que mais abrem caminho (quantas matérias dependem de cada uma):') +
-      '<div class="farma-rows">' + ranked.map(function (m) { var c = depCount(m); return rowHTML(m, c ? 'destrava ' + c : 'não destrava nada'); }).join('') + '</div>' +
+      (window.FarmaTabela && ranked.length > 1 ? (lastListed = ranked.slice(), window.FarmaTabela.barras({ titulo: 'Matérias que dependem de cada uma', unidade: 'quanto maior, mais caminho ela abre', itens: ranked.slice(0, 6).map(function (m) { return { rotulo: formatName(m), valor: depCount(m) }; }) })) :
+        '<div class="farma-rows">' + ranked.map(function (m) { var c = depCount(m); return rowHTML(m, c ? 'destrava ' + c : 'não destrava nada'); }).join('') + '</div>') +
       '<p class="farma-note">Priorizar quem destrava mais ajuda a não travar a sua grade nos próximos períodos.</p>';
     return R(html, [{ label: 'Monte uma grade', q: 'Monte uma grade para o próximo período' }]);
   }
@@ -1447,7 +1453,7 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
     obrig.forEach(tryAdd);
     if (total < goal) conds.forEach(tryAdd);
     if (!sel.length) return R(p('Não consegui montar uma sugestão agora: não há disciplinas disponíveis que caibam em ' + goal + ' créditos.'));
-    var html = p('Uma sugestão de <strong>' + total + ' créditos</strong> (meta de ' + goal + ') com o que você já pode puxar:') + rowsHTML(sel) +
+    var html = p('Uma sugestão de <strong>' + total + ' créditos</strong> (meta de ' + goal + ') com o que você já pode puxar:') + tabelaOuLista(sel, 'Sugestão de grade') +
       '<p class="farma-note">Escolhi primeiro as obrigatórias dos períodos mais baixos e as que mais destravam, sempre juntando co-requisitos. É só uma sugestão: confira oferta, vagas e horários no SIGA.</p>';
     return R(html, [{ label: 'Abrir “O que puxar?”', go: 'modal-planner' }, { label: 'O que mais destrava?', q: 'O que mais destrava?' }]);
   }
@@ -1591,6 +1597,13 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
     if (st === 'blocked') html2 += p('Só lembrando: hoje você ainda <strong>não pode puxar</strong> ' + bold(m) + ' (faltam pré-requisitos).');
     return R(html2, subjectChips(m));
   }
+  // Comparação visual: a tabela (toque para o resumo) e duas barras, créditos e quantas matérias cada uma tranca.
+  function comparativoVisual(rows) {
+    var TB = window.FarmaTabela, rot = function (m) { return formatName(m); };
+    return TB.tabela({ titulo: 'Comparativo', lista: rows.map(function (r) { return r.m; }) }) +
+      TB.barras({ titulo: 'Créditos', unidade: 'quanto maior, mais peso no CR', itens: rows.map(function (r) { return { rotulo: rot(r.m), valor: creditsOf(r.m) }; }) }) +
+      TB.barras({ titulo: 'Matérias que tranca', unidade: 'dependem dela diretamente', itens: rows.map(function (r) { return { rotulo: rot(r.m), valor: r.d, nota: r.c > r.d ? '+' + (r.c - r.d) + ' em cadeia' : '' }; }) });
+  }
   function answerCompare(list) {
     var items = list.slice(0, 5);
     lastListed = items.slice();
@@ -1601,9 +1614,9 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
     var maxD = Math.max.apply(null, rows.map(function (r) { return r.c; }));
     var maxC = Math.max.apply(null, rows.map(function (r) { return creditsOf(r.m); }));
     var html = p('Comparando ' + listNames(items.map(function (m) { return '<strong>' + esc(formatName(m)) + '</strong>'; })) + ':') +
-      '<div class="farma-rows">' + rows.map(function (r) {
+      (window.FarmaTabela ? comparativoVisual(rows) : '<div class="farma-rows">' + rows.map(function (r) {
         return rowHTML(r.m, hoursOf(r.m) + ' h · destrava ' + r.d + (r.c > r.d ? ' (' + r.c + ' em cadeia)' : ''));
-      }).join('') + '</div>';
+      }).join('') + '</div>');
     var best = rows.filter(function (r) { return r.c === maxD; });
     html += p(maxD > 0 ? '<strong>Destrava mais:</strong> ' + listNames(best.map(function (r) { return esc(formatName(r.m)); })) + '.' : 'Nenhuma delas destrava outras matérias.');
     html += p('<strong>Mais créditos:</strong> ' + listNames(rows.filter(function (r) { return creditsOf(r.m) === maxC; }).map(function (r) { return esc(formatName(r.m)); })) + ' (' + maxC + ').');
@@ -1914,9 +1927,11 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
     div.innerHTML = tem ? anexosHTML(anexos) + bolha : '<div class="farma-bubble" data-no-i18n>' + esc(text) + '</div>';
     var ids = (anexos || []).filter(function (a) { return a.midiaId; }).map(function (a) { return a.midiaId; });
     if (ids.length) div.setAttribute('data-mid', ids.join(' '));
+    div.setAttribute('data-ts', String(Date.now()));
     el.appendChild(div);
     syncEmpty();
     scrollDown();
+    return div;
   }
   // Respostas da FarmacIA quando alguém manda só mídia (sem texto): a n-ésima mídia da conversa escolhe a fala.
   var FALAS_MIDIA = [
@@ -1993,11 +2008,12 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
     var MN = window.FarmaMenu;
     var pdfTrat = !!(opts && opts.opcao === 'pdf' && opts.tratado);   // Conversor para PDF: arquivos ficam só na memória, nunca vão para a biblioteca de mídias
     anexos.forEach(function (a) { if (!pdfTrat && a.imagem && a.arquivo && MN) a.midiaId = MN.Midia.novoId(); });
-    addUser(display || q, anexos);
+    var userDiv = addUser(display || q, anexos);
     var nMidias = 0;
     if (window.FarmaVisual) {
       var VZa = window.FarmaVisual;
-      VZa.registrarUsuario(rotulo, anexos.length ? { semTexto: !(display || q), midia: true, imgs: anexos.filter(function (a) { return a.midiaId; }).map(function (a) { return a.midiaId; }) } : null);
+      var kU = VZa.registrarUsuario(rotulo, anexos.length ? { semTexto: !(display || q), midia: true, imgs: anexos.filter(function (a) { return a.midiaId; }).map(function (a) { return a.midiaId; }) } : null);
+      if (kU && userDiv) userDiv.setAttribute('data-k', kU);
       nMidias = VZa.contarMidias ? VZa.contarMidias() : 0;
       var cid = VZa.conversaAtualId ? VZa.conversaAtualId() : '';
       anexos.forEach(function (a) { if (a.midiaId) MN.Midia.salvar(a.midiaId, a.arquivo, { convId: cid, nome: a.nome }); });
@@ -2019,7 +2035,7 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
         if (meu !== runId) return;
         typing.remove(); typingAtual = null;
         try { if (window.FarmaDialogo && r) window.FarmaDialogo.confirmar(r.html); } catch (_) {}
-        if (r) { var h = (r.pre === false ? '' : preFala) + r.html + nota; addBot(h); setChips(r.chips); if (window.FarmaVisual) window.FarmaVisual.registrarResposta(h, r.chips); }
+        if (r) { var h = (r.pre === false ? '' : preFala) + r.html + nota, bd = addBot(h); setChips(r.chips); if (window.FarmaVisual) { var kB = window.FarmaVisual.registrarResposta(h, r.chips); if (kB && bd) { bd.setAttribute('data-k', kB); bd.setAttribute('data-ts', String(Date.now())); } } }
         setPlaceholder();
         busy = false; avisarOcupado();
       };
@@ -2032,6 +2048,12 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
         }
         var res, calculado = null, qc = q, qCalc = q, dialogoIA = null;
         preFala = preOCR;
+        // Comandos que mexem no próprio site (tema, timer, cronômetro, grade atual, faltômetro, calendário): farmacia-acoes.js.
+        // Roda antes da interpretação de conversa para que "faltei hoje em Fisqui 1" vire registro, e não papo; devolve null se não for comando.
+        try {
+          var acao = (!viaIA && !awaiting && !tema && !veioDeImagem && window.FarmaAcoes) ? window.FarmaAcoes.tentar(q) : null;
+          if (acao) { finishNota(R(acao.html, acao.chips || [])); return; }
+        } catch (errAc) { console.warn('FarmacIA comandos:', errAc); }
         // Camada central de interpretação (farmacia-interpretacao.js): normaliza, entende conversa/gíria/pedido de ajuda e reescreve
         // frases com ruído ("n entendi oq é X") para a forma que os classificadores entendem. O texto original continua no balão.
         try {
@@ -2192,7 +2214,10 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
     if (window.FarmaDialogo) window.FarmaDialogo.reset();
     var VZ = window.FarmaVisual;
     (conv.msgs || []).forEach(function (m) {
+      if (!m.k && VZ && VZ.novaChave) m.k = VZ.novaChave();   // conversas antigas ganham chave ao serem abertas
       var div = document.createElement('div');
+      if (m.k) div.setAttribute('data-k', m.k);
+      if (m.ts) div.setAttribute('data-ts', String(m.ts));
       if (m.r === 'u') {
         if (m.md || (m.i && m.i.length)) {
           var anx = (m.i && m.i.length) ? m.i.map(function (id) { return { imagem: true, midiaId: id, nome: tr('Imagem') }; }) : [{ imagem: false, nome: tr('Arquivo anexado') }];

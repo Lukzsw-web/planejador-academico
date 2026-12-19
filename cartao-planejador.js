@@ -66,7 +66,8 @@
   }
 
   /* ---------- balão de informação (sem sombra e sem blur) ---------- */
-  function fecharTip() { if (tipAtual) { tipAtual.remove(); tipAtual = null; } }
+  var tipTimer = 0;
+  function fecharTip() { clearTimeout(tipTimer); if (tipAtual) { tipAtual.remove(); tipAtual = null; } }
   function abrirTip(ancora, texto) {
     var card = $('planner-card'); if (!card) return;
     if (tipAtual && tipAtual.getAttribute('data-ancora') === (ancora.id || ancora.textContent)) { fecharTip(); return; }
@@ -81,7 +82,7 @@
     tip.style.top = (acima ? ar.top - cr.top - tr_.height - 9 : ar.bottom - cr.top + 9) + 'px';
     tip.classList.add(acima ? 'is-acima' : 'is-abaixo');
     tip.style.setProperty('--seta', Math.max(10, Math.min(tr_.width - 10, cx - esq)) + 'px');
-    tipAtual = tip;
+    tipAtual = tip; clearTimeout(tipTimer); tipTimer = setTimeout(fecharTip, 3800);  // some sozinho, como o balão do menu lateral
   }
   doc.addEventListener('pointerdown', function (e) { if (tipAtual && !e.target.closest('.pcard-tip, .pcard-pill, .pcard-warn')) fecharTip(); }, true);
   doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') fecharTip(); });
