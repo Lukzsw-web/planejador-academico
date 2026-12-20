@@ -50,7 +50,7 @@ jobs:
             farmacia-interpretacao.test.js \
             farmacia-problemas.test.js \
             farmacia-quimica.test.js \
-            offline-shell.test.js \\
+            offline-shell.test.js \
             powerbi-coleta.test.js
           do
             echo "::group::$teste"
