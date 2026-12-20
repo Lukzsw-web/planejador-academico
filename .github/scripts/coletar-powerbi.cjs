@@ -97,8 +97,8 @@ function somaPorMes(cubo){
 async function sondagem(sessao,ate){
  const out={};async function q(nome,spec){try{const dec=await consulta.executar(sessao,spec);out[nome]={colunas:dec.colunas.map(c=>c.nome),completo:dec.completo,nLinhas:dec.linhas.length,linhas:dec.linhas.slice(0,5000)};}catch(e){out[nome]={erro:String(e&&e.message||e)};}}
  const semRioCard={tipo:'naoEm',entidade:'dTipoTransacao',coluna:'tipo_transacao',valores:['RioCard']};
- await q('escopo_painel_2025_ate_hoje',{dims:[],medidas:[QP],filtros:[semRioCard,Object.assign({},FILTRO_DATA,{de:'2025-01-01',ate})]});
- await q('escopo_painel_2025_ate_20_12_2026',{dims:[],medidas:[QP],filtros:[semRioCard,Object.assign({},FILTRO_DATA,{de:'2025-01-01',ate:'2026-12-20'})]});
+ await q('escopo_painel_2025_ate_hoje',{dims:[{entidade:'dCalendario',coluna:'MesAnoNum'},{entidade:'dCalendario',coluna:'MesAnoNome'}],medidas:[QP],filtros:[semRioCard,Object.assign({},FILTRO_DATA,{de:'2025-01-01',ate})]});
+ await q('escopo_painel_2025_ate_20_12_2026',{dims:[{entidade:'dCalendario',coluna:'MesAnoNum'},{entidade:'dCalendario',coluna:'MesAnoNome'}],medidas:[QP],filtros:[semRioCard,Object.assign({},FILTRO_DATA,{de:'2025-01-01',ate:'2026-12-20'})]});
  await q('atualizacao',{dims:[],medidas:[{entidade:MEDIDAS,medida:'Atualizado em:'},{entidade:MEDIDAS,medida:'Última Validação'}],filtros:[]});
  await q('meses_com_dados',{dims:[{entidade:'dCalendario',coluna:'MesAnoNum'},{entidade:'dCalendario',coluna:'MesAnoNome'}],medidas:[QP],filtros:[]});
  for(const c of ['modo','consorcio','tipo_transacao','tipo_usuario','produto','meio_pagamento','cadastro_cliente','sentido'])await q('por_'+c,{dims:[F(c)],medidas:[QP],filtros:[]});
