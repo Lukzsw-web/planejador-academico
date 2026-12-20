@@ -66,7 +66,7 @@
 
   /* ---------- 3b. gírias, vocativos e linguagem informal ---------- */
   // Tudo aqui trabalha sobre o texto já normalizado (sem acento, minúsculo). O balão do aluno continua com o texto original.
-  var VOCATIVO = /\b(mano|mana|manos|parceiro|parceira|parca|brother|bro|irmao|irma|veio|vei|bicho|chefe|galera|truta|amigao|amigo|amiga|colega|campeao|mestre|doutor|doutora|slc|mlk|mlq|pae|man|meu chapa|cara)\b/g;
+  var VOCATIVO = /\b(mano|mana|manos|parceiro|parceira|parca|brother|bro|irmao|irma|veio|vei|bicho|chefe|galera|truta|amigao|amigo|amiga|colega|campeao|mestre|doutor|doutora|slc|mlk|mlq|pae|man|meu chapa|cara|klo+)\b/g;
   var PALAVRAO = /\b(porra|caralho|caraio|merda|bosta|cacete|fodendo|foder|fodeu|foda se|fodase|vsf|fdp|puta que pariu|puta merda|desgraca|inferno|droga|pqp|fds)\b/g;
   var DIFICULDADE = /\b(osso|ossudo|ossuda|dificil|dificeis|complicad[oa]s?|pesad[oa]|puxad[oa]|punk|tenso|tensa|zoad[oa]|treta|sufoco|caos|bagulho doido|nao (to|estou|tou) (aguentando|conseguindo|dando conta|entendendo nada)|(to|tou|estou) (perdid[oa]|ferrad[oa]|lascad[oa]|travad[oa]|boiando|no desespero|desesperad[oa]|sem saber|sem entender|bugad[oa])|vou (bombar|reprovar|tomar bomba)|bombei|reprovei|tomei bomba|nao (entendo|entendi|sei) nada|cansad[oa] de estudar|desanimad[oa]|sem (animo|vontade)|preguica( de estudar)?)\b/;
   var FORTE = /\b(nao aguento mais|queria sumir|quero desistir|vou desistir|nao vale a pena|desesperad[oa]|no desespero)\b/;
@@ -237,6 +237,8 @@
     } catch (errS) { /* sem a separação de reações */ }
     var top = topicoAtual();
     ORIGINAL_ATUAL = nz.original;
+    // "fds" é ambíguo (foda-se / fim de semana): com pista de calendário, é fim de semana e não palavrão
+    if (/\bfds\b/.test(n) && (/\b(no|do|ao|esse|nesse|este|neste|pro|pra|o|um|todo|ate|passado)\s+fds\b|\bfds\s+(passado|que vem|inteiro|todo)\b/.test(n) || /\b(sabado|domingo|sexta|feriado|viajar|viagem)\b/.test(n))) { n = n.replace(/\bfds\b/g, 'fim de semana'); out.normalizado = n; }
 
     // risada junto de outra frase ("mds kkkkk", "kkk como funciona X"): a risada é um sinal, não um obstáculo
     var riu = false, nr = n.replace(/^(?:risada )+|(?: risada)+$/g, '').trim();
@@ -292,6 +294,13 @@
     }
     if (pedidoDeConta(n)) { out.intencao = 'calculo:pedido'; out.resposta = RESP_CONTA; return out; }
 
+    // consulta aos glossários (FarmaGirias + dicionário contextual): frase só de gíria conhecida ganha resposta com o sentido entendido,
+    // em vez de seguir como busca por assunto. Só age em frase curta, sem número nem pergunta, e depois dos motores de conteúdo.
+    try {
+      var gl = root.FarmaGlossario && root.FarmaGlossario.conversar(txt);
+      if (gl) { out.intencao = gl.intencao; out.resposta = { html: gl.html, chips: gl.chips }; return out; }
+    } catch (errGl) { /* sem a consulta aos glossários */ }
+
     var rw = reescrever(n);
     // "n entendi essa conta": volta para o cálculo em vez de reexplicar um conceito
     if (rw.reformular && rw.resto && !/\d/.test(rw.resto) && /\b(conta|calculo|continha|exercicio|questao|resultado)\b/.test(rw.resto)) {
@@ -331,6 +340,8 @@
 
   /* ---------- 7. pergunta de esclarecimento (substitui o "não entendi" genérico) ---------- */
   function esclarecer(txt) {
+    // o que os glossários reconheceram (saudação, gíria, vocativo) vale mais do que o "não consegui ligar" genérico
+    try { var gf = root.FarmaGlossario && root.FarmaGlossario.fallback(txt); if (gf) return gf; } catch (errF) { /* segue abaixo */ }
     try { var ed = root.FarmaDialogo && root.FarmaDialogo.esclarecimento(txt); if (ed) return ed; } catch (errE) { /* texto padrão abaixo */ }
     var nz = normalizar(txt), n = nz.normalizado, top = topicoAtual(), toks = nz.tokens;
     var citacao = nz.original.trim().length && nz.original.trim().length <= 40 ? '“' + esc(nz.original.trim()) + '”' : '';

@@ -155,6 +155,16 @@ A.reset(); var r3 = dizer("faltei hoje em Politucas");
 ok("typo pergunta a matéria", /Você está se referindo à matéria.*Políticas e Planejamento em Saúde Pública\s?\?/.test(r3));
 ok("confirmado segue para o horário", /Qual o horário da aula/.test(dizer("sim")));
 ok("horário e registro", /Consegui colocar/.test(dizer("14h às 16h")) && faltas.FFW121.join() === "2026-09-02");
+// respostas curtas de chat: "ss"/"simm" = sim e "nn" = não, exatamente como "sim" e "não" no mesmo ponto da conversa
+function respostaApos(resp) { A.reset(); dizer("faltei hoje em Politucas"); return dizer(resp); }
+var rSim = respostaApos("sim"), rNao = respostaApos("não");
+ok("'sim' e 'não' levam a respostas diferentes (o teste distingue)", rSim && rNao && rSim !== rNao);
+eq("'ss' = sim", respostaApos("ss"), rSim);
+eq("'sss' = sim", respostaApos("sss"), rSim);
+eq("'simm' = sim", respostaApos("simm"), rSim);
+eq("'nn' = não", respostaApos("nn"), rNao);
+eq("'naoo' = não", respostaApos("naoo"), rNao);
+A.reset(); hoje(2026, 9, 2);
 // data futura é recusada
 A.reset(); ok("data futura recusada", /ainda não chegou/.test(dizer("faltei amanhã em fisqui 1")));
 A.reset();

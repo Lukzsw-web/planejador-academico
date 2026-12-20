@@ -295,8 +295,8 @@
   // ("tô com prova e trabalho, não sei por onde começar") nunca viram evento só por conterem uma palavra parecida.
   var VERBO_INICIO = new RegExp('^(?:(?:oi|ola|e ai|claude|farmacia)[ ,]+)?(?:(?:por favor|pf|pfv)[ ,]+)?(?:(?:voce |vc )?(?:pode|poderia|consegue|conseguiria) |(?:eu )?(?:quero|queria|preciso|gostaria) (?:que voce |de )?|(?:me )?ajuda(?:r)? a )?(?:por favor[ ,]+)?' + VERBO_CMD.source.replace(/^\\b\(/, '(?:').replace(/\)\\b$/, ')') + '\\b');
   function comandoNoInicio(f) { return VERBO_INICIO.test(limpo(f)); }
-  var SIM = /^(sim|s|isso|isso mesmo|claro|pode|pode ser|ok|okay|certo|confirmo|confirmado|quero|vai|manda|uhum|aham|positivo|essa mesma|e essa|e ela|e isso|exato|correto|marca|marcar|pode marcar|pode sim)$/;
-  var NAO = /^(nao|n|nope|negativo|nao quero|nao e|nao e essa|outra|outra data|de jeito nenhum)$/;
+  var SIM = /^(sim+|siim+|s|ss+|isso|isso mesmo|claro|pode|pode ser|ok|okay|certo|confirmo|confirmado|quero|vai|manda|uhum|aham|positivo|essa mesma|e essa|e ela|e isso|exato|correto|marca|marcar|pode marcar|pode sim)$/;
+  var NAO = /^(nao+|naum|n|nn+|nope|negativo|nao quero|nao e|nao e essa|outra|outra data|de jeito nenhum)$/;
   var CANCELA = /^(cancela|cancelar|deixa|deixa pra la|deixa quieto|esquece|esqueca|para|parar|desiste|nada|nao precisa|deixa para la)$/;
   function simnao(f) { var t = limpo(f); if (SIM.test(t)) return 'sim'; if (NAO.test(t)) return 'nao'; if (CANCELA.test(t)) return 'cancela'; return null; }
 

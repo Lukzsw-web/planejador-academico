@@ -28,6 +28,7 @@ const FIXED_SHELL = [
   './index.html',
   './manifest.json',
   './comunicados-equipe.js',
+  './dicionario_contextual_ptbr.js',   // glossário de gírias da FarmácIA: carregado sob demanda pelo farmacia-glossario.js; opcional na instalação
   './banner-ccs.jpg',
   './inter-regular.woff2',
   './inter-bold.woff2',
