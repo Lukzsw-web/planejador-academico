@@ -1,0 +1,124 @@
+/* Coletor do relatório público do Power BI (Painel do Sistema de Bilhetagem Digital - Jaé).
+ * Abre o relatório para copiar a sessão pública, consulta o modelo sem filtros ocultos
+ * do painel e grava cubos JSON gzip com dicionários e manifest de verificações.
+ * Não envia dados a lugar nenhum; só escreve em SAIDA. */
+'use strict';
+const fs = require('fs'), path = require('path'), zlib = require('zlib');
+const dsr = require('./powerbi-dsr.cjs'), consulta = require('./powerbi-consulta.cjs');
+const URL_RELATORIO = process.env.POWERBI_URL, MODO = process.env.MODO || 'completo';
+const SAIDA = path.resolve(process.env.SAIDA || 'powerbi-dados'), INICIO = process.env.DATA_INICIAL || '2023-07-01';
+const CONCORRENCIA = Number(process.env.CONCORRENCIA || 3);
+const FATO = 'fPassageirosHora', MEDIDAS = '_Medidas_Passageiros_Dia';
+const F = coluna => ({ entidade: FATO, coluna }), DATA = { entidade: 'dCalendario', coluna: 'Data' };
+const QP = { entidade: MEDIDAS, medida: 'Qtde Passageiros' };
+const RECEITA = { entidade: '_Medidas_Passageiros_Dia_Financeiro', medida: 'Receita' };
+const FILTRO_DATA = { tipo: 'intervaloData', entidade: 'dCalendario', coluna: 'Data' };
+const BASE_SERVICO = [F('modo'), F('consorcio'), F('id_servico_jae'), F('servico')];
+const CUBOS = [
+ { nome:'mensal_servico_transacao',janela:'mes',dims:BASE_SERVICO.concat([F('tipo_transacao')]),medidas:[QP],verificar:true },
+ { nome:'mensal_servico_usuario',janela:'mes',dims:BASE_SERVICO.concat([F('tipo_transacao'),F('tipo_usuario')]),medidas:[QP],verificar:true },
+ { nome:'mensal_servico_produto',janela:'mes',dims:BASE_SERVICO.concat([F('tipo_transacao'),F('produto')]),medidas:[QP],verificar:true },
+ { nome:'mensal_servico_pagamento',janela:'mes',dims:BASE_SERVICO.concat([F('tipo_transacao'),F('meio_pagamento')]),medidas:[QP],verificar:true },
+ { nome:'mensal_servico_sentido',janela:'mes',dims:BASE_SERVICO.concat([F('tipo_transacao'),F('sentido')]),medidas:[QP],verificar:true },
+ { nome:'mensal_servico_cadastro',janela:'mes',dims:BASE_SERVICO.concat([F('tipo_transacao'),F('cadastro_cliente')]),medidas:[QP],verificar:true },
+ { nome:'diario_servico',janela:'dia7',dims:[DATA].concat(BASE_SERVICO),medidas:[QP],verificar:true },
+ { nome:'horaria_modo',janela:'mes',dims:[F('hora'),F('modo'),F('tipo_transacao')],medidas:[QP],verificar:true },
+ { nome:'receita_mensal',janela:'mes',dims:[F('modo'),F('consorcio')],medidas:[RECEITA,QP],verificar:false },
+ { nome:'integracoes_origem_destino',janela:'mes',dims:['modo_origem','consorcio_origem','servico_origem','modo_destino','consorcio_destino','servico_destino'].map(c=>({entidade:'fIntegracoesDia',coluna:c})),medidas:[{entidade:'_Medidas_Integracoes_Dia',medida:'Qtde Integrações'},{entidade:'_Medidas_Integracoes_Dia',medida:'Tempo Médio de Integração em min'}],verificar:false }
+];
+function colunasDe(entidade,lista){return lista.map(c=>({entidade,coluna:c}));}
+const CATALOGOS = [
+ {nome:'cat_servicos_fato',dims:[F('modo'),F('consorcio'),F('id_servico_jae'),F('servico'),F('descricao_servico'),F('nome_completo_servico')],medidas:[QP]},
+ {nome:'cat_cadastro_servicos',dims:colunasDe('dCadastroServicos',['id_servico_gtfs','id_servico_jae','servico','servico_gtfs','servico_jae','descricao_servico','descricao_servico_gtfs','descricao_servico_jae','latitude','longitude','tabela_origem_gtfs','data_inicio_vigencia','data_fim_vigencia','versao'])},
+ {nome:'cat_estacoes_brt',dims:colunasDe('dEstacoesBrt',['id_servico_gtfs','id_servico_jae','servico','servico_gtfs','servico_jae','descricao_servico','descricao_servico_gtfs','descricao_servico_jae','latitude','longitude','tabela_origem_gtfs','sigla_corredor_brt','corredor_brt','data_inicio_vigencia','data_fim_vigencia'])},
+ {nome:'cat_tipo_dia',dims:colunasDe('dTipoDia',['data','tipo_dia'])},
+ {nome:'cat_calendario',dims:colunasDe('dCalendario',['Data','FeriadoNome','DiaUtilNome','DiaDaSemanaNome','MesAnoNome'])},
+ {nome:'cat_integracao_servicos',dims:colunasDe('dServicoIntegracao',['modo','servico'])}
+];
+function hoje(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date());}
+function addDias(iso,n){const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
+function diasEntre(a,b){return Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/864e5);}
+function mesesEntre(de,ate){const out=[];let ini=de;while(ini<=ate){const p=ini.split('-').map(Number),fimMes=new Date(Date.UTC(p[0],p[1],0)).toISOString().slice(0,10),fim=fimMes<ate?fimMes:ate;out.push({de:ini,ate:fim});ini=addDias(fim,1);}return out;}
+function janelasDeDias(de,ate,n){const out=[];let ini=de;while(ini<=ate){const f0=addDias(ini,n-1),fim=f0<ate?f0:ate;out.push({de:ini,ate:fim});ini=addDias(fim,1);}return out;}
+async function capturarSessao(){
+ if(!URL_RELATORIO)throw new Error('Defina POWERBI_URL.');
+ const {chromium}=require('playwright'),browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ try{
+  const ctx=await browser.newContext({locale:'pt-BR',timezoneId:'America/Sao_Paulo',viewport:{width:1600,height:1000}}),page=await ctx.newPage();let amostra=null;
+  page.on('request',req=>{if(!amostra&&req.method()==='POST'&&/\/public\/reports\/querydata/.test(req.url()))amostra={req,url:req.url(),body:req.postData()};});
+  await page.goto(URL_RELATORIO,{waitUntil:'domcontentloaded',timeout:90000});
+  for(let i=0;i<120&&!amostra;i++)await page.waitForTimeout(1000);
+  if(!amostra)throw new Error('Nenhuma consulta querydata foi observada; não foi possível copiar a sessão.');
+  const todos=await amostra.req.allHeaders(),headers={};
+  Object.keys(todos).forEach(k=>{const kk=k.toLowerCase();if(kk.charAt(0)===':')return;if(kk.indexOf('x-')===0||['accept','accept-language','origin','referer','user-agent','content-type'].includes(kk))headers[kk]=todos[k];});
+  if(!headers['x-powerbi-resourcekey'])throw new Error('Cabeçalho x-powerbi-resourcekey ausente na sessão copiada.');
+  const corpo=JSON.parse(amostra.body),q0=corpo.queries[0],cmd=q0.Query.Commands[0].SemanticQueryDataShapeCommand;
+  return {url:amostra.url.replace(/\?.*$/,'')+'?synchronous=true',headers,modelId:corpo.modelId,applicationContext:q0.ApplicationContext,filtrosDaAmostra:cmd.Query.Where||[]};
+ }finally{await browser.close();}
+}
+function criarCubo(nome,def){return {nome,def,colunas:null,dic:{},idx:{},dados:{},linhas:0,chunks:0,datasForaDoIntervalo:0};}
+function tipoDaColuna(t){return t===1?'texto':t===7?'data':'num';}
+function adicionar(cubo,extras,dec,intervalo){
+ cubo.chunks++;if(!dec.linhas.length)return;
+ if(!cubo.colunas){cubo.colunas=Object.keys(extras).map(k=>({chave:k,tipo:'texto'})).concat(dec.colunas.map(c=>({chave:dsr.chaveDe(c.nome),tipo:tipoDaColuna(c.tipo)})));cubo.colunas.forEach(c=>{cubo.dados[c.chave]=[];if(c.tipo!=='num'){cubo.dic[c.chave]=[];cubo.idx[c.chave]=new Map();}});}
+ else if(cubo.colunas.length!==Object.keys(extras).length+dec.colunas.length)throw new Error('Cubo '+cubo.nome+': número de colunas mudou entre janelas.');
+ function codificar(chave,v){if(v===null||v===undefined)return -1;const m=cubo.idx[chave];let i=m.get(v);if(i===undefined){i=cubo.dic[chave].length;cubo.dic[chave].push(v);m.set(v,i);}return i;}
+ const nExtras=Object.keys(extras).length;
+ dec.linhas.forEach(lin=>{Object.keys(extras).forEach(k=>cubo.dados[k].push(codificar(k,extras[k])));lin.forEach((v,i)=>{const col=cubo.colunas[nExtras+i];if(col.tipo==='data'&&v!==null){v=dsr.dataISO(v);if(intervalo&&(v<intervalo.de||v>intervalo.ate))cubo.datasForaDoIntervalo++;}cubo.dados[col.chave].push(col.tipo==='num'?v:codificar(col.chave,v));});cubo.linhas++;});
+}
+function gravarCubo(cubo,estatisticas){const dir=path.join(SAIDA,'cubos');fs.mkdirSync(dir,{recursive:true});const conteudo={meta:Object.assign({nome:cubo.nome,linhas:cubo.linhas,geradoEm:new Date().toISOString()},estatisticas||{}),colunas:cubo.colunas||[],dicionarios:cubo.dic,dados:cubo.dados};const buf=zlib.gzipSync(Buffer.from(JSON.stringify(conteudo)),{level:9});fs.writeFileSync(path.join(dir,cubo.nome+'.json.gz'),buf);return buf.length;}
+async function pool(tarefas,n){let i=0;const erros=[];await Promise.all(Array.from({length:n},async()=>{while(i<tarefas.length){const t=tarefas[i++];try{await t();}catch(e){erros.push(String(e&&e.message||e));}}}));return erros;}
+async function coletarIntervalo(exec,def,de,ate,emitir){
+ const spec={dims:def.dims,medidas:def.medidas,filtros:(def.filtros||[]).concat([Object.assign({},FILTRO_DATA,{de,ate})])},dec=await exec(spec);
+ const cheio=!dec.completo||dec.linhas.length>=consulta.JANELA-1;
+ if(!cheio){emitir(de,ate,dec);return;}
+ if(de===ate)throw new Error('Janela cheia mesmo para um único dia ('+de+') em '+def.nome+'.');
+ const meio=addDias(de,Math.floor(diasEntre(de,ate)/2));await coletarIntervalo(exec,def,de,meio,emitir);await coletarIntervalo(exec,def,addDias(meio,1),ate,emitir);
+}
+async function coletarCubo(sessao,def,de,ate){
+ const exec=spec=>consulta.executar(sessao,spec),cubo=criarCubo(def.nome,def),janelas=def.janela==='dia7'?janelasDeDias(de,ate,7):mesesEntre(de,ate);
+ const tarefas=janelas.map(j=>()=>coletarIntervalo(exec,def,j.de,j.ate,(d1,d2,dec)=>adicionar(cubo,def.janela==='dia7'?{}:{mes:d1.slice(0,7)},dec,{de:d1,ate:d2})));
+ return {cubo,erros:await pool(tarefas,CONCORRENCIA)};
+}
+async function coletarCatalogo(sessao,def){const dec=await consulta.executar(sessao,{dims:def.dims,medidas:def.medidas||[],filtros:[]});if(!dec.completo||dec.linhas.length>=consulta.JANELA-1)throw new Error('Catálogo '+def.nome+' ultrapassou a janela de '+consulta.JANELA+' linhas.');const cubo=criarCubo(def.nome,def);adicionar(cubo,{},dec,null);return cubo;}
+async function totaisPorMes(sessao,de,ate){
+ const exec=spec=>consulta.executar(sessao,spec),meses=mesesEntre(de,ate),ref={};
+ const erros=await pool(meses.map(j=>async()=>{const dec=await exec({dims:[],medidas:[QP],filtros:[Object.assign({},FILTRO_DATA,{de:j.de,ate:j.ate})]});ref[j.de.slice(0,7)]=dec.linhas.length&&dec.linhas[0][0]!==null?dec.linhas[0][0]:0;}),CONCORRENCIA);
+ return {ref,erros};
+}
+function somaPorMes(cubo){
+ const out={};if(!cubo.colunas)return out;const q=cubo.dados['Qtde Passageiros'],chaveMes=cubo.dados.mes?'mes':cubo.dados.Data?'Data':null;if(!q||!chaveMes)return out;
+ const dic=cubo.dic[chaveMes],col=cubo.dados[chaveMes];for(let i=0;i<q.length;i++){const m=String(dic[col[i]]).slice(0,7);out[m]=(out[m]||0)+(q[i]||0);}return out;
+}
+async function sondagem(sessao,ate){
+ const out={};async function q(nome,spec){try{const dec=await consulta.executar(sessao,spec);out[nome]={colunas:dec.colunas.map(c=>c.nome),completo:dec.completo,nLinhas:dec.linhas.length,linhas:dec.linhas.slice(0,5000)};}catch(e){out[nome]={erro:String(e&&e.message||e)};}}
+ const semRioCard={tipo:'naoEm',entidade:'dTipoTransacao',coluna:'tipo_transacao',valores:['RioCard']};
+ await q('total_sem_filtro',{dims:[],medidas:[QP],filtros:[]});
+ await q('escopo_painel_2025_ate_hoje',{dims:[],medidas:[QP],filtros:[semRioCard,Object.assign({},FILTRO_DATA,{de:'2025-01-01',ate})]});
+ await q('escopo_painel_2025_ate_20_12_2026',{dims:[],medidas:[QP],filtros:[semRioCard,Object.assign({},FILTRO_DATA,{de:'2025-01-01',ate:'2026-12-20'})]});
+ await q('atualizacao',{dims:[],medidas:[{entidade:MEDIDAS,medida:'Atualizado em:'},{entidade:MEDIDAS,medida:'Última Validação'}],filtros:[]});
+ await q('meses_com_dados',{dims:[{entidade:'dCalendario',coluna:'MesAnoNum'},{entidade:'dCalendario',coluna:'MesAnoNome'}],medidas:[QP],filtros:[]});
+ for(const c of ['modo','consorcio','tipo_transacao','tipo_usuario','produto','meio_pagamento','cadastro_cliente','sentido'])await q('por_'+c,{dims:[F(c)],medidas:[QP],filtros:[]});
+ return out;
+}
+async function main(){
+ const t0=Date.now();fs.mkdirSync(SAIDA,{recursive:true});const ate=process.env.DATA_FINAL||hoje();
+ console.log('Período: '+INICIO+' a '+ate+' | modo: '+MODO+' | concorrência: '+CONCORRENCIA);
+ const sessao=await capturarSessao();console.log('Sessão copiada (modelo '+sessao.modelId+').');
+ const manifest={geradoEm:new Date().toISOString(),modo:MODO,periodo:{de:INICIO,ate},modeloId:sessao.modelId,filtrosDaAmostraDoPainel:sessao.filtrosDaAmostra,cubos:{},catalogos:{},verificacoes:{},erros:[]};
+ const son=await sondagem(sessao,ate);fs.writeFileSync(path.join(SAIDA,'sondagem.json'),JSON.stringify(son,null,1));
+ if(son.total_sem_filtro&&son.total_sem_filtro.erro){manifest.erros.push('Teste inicial falhou: '+son.total_sem_filtro.erro);fs.writeFileSync(path.join(SAIDA,'manifest.json'),JSON.stringify(manifest,null,1));throw new Error('A consulta de teste falhou: '+son.total_sem_filtro.erro);}
+ console.log('Sondagem gravada.');
+ if(MODO==='completo'){
+  for(const def of CATALOGOS){try{const cubo=await coletarCatalogo(sessao,def);manifest.catalogos[def.nome]={linhas:cubo.linhas,bytes:gravarCubo(cubo)};console.log('Catálogo '+def.nome+': '+cubo.linhas+' linhas');}catch(e){manifest.catalogos[def.nome]={erro:String(e.message||e)};console.log('Catálogo '+def.nome+' FALHOU: '+e.message);}}
+  const ref=await totaisPorMes(sessao,INICIO,ate);manifest.verificacoes.referenciaMensal=ref.ref;if(ref.erros.length)manifest.erros=manifest.erros.concat(ref.erros.slice(0,10));
+  for(const def of CUBOS){const ini=Date.now();try{
+   const r=await coletarCubo(sessao,def,INICIO,ate),info={linhas:r.cubo.linhas,janelas:r.cubo.chunks,errosDeJanela:r.erros.slice(0,10),nErrosDeJanela:r.erros.length,datasForaDoIntervalo:r.cubo.datasForaDoIntervalo};
+   if(def.verificar){const soma=somaPorMes(r.cubo),diverg=[];Object.keys(ref.ref).forEach(m=>{if((soma[m]||0)!==ref.ref[m])diverg.push({mes:m,cubo:soma[m]||0,referencia:ref.ref[m]});});info.verificacao={mesesConferidos:Object.keys(ref.ref).length,divergencias:diverg.slice(0,50),nDivergencias:diverg.length};}
+   info.bytes=gravarCubo(r.cubo,{janela:def.janela});info.segundos=Math.round((Date.now()-ini)/1000);manifest.cubos[def.nome]=info;console.log('Cubo '+def.nome+': '+info.linhas+' linhas, '+info.nErrosDeJanela+' erro(s), '+info.segundos+'s'+(info.verificacao?', divergências: '+info.verificacao.nDivergencias:''));
+  }catch(e){manifest.cubos[def.nome]={erro:String(e.message||e)};console.log('Cubo '+def.nome+' FALHOU: '+e.message);}}
+ }
+ manifest.duracaoSegundos=Math.round((Date.now()-t0)/1000);fs.writeFileSync(path.join(SAIDA,'manifest.json'),JSON.stringify(manifest,null,1));console.log('Concluído em '+manifest.duracaoSegundos+'s.');
+}
+if(require.main===module)main().catch(e=>{console.error(e);process.exit(1);});
+module.exports={mesesEntre,janelasDeDias,coletarIntervalo,criarCubo,adicionar,somaPorMes,addDias,CUBOS,CATALOGOS};
