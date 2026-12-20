@@ -1,0 +1,78 @@
+/* Decodificador das respostas do Power BI (formato "DataShapeResult", DSR).
+ *
+ * O Power BI devolve tabelas comprimidas: textos repetidos ficam num dicionário
+ * (ValueDicts) e cada linha traz só índices; a máscara "R" marca colunas iguais às da
+ * linha anterior e a máscara "Ø" marca colunas nulas (ambas omitidas de "C").
+ * Este módulo desfaz isso e devolve linhas simples. Validado contra respostas reais
+ * capturadas do relatório (ver powerbi-coleta.test.js). */
+'use strict';
+
+function converter(valor, tipo) {
+  if (valor === null || valor === undefined) return null;
+  // T: 1 texto, 2/3 decimal, 4 inteiro, 5 booleano, 7 data/hora (milissegundos desde 1970).
+  if (typeof valor === 'string' && (tipo === 2 || tipo === 3 || tipo === 4)) {
+    const n = Number(valor.replace(/[DLMdlm]$/, ''));
+    return Number.isFinite(n) ? n : valor;
+  }
+  return valor;
+}
+function dataISO(ms) { return new Date(ms).toISOString().slice(0, 10); }
+function extrairErro(obj) {
+  let achado = null;
+  (function varrer(o) {
+    if (achado || !o || typeof o !== 'object') return;
+    for (const k of Object.keys(o)) {
+      if (k === 'odata.error' || k === 'error') { achado = o[k]; return; }
+      varrer(o[k]);
+    }
+  })(obj);
+  if (!achado) return null;
+  return typeof achado === 'string' ? achado : JSON.stringify(achado).slice(0, 500);
+}
+function decodificar(resposta, indice) {
+  const erro = extrairErro(resposta);
+  if (erro) throw new Error('Power BI devolveu erro: ' + erro);
+  const res = resposta && resposta.results && resposta.results[indice || 0];
+  const dados = res && res.result && res.result.data;
+  if (!dados || !dados.dsr) throw new Error('Resposta sem o bloco "dsr".');
+  const nomes = {};
+  ((dados.descriptor && dados.descriptor.Select) || []).forEach(function (s) { nomes[s.Value] = s.Name; });
+  const ds = dados.dsr.DS && dados.dsr.DS[0];
+  if (!ds) throw new Error('Resposta sem "DS".');
+  const dicts = ds.ValueDicts || {};
+  const ph = (ds.PH || [])[0];
+  let brutas = [];
+  if (ph) { const chave = Object.keys(ph).find(function (k) { return /^DM\d+$/.test(k); }); brutas = chave ? ph[chave] : []; }
+  let esquema = null, colunas = null, anterior = null;
+  const linhas = [];
+  brutas.forEach(function (lin, nLinha) {
+    if (lin.X) throw new Error('Linha ' + nLinha + ': estrutura hierárquica (X) não suportada.');
+    if (lin.S) {
+      esquema = lin.S;
+      if (!colunas) colunas = esquema.map(function (c) { return { id: c.N, nome: nomes[c.N] || c.N, tipo: c.T, dic: c.DN || null }; });
+      else if (esquema.length !== colunas.length || esquema.some(function (c, i) { return c.N !== colunas[i].id; })) throw new Error('Linha ' + nLinha + ': o esquema de colunas mudou no meio da resposta.');
+    }
+    if (!esquema) throw new Error('Linha ' + nLinha + ': sem esquema (S) para interpretar.');
+    const mascR = lin.R || 0, mascN = lin['Ø'] || 0, C = lin.C || [];
+    const crua = new Array(esquema.length); let ci = 0;
+    for (let i = 0; i < esquema.length; i++) {
+      if ((mascN >> i) & 1) crua[i] = null;
+      else if ((mascR >> i) & 1) crua[i] = anterior ? anterior[i] : null;
+      else crua[i] = C[ci++];
+    }
+    if (ci !== C.length) throw new Error('Linha ' + nLinha + ': esperava ' + ci + ' valores em "C" e vieram ' + C.length + '.');
+    anterior = crua;
+    linhas.push(crua.map(function (v, i) {
+      if (v === null || v === undefined) return null;
+      const dn = esquema[i].DN;
+      if (dn) { const d = dicts[dn]; if (!d || v < 0 || v >= d.length) throw new Error('Linha ' + nLinha + ': índice ' + v + ' fora do dicionário ' + dn + '.'); return d[v]; }
+      return converter(v, esquema[i].T);
+    }));
+  });
+  return { colunas: colunas || [], linhas: linhas, completo: !ds.RT, restartTokens: ds.RT || null };
+}
+function chaveDe(nome) { const i = String(nome).indexOf('.'); return i === -1 ? nome : nome.slice(i + 1); }
+function paraObjetos(dec) {
+  return dec.linhas.map(function (l) { const o = {}; dec.colunas.forEach(function (c, i) { o[chaveDe(c.nome)] = l[i]; }); return o; });
+}
+module.exports = { decodificar, paraObjetos, extrairErro, dataISO, chaveDe, converter };
