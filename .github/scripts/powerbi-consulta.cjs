@@ -66,5 +66,12 @@ async function postar(sessao, corpo, opcoes) {
   }
   throw ultimo;
 }
-async function executar(sessao, spec, opcoes) { const resposta = await postar(sessao, montarCorpo(sessao, spec), opcoes); return dsr.decodificar(resposta); }
+async function executar(sessao, spec, opcoes) {
+  const resposta = await postar(sessao, montarCorpo(sessao, spec), opcoes);
+  try { return dsr.decodificar(resposta); }
+  catch (erro) {
+    if (erro && typeof erro === 'object') erro.consultaSpec = spec;
+    throw erro;
+  }
+}
 module.exports = { JANELA, COMP, montarConsulta, montarCorpo, postar, executar, diaSeguinte };

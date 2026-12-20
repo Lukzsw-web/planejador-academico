@@ -35,6 +35,32 @@ const CATALOGOS = [
  {nome:'cat_calendario',dims:colunasDe('dCalendario',['Data','FeriadoNome','DiaUtilNome','DiaDaSemanaNome','MesAnoNome'])},
  {nome:'cat_integracao_servicos',dims:colunasDe('dServicoIntegracao',['modo','servico'])}
 ];
+
+let diagnosticosGravados = 0;
+function guardarDiagnostico(erro) {
+ if (!erro || !erro.diagnostico || diagnosticosGravados >= 8) return;
+ const dir = path.join(SAIDA, 'diagnosticos');
+ fs.mkdirSync(dir, {recursive:true});
+ const nome = 'dsr-' + String(diagnosticosGravados + 1).padStart(2, '0') + '.json';
+ fs.writeFileSync(path.join(dir, nome), JSON.stringify({
+  erro: String(erro.message || erro), consulta: erro.consultaSpec || null,
+  diagnostico: erro.diagnostico
+ }, null, 2));
+ diagnosticosGravados++;
+}
+function totalReferenciaMensal(dec, mes) {
+ if (!dec || dec.completo !== true || !Array.isArray(dec.colunas) || !Array.isArray(dec.linhas))
+  throw new Error('Referência mensal ' + mes + ' retornou resposta incompleta ou inválida.');
+ if (dec.linhas.length === 0 && dec.colunas.length === 0) return 0;
+ if (dec.colunas.length !== 2)
+  throw new Error('Referência mensal ' + mes + ' retornou esquema inválido (' + dec.colunas.length + ' colunas).');
+ for (let i = 0; i < dec.linhas.length; i++) {
+  const linha = dec.linhas[i], data = linha && linha[0];
+  if (typeof data !== 'number' || !Number.isFinite(data) || dsr.dataISO(data).slice(0,7) !== mes)
+   throw new Error('Referência mensal ' + mes + ' contém data inválida ou fora do mês na linha ' + i + '.');
+ }
+ return somarColunaAgrupada(dec.linhas, 1, true, 'Referência mensal ' + mes);
+}
 function hoje(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date());}
 function validarDataISO(valor,nome){if(typeof valor!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(valor)){throw new Error(nome+' deve estar no formato AAAA-MM-DD.');}const d=new Date(valor+'T00:00:00Z');if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==valor)throw new Error(nome+' não é uma data válida: '+valor);return valor;}
 function validarPeriodo(de,ate){validarDataISO(de,'DATA_INICIAL');validarDataISO(ate,'DATA_FINAL');if(de>ate)throw new Error('DATA_INICIAL não pode ser posterior à DATA_FINAL.');return true;}
@@ -69,7 +95,7 @@ function adicionar(cubo,extras,dec,intervalo){
  dec.linhas.forEach(lin=>{Object.keys(extras).forEach(k=>cubo.dados[k].push(codificar(k,extras[k])));lin.forEach((v,i)=>{const col=cubo.colunas[nExtras+i];if(col.tipo==='data'&&v!==null){v=dsr.dataISO(v);if(intervalo&&(v<intervalo.de||v>intervalo.ate))cubo.datasForaDoIntervalo++;}cubo.dados[col.chave].push(col.tipo==='num'?v:codificar(col.chave,v));});cubo.linhas++;});
 }
 function gravarCubo(cubo,estatisticas){const dir=path.join(SAIDA,'cubos');fs.mkdirSync(dir,{recursive:true});const conteudo={meta:Object.assign({nome:cubo.nome,linhas:cubo.linhas,geradoEm:new Date().toISOString()},estatisticas||{}),colunas:cubo.colunas||[],dicionarios:cubo.dic,dados:cubo.dados};const buf=zlib.gzipSync(Buffer.from(JSON.stringify(conteudo)),{level:9});fs.writeFileSync(path.join(dir,cubo.nome+'.json.gz'),buf);return buf.length;}
-async function pool(tarefas,n){let i=0;const erros=[];await Promise.all(Array.from({length:n},async()=>{while(i<tarefas.length){const t=tarefas[i++];try{await t();}catch(e){erros.push(String(e&&e.message||e));}}}));return erros;}
+async function pool(tarefas,n){let i=0;const erros=[];await Promise.all(Array.from({length:n},async()=>{while(i<tarefas.length){const t=tarefas[i++];try{await t();}catch(e){guardarDiagnostico(e);erros.push(String(e&&e.message||e));}}}));return erros;}
 async function coletarIntervalo(exec,def,de,ate,emitir){
  const spec={dims:def.dims,medidas:def.medidas,filtros:(def.filtros||[]).concat([Object.assign({},FILTRO_DATA,{de,ate})])},dec=await exec(spec);
  const cheio=!dec.completo||dec.linhas.length>=consulta.JANELA-1;
@@ -87,7 +113,7 @@ function somarColunaAgrupada(linhas,indice,permitirVazio,nome){if(!Array.isArray
 function especificacaoReferenciaMensal(j){return {dims:[DATA],medidas:[QP],filtros:[Object.assign({},FILTRO_DATA,{de:j.de,ate:j.ate})]};}
 async function totaisPorMes(sessao,de,ate){
  const exec=spec=>consulta.executar(sessao,spec),meses=mesesEntre(de,ate),ref={};
- const erros=await pool(meses.map(j=>async()=>{const dec=await exec(especificacaoReferenciaMensal(j));if(!dec.completo||!Array.isArray(dec.colunas)||dec.colunas.length!==2||!Array.isArray(dec.linhas))throw new Error('Referência mensal '+j.de.slice(0,7)+' retornou esquema ou janela inválida.');let total=0;for(let i=0;i<dec.linhas.length;i++){const linha=dec.linhas[i],data=linha&&linha[0];if(typeof data!=='number'||!Number.isFinite(data)||dsr.dataISO(data)<j.de||dsr.dataISO(data)>j.ate)throw new Error('Referência mensal '+j.de.slice(0,7)+' contém data inválida ou fora do período na linha '+i+'.');}total=somarColunaAgrupada(dec.linhas,1,true,'Referência mensal '+j.de.slice(0,7));ref[j.de.slice(0,7)]=total;}),CONCORRENCIA);
+ const erros=await pool(meses.map(j=>async()=>{const dec=await exec(especificacaoReferenciaMensal(j));ref[j.de.slice(0,7)]=totalReferenciaMensal(dec,j.de.slice(0,7));}),CONCORRENCIA);
  return {ref,erros};
 }
 function somaPorMes(cubo){
@@ -138,4 +164,4 @@ async function main(){
  console.log('Concluído em '+manifest.duracaoSegundos+'s.');
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exit(1);});
-module.exports={mesesEntre,janelasDeDias,coletarIntervalo,criarCubo,adicionar,somaPorMes,addDias,validarDataISO,validarPeriodo,somarColunaAgrupada,especificacaoReferenciaMensal,CUBOS,CATALOGOS};
+module.exports={mesesEntre,janelasDeDias,coletarIntervalo,criarCubo,adicionar,somaPorMes,addDias,validarDataISO,validarPeriodo,somarColunaAgrupada,especificacaoReferenciaMensal,totalReferenciaMensal,CUBOS,CATALOGOS};
