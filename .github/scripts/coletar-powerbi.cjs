@@ -107,7 +107,9 @@ async function main(){
  const sessao=await capturarSessao();console.log('Sessão copiada (modelo '+sessao.modelId+').');
  const manifest={geradoEm:new Date().toISOString(),modo:MODO,periodo:{de:INICIO,ate},modeloId:sessao.modelId,filtrosDaAmostraDoPainel:sessao.filtrosDaAmostra,cubos:{},catalogos:{},verificacoes:{},erros:[]};
  const son=await sondagem(sessao,ate);fs.writeFileSync(path.join(SAIDA,'sondagem.json'),JSON.stringify(son,null,1));
- if(son.total_sem_filtro&&son.total_sem_filtro.erro){manifest.erros.push('Teste inicial falhou: '+son.total_sem_filtro.erro);fs.writeFileSync(path.join(SAIDA,'manifest.json'),JSON.stringify(manifest,null,1));throw new Error('A consulta de teste falhou: '+son.total_sem_filtro.erro);}
+ const totalInicial=son.total_sem_filtro;
+ if(!totalInicial||totalInicial.erro){const motivo=totalInicial&&totalInicial.erro||'resposta ausente';manifest.erros.push('Teste inicial falhou: '+motivo);fs.writeFileSync(path.join(SAIDA,'manifest.json'),JSON.stringify(manifest,null,1));throw new Error('A consulta de teste falhou: '+motivo);}
+ if(!Array.isArray(totalInicial.linhas)||totalInicial.linhas.length!==1||!Number.isFinite(Number(totalInicial.linhas[0][0]))){const motivo='A consulta de total geral não retornou exatamente uma linha numérica. Verifique sondagem.json; linhas recebidas: '+(totalInicial.linhas&&totalInicial.linhas.length||0);manifest.erros.push(motivo);fs.writeFileSync(path.join(SAIDA,'manifest.json'),JSON.stringify(manifest,null,1));throw new Error(motivo);}
  console.log('Sondagem gravada.');
  if(MODO==='completo'){
   for(const def of CATALOGOS){try{const cubo=await coletarCatalogo(sessao,def);manifest.catalogos[def.nome]={linhas:cubo.linhas,bytes:gravarCubo(cubo)};console.log('Catálogo '+def.nome+': '+cubo.linhas+' linhas');}catch(e){manifest.catalogos[def.nome]={erro:String(e.message||e)};console.log('Catálogo '+def.nome+' FALHOU: '+e.message);}}
@@ -118,7 +120,15 @@ async function main(){
    info.bytes=gravarCubo(r.cubo,{janela:def.janela});info.segundos=Math.round((Date.now()-ini)/1000);manifest.cubos[def.nome]=info;console.log('Cubo '+def.nome+': '+info.linhas+' linhas, '+info.nErrosDeJanela+' erro(s), '+info.segundos+'s'+(info.verificacao?', divergências: '+info.verificacao.nDivergencias:''));
   }catch(e){manifest.cubos[def.nome]={erro:String(e.message||e)};console.log('Cubo '+def.nome+' FALHOU: '+e.message);}}
  }
- manifest.duracaoSegundos=Math.round((Date.now()-t0)/1000);fs.writeFileSync(path.join(SAIDA,'manifest.json'),JSON.stringify(manifest,null,1));console.log('Concluído em '+manifest.duracaoSegundos+'s.');
+ // Não sinalizar sucesso quando a coleta produziu dados parciais.
+ const problemas=[];
+ Object.keys(manifest.catalogos||{}).forEach(k=>{if(manifest.catalogos[k].erro)problemas.push('Catálogo '+k+': '+manifest.catalogos[k].erro);});
+ Object.keys(manifest.cubos||{}).forEach(k=>{const v=manifest.cubos[k];if(v.erro)problemas.push('Cubo '+k+': '+v.erro);if(v.nErrosDeJanela)problemas.push('Cubo '+k+': '+v.nErrosDeJanela+' janela(s) falharam');if(v.datasForaDoIntervalo)problemas.push('Cubo '+k+': '+v.datasForaDoIntervalo+' data(s) fora do intervalo');if(v.verificacao&&v.verificacao.nDivergencias)problemas.push('Cubo '+k+': '+v.verificacao.nDivergencias+' divergência(s) na conferência mensal');});
+ if(manifest.erros.length)problemas.push(...manifest.erros);
+ manifest.duracaoSegundos=Math.round((Date.now()-t0)/1000);manifest.status=problemas.length?'incompleto':'concluido';manifest.problemas=problemas;
+ fs.writeFileSync(path.join(SAIDA,'manifest.json'),JSON.stringify(manifest,null,1));
+ if(problemas.length)throw new Error('Coleta incompleta: '+problemas.length+' problema(s). Manifest preservado. Primeiro problema: '+problemas[0]);
+ console.log('Concluído em '+manifest.duracaoSegundos+'s.');
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exit(1);});
 module.exports={mesesEntre,janelasDeDias,coletarIntervalo,criarCubo,adicionar,somaPorMes,addDias,CUBOS,CATALOGOS};
