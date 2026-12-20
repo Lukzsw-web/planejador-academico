@@ -39,6 +39,7 @@ jobs:
           node --check .github/scripts/powerbi-dsr.cjs
           node --check .github/scripts/powerbi-consulta.cjs
           node --check .github/scripts/coletar-powerbi.cjs
+          node --check .github/scripts/enviar-powerbi-backup.cjs
 
       - name: Executar testes determinísticos
         shell: bash
