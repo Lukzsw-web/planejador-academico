@@ -1,0 +1,81 @@
+name: Coletar dados do relatório Power BI (Jaé)
+
+# Execução manual. Lê o relatório público e guarda o resultado como artefato
+# (baixável na página da execução). Não altera o repositório nem envia dados a terceiros.
+#
+# MODO = sondagem  -> só reconhecimento (rápido: minutos)
+# MODO = completo  -> sondagem + catálogos + todos os cubos (pode levar de 20 a 60 min)
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "sondagem ou completo"
+        default: "completo"
+        required: true
+      data_inicial:
+        description: "Primeira data a coletar (AAAA-MM-DD)"
+        default: "2023-07-01"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coletar-powerbi
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Testar decodificador e coletor (offline)
+        run: node powerbi-coleta.test.js
+
+      - name: Instalar Playwright
+        run: npm install --prefix "$RUNNER_TEMP/powerbi-scraper" playwright@1.56.1 --no-audit --no-fund
+
+      - name: Instalar Chromium
+        run: "$RUNNER_TEMP/powerbi-scraper/node_modules/.bin/playwright install --with-deps chromium"
+
+      - name: Coletar
+        env:
+          NODE_PATH: ${{ runner.temp }}/powerbi-scraper/node_modules
+          NODE_OPTIONS: --max-old-space-size=4096
+          POWERBI_URL: https://app.powerbi.com/view?r=eyJrIjoiNDFlOTZhNWItZTNiMS00YWM0LWI5NDAtZDkxYzE0ZTY0YzRmIiwidCI6IjkwNzI2YWVlLWQwMmMtNDlmZS05ODlmLTQ1ZGVmM2QwNjlkYyJ9
+          MODO: ${{ inputs.modo }}
+          DATA_INICIAL: ${{ inputs.data_inicial }}
+          CONCORRENCIA: "3"
+          SAIDA: powerbi-dados
+        run: node .github/scripts/coletar-powerbi.cjs
+
+      - name: Resumo da coleta
+        if: always()
+        run: |
+          if [ -f powerbi-dados/manifest.json ]; then
+            node -e "
+              const m=require('./powerbi-dados/manifest.json');
+              console.log('Duração (s):', m.duracaoSegundos);
+              for (const [k,v] of Object.entries(m.cubos||{})) console.log('cubo', k, JSON.stringify({linhas:v.linhas, erro:v.erro, errosDeJanela:v.nErrosDeJanela, divergencias:v.verificacao&&v.verificacao.nDivergencias}));
+              for (const [k,v] of Object.entries(m.catalogos||{})) console.log('catálogo', k, JSON.stringify(v));
+            "
+          fi
+          du -sh powerbi-dados 2>/dev/null || true
+
+      - name: Guardar resultado
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: powerbi-dados
+          path: powerbi-dados/
+          if-no-files-found: warn
+          retention-days: 14
