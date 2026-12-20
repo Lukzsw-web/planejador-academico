@@ -6,9 +6,6 @@ name: Coletar dados do relatório Power BI (Jaé)
 # MODO = sondagem  -> só reconhecimento (rápido: minutos)
 # MODO = completo  -> sondagem + catálogos + todos os cubos (pode levar de 20 a 60 min)
 on:
-  push:
-    branches:
-      - audit/powerbi-dsr-consensus
   schedule:
     - cron: '0 14 * * *'
       timezone: 'America/Sao_Paulo'
