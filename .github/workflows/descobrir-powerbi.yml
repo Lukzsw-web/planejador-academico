@@ -1,0 +1,44 @@
+name: Descobrir dados do relatório Power BI
+
+# Execução manual. Só lê o relatório público e guarda o resultado como artefato
+# (baixável na página da execução). Não altera o repositório nem envia dados a terceiros.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: descobrir-powerbi
+  cancel-in-progress: false
+
+jobs:
+  descobrir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Instalar Playwright
+        run: npm install --prefix "$RUNNER_TEMP/powerbi-scraper" playwright@1.56.1 --no-audit --no-fund
+
+      - name: Instalar Chromium
+        run: "$RUNNER_TEMP/powerbi-scraper/node_modules/.bin/playwright install --with-deps chromium"
+
+      - name: Capturar modelo, páginas e consultas
+        env:
+          NODE_PATH: ${{ runner.temp }}/powerbi-scraper/node_modules
+          POWERBI_URL: https://app.powerbi.com/view?r=eyJrIjoiNDFlOTZhNWItZTNiMS00YWM0LWI5NDAtZDkxYzE0ZTY0YzRmIiwidCI6IjkwNzI2YWVlLWQwMmMtNDlmZS05ODlmLTQ1ZGVmM2QwNjlkYyJ9
+          SAIDA: powerbi-descoberta
+        run: node .github/scripts/descobrir-powerbi.cjs
+
+      - name: Guardar resultado
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: powerbi-descoberta
+          path: powerbi-descoberta/
+          if-no-files-found: warn
+          retention-days: 14
