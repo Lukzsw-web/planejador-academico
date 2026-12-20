@@ -84,9 +84,10 @@ async function coletarCubo(sessao,def,de,ate){
 }
 async function coletarCatalogo(sessao,def){const dec=await consulta.executar(sessao,{dims:def.dims,medidas:def.medidas||[],filtros:[]});if(!dec.completo||dec.linhas.length>=consulta.JANELA-1)throw new Error('Catálogo '+def.nome+' ultrapassou a janela de '+consulta.JANELA+' linhas.');const cubo=criarCubo(def.nome,def);adicionar(cubo,{},dec,null);return cubo;}
 function somarColunaAgrupada(linhas,indice,permitirVazio,nome){if(!Array.isArray(linhas)||(!permitirVazio&&!linhas.length))throw new Error((nome||'Consulta agrupada')+' não retornou linhas.');let total=0;for(let i=0;i<linhas.length;i++){const v=linhas[i]&&linhas[i][indice];if(typeof v!=='number'||!Number.isFinite(v))throw new Error((nome||'Consulta agrupada')+' contém valor não numérico na linha '+i+'.');total+=v;}return total;}
+function especificacaoReferenciaMensal(j){return {dims:[DATA],medidas:[QP],filtros:[Object.assign({},FILTRO_DATA,{de:j.de,ate:j.ate})]};}
 async function totaisPorMes(sessao,de,ate){
  const exec=spec=>consulta.executar(sessao,spec),meses=mesesEntre(de,ate),ref={};
- const erros=await pool(meses.map(j=>async()=>{const dec=await exec({dims:[DATA],medidas:[QP],filtros:[Object.assign({},FILTRO_DATA,{de:j.de,ate:j.ate})]});if(!dec.completo||!Array.isArray(dec.colunas)||dec.colunas.length!==2||!Array.isArray(dec.linhas))throw new Error('Referência mensal '+j.de.slice(0,7)+' retornou esquema ou janela inválida.');let total=0;for(let i=0;i<dec.linhas.length;i++){const linha=dec.linhas[i],data=linha&&linha[0];if(typeof data!=='number'||!Number.isFinite(data)||dsr.dataISO(data)<j.de||dsr.dataISO(data)>j.ate)throw new Error('Referência mensal '+j.de.slice(0,7)+' contém data inválida ou fora do período na linha '+i+'.');}total=somarColunaAgrupada(dec.linhas,1,true,'Referência mensal '+j.de.slice(0,7));ref[j.de.slice(0,7)]=total;}),CONCORRENCIA);
+ const erros=await pool(meses.map(j=>async()=>{const dec=await exec(especificacaoReferenciaMensal(j));if(!dec.completo||!Array.isArray(dec.colunas)||dec.colunas.length!==2||!Array.isArray(dec.linhas))throw new Error('Referência mensal '+j.de.slice(0,7)+' retornou esquema ou janela inválida.');let total=0;for(let i=0;i<dec.linhas.length;i++){const linha=dec.linhas[i],data=linha&&linha[0];if(typeof data!=='number'||!Number.isFinite(data)||dsr.dataISO(data)<j.de||dsr.dataISO(data)>j.ate)throw new Error('Referência mensal '+j.de.slice(0,7)+' contém data inválida ou fora do período na linha '+i+'.');}total=somarColunaAgrupada(dec.linhas,1,true,'Referência mensal '+j.de.slice(0,7));ref[j.de.slice(0,7)]=total;}),CONCORRENCIA);
  return {ref,erros};
 }
 function somaPorMes(cubo){
@@ -137,4 +138,4 @@ async function main(){
  console.log('Concluído em '+manifest.duracaoSegundos+'s.');
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exit(1);});
-module.exports={mesesEntre,janelasDeDias,coletarIntervalo,criarCubo,adicionar,somaPorMes,addDias,validarDataISO,validarPeriodo,somarColunaAgrupada,CUBOS,CATALOGOS};
+module.exports={mesesEntre,janelasDeDias,coletarIntervalo,criarCubo,adicionar,somaPorMes,addDias,validarDataISO,validarPeriodo,somarColunaAgrupada,especificacaoReferenciaMensal,CUBOS,CATALOGOS};
