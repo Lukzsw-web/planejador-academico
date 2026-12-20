@@ -75,7 +75,11 @@ function decodificar(resposta, indice) {
       const dn = esquema[i].DN;
       if (dn) {
         const d = dicts[dn];
-        if (!Array.isArray(d) || !Number.isInteger(v) || v < 0 || v >= d.length) {
+        // O Power BI pode serializar índices DSR como strings decimais (ex.: "76").
+        // Normalize apenas inteiros decimais estritos; nunca converta tokens ou valores arbitrários.
+        const indice = typeof v === 'number' ? v :
+          (typeof v === 'string' && /^(0|[1-9]\d*)$/.test(v) ? Number(v) : NaN);
+        if (!Array.isArray(d) || !Number.isSafeInteger(indice) || indice < 0 || indice >= d.length) {
           const tamanhos = {};
           Object.keys(dicts).forEach(function (k) { tamanhos[k] = Array.isArray(dicts[k]) ? dicts[k].length : null; });
           const erro = new Error('Linha ' + nLinha + ': índice ' + v + ' fora do dicionário ' + dn + ' (tamanho: ' + (Array.isArray(d) ? d.length : 'ausente/inválido') + ').');
@@ -88,7 +92,7 @@ function decodificar(resposta, indice) {
           };
           throw erro;
         }
-        return d[v];
+        return d[indice];
       }
       return converter(v, esquema[i].T);
     }));
