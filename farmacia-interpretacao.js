@@ -240,6 +240,12 @@
     // "fds" é ambíguo (foda-se / fim de semana): com pista de calendário, é fim de semana e não palavrão
     if (/\bfds\b/.test(n) && (/\b(no|do|ao|esse|nesse|este|neste|pro|pra|o|um|todo|ate|passado)\s+fds\b|\bfds\s+(passado|que vem|inteiro|todo)\b/.test(n) || /\b(sabado|domingo|sexta|feriado|viajar|viagem)\b/.test(n))) { n = n.replace(/\bfds\b/g, 'fim de semana'); out.normalizado = n; }
 
+    // conversa livre (farmacia-conversa.js), fase 'cedo': só age com papo em andamento (pergunta pendente/assunto ativo) ou comando de memória,
+    // para que "sim"/"pois é" respondam à pergunta certa. Sinal de risco e mensagens de conteúdo devolvem null.
+    try {
+      var cv0 = root.FarmaConversa && root.FarmaConversa.responder(txt, 'cedo');
+      if (cv0) { out.intencao = cv0.intencao; out.resposta = { html: cv0.html, chips: cv0.chips }; return out; }
+    } catch (errCv0) { /* sem a conversa livre */ }
     // risada junto de outra frase ("mds kkkkk", "kkk como funciona X"): a risada é um sinal, não um obstáculo
     var riu = false, nr = n.replace(/^(?:risada )+|(?: risada)+$/g, '').trim();
     if (nr !== n && nr) { riu = true; n = nr; out.normalizado = n; }
@@ -301,6 +307,12 @@
       if (gl) { out.intencao = gl.intencao; out.resposta = { html: gl.html, chips: gl.chips }; return out; }
     } catch (errGl) { /* sem a consulta aos glossários */ }
 
+    // conversa livre, fase 'tarde': estados de espírito, perguntas sobre a FarmacIA, piada/curiosidade, assuntos do dia a dia
+    try {
+      var cv1 = root.FarmaConversa && root.FarmaConversa.responder(txt, 'tarde');
+      if (cv1) { out.intencao = cv1.intencao; out.resposta = { html: cv1.html, chips: cv1.chips }; return out; }
+    } catch (errCv1) { /* sem a conversa livre */ }
+
     var rw = reescrever(n);
     // "n entendi essa conta": volta para o cálculo em vez de reexplicar um conceito
     if (rw.reformular && rw.resto && !/\d/.test(rw.resto) && /\b(conta|calculo|continha|exercicio|questao|resultado)\b/.test(rw.resto)) {
@@ -342,6 +354,7 @@
   function esclarecer(txt) {
     // o que os glossários reconheceram (saudação, gíria, vocativo) vale mais do que o "não consegui ligar" genérico
     try { var gf = root.FarmaGlossario && root.FarmaGlossario.fallback(txt); if (gf) return gf; } catch (errF) { /* segue abaixo */ }
+    try { var cl = root.FarmaConversa && root.FarmaConversa.livre(txt); if (cl) return { html: cl.html, chips: cl.chips }; } catch (errL) { /* segue abaixo */ }
     try { var ed = root.FarmaDialogo && root.FarmaDialogo.esclarecimento(txt); if (ed) return ed; } catch (errE) { /* texto padrão abaixo */ }
     var nz = normalizar(txt), n = nz.normalizado, top = topicoAtual(), toks = nz.tokens;
     var citacao = nz.original.trim().length && nz.original.trim().length <= 40 ? '“' + esc(nz.original.trim()) + '”' : '';

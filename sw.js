@@ -28,6 +28,7 @@ const FIXED_SHELL = [
   './index.html',
   './manifest.json',
   './comunicados-equipe.js',
+  './farmacia-conversa.js',   // conversa livre da FarmácIA: carregada pelo farmacia-glossario.js; opcional na instalação
   './dicionario_contextual_ptbr.js',   // glossário de gírias da FarmácIA: carregado sob demanda pelo farmacia-glossario.js; opcional na instalação
   './banner-ccs.jpg',
   './inter-regular.woff2',

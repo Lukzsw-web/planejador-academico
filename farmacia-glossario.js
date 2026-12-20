@@ -216,6 +216,12 @@
   if (typeof document !== 'undefined') {
     var ocioso = root.requestIdleCallback || function (f) { return setTimeout(f, 1500); };
     ocioso(function () { carregar(); }, { timeout: 4000 });
+    // conversa livre (farmacia-conversa.js): carregada daqui para não depender de nova linha no index.html; se falhar, o chat segue sem ela
+    if (!root.FarmaConversa) {
+      var sc = document.createElement('script'); sc.src = 'farmacia-conversa.js'; sc.async = true;
+      sc.onerror = function () { /* offline sem cache: a conversa livre fica desligada até o próximo carregamento */ };
+      document.head.appendChild(sc);
+    }
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
