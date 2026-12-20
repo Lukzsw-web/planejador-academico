@@ -53,14 +53,18 @@ function decodificar(resposta, indice) {
       else if (esquema.length !== colunas.length || esquema.some(function (c, i) { return c.N !== colunas[i].id; })) throw new Error('Linha ' + nLinha + ': o esquema de colunas mudou no meio da resposta.');
     }
     if (!esquema) throw new Error('Linha ' + nLinha + ': sem esquema (S) para interpretar.');
-    const mascR = lin.R || 0, mascN = lin['Ø'] || 0, C = lin.C || [];
+    // O Power BI pode enviar apenas S para anunciar o esquema quando não há registros.
+    if (!Object.prototype.hasOwnProperty.call(lin, 'C') &&
+        !Object.prototype.hasOwnProperty.call(lin, 'R') &&
+        !Object.prototype.hasOwnProperty.call(lin, 'Ø')) return;
+    const mascR = lin.R || 0, mascN = lin['Ø'] || 0, C = Array.isArray(lin.C) ? lin.C : [];
     const crua = new Array(esquema.length); let ci = 0;
     for (let i = 0; i < esquema.length; i++) {
       if ((mascN >> i) & 1) crua[i] = null;
       else if ((mascR >> i) & 1) crua[i] = anterior ? anterior[i] : null;
       else crua[i] = C[ci++];
     }
-    if (ci !== C.length) throw new Error('Linha ' + nLinha + ': esperava ' + ci + ' valores em "C" e vieram ' + C.length + '.');
+    if (ci !== C.length) throw new Error('Linha ' + nLinha + ': esperava ' + ci + ' valores em "C" e vieram ' + C.length + '. Registro: ' + JSON.stringify(lin).slice(0, 1200));
     anterior = crua;
     linhas.push(crua.map(function (v, i) {
       if (v === null || v === undefined) return null;
