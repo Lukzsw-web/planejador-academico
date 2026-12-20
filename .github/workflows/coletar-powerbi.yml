@@ -1,11 +1,14 @@
 name: Coletar dados do relatório Power BI (Jaé)
 
-# Execução manual. Lê o relatório público e guarda o resultado como artefato
-# (baixável na página da execução). Não altera o repositório nem envia dados a terceiros.
+# Executa manualmente ou diariamente às 14h de Brasília. Os backups completos
+# são enviados ao Supabase por OIDC; nenhum segredo do banco fica no GitHub.
 #
 # MODO = sondagem  -> só reconhecimento (rápido: minutos)
 # MODO = completo  -> sondagem + catálogos + todos os cubos (pode levar de 20 a 60 min)
 on:
+  schedule:
+    - cron: '0 14 * * *'
+      timezone: 'America/Sao_Paulo'
   workflow_dispatch:
     inputs:
       modo:
@@ -19,6 +22,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: coletar-powerbi
@@ -39,7 +43,9 @@ jobs:
           node-version: 22
 
       - name: Testar decodificador e coletor (offline)
-        run: node powerbi-coleta.test.js
+        run: |
+          node --check .github/scripts/enviar-powerbi-backup.cjs
+          node powerbi-coleta.test.js
 
       - name: Instalar Playwright
         run: npm install --prefix "$RUNNER_TEMP/powerbi-scraper" playwright@1.56.1 --no-audit --no-fund
@@ -52,11 +58,32 @@ jobs:
           NODE_PATH: ${{ runner.temp }}/powerbi-scraper/node_modules
           NODE_OPTIONS: --max-old-space-size=4096
           POWERBI_URL: https://app.powerbi.com/view?r=eyJrIjoiNDFlOTZhNWItZTNiMS00YWM0LWI5NDAtZDkxYzE0ZTY0YzRmIiwidCI6IjkwNzI2YWVlLWQwMmMtNDlmZS05ODlmLTQ1ZGVmM2QwNjlkYyJ9
-          MODO: ${{ inputs.modo }}
-          DATA_INICIAL: ${{ inputs.data_inicial }}
+          MODO: ${{ inputs.modo || 'completo' }}
+          DATA_INICIAL: ${{ inputs.data_inicial || '2023-07-01' }}
           CONCORRENCIA: "3"
           SAIDA: powerbi-dados
         run: node .github/scripts/coletar-powerbi.cjs
+
+
+      - name: Preparar backup completo
+        if: success() && (github.event_name == 'schedule' || inputs.modo == 'completo')
+        run: |
+          node -e "const m=require('./powerbi-dados/manifest.json'); if(m.status!=='concluido') { console.error('Manifest não concluído:',m.status); process.exit(1); }"
+          zip -q -r "$RUNNER_TEMP/powerbi-dados.zip" powerbi-dados/
+          size=$(stat -c%s "$RUNNER_TEMP/powerbi-dados.zip")
+          if [ "$size" -le 0 ] || [ "$size" -gt 104857600 ]; then
+            echo "ZIP vazio ou maior que 100 MiB: $size bytes"
+            exit 1
+          fi
+          split -b 40m -d -a 3 "$RUNNER_TEMP/powerbi-dados.zip" "$RUNNER_TEMP/powerbi-dados.zip.part"
+          ls -lh "$RUNNER_TEMP"/powerbi-dados.zip.part*
+
+      - name: Salvar backup no Supabase (OIDC)
+        if: success() && (github.event_name == 'schedule' || inputs.modo == 'completo')
+        env:
+          POWERBI_BACKUP_URL: https://tbmjgnaaehyqbridlqil.supabase.co/functions/v1/powerbi-jae-salvar
+          POWERBI_ZIP_PATH: ${{ runner.temp }}/powerbi-dados.zip
+        run: node .github/scripts/enviar-powerbi-backup.cjs
 
       - name: Resumo da coleta
         if: always()
