@@ -50,14 +50,18 @@ function decodificar(resposta, indice) {
     if (lin.S) {
       esquema = lin.S;
       if (!colunas) colunas = esquema.map(function (c) { return { id: c.N, nome: nomes[c.N] || c.N, tipo: c.T, dic: c.DN || null }; });
-      else if (esquema.length !== colunas.length || esquema.some(function (c, i) { return c.N !== colunas[i].id; })) throw new Error('Linha ' + nLinha + ': o esquema de colunas mudou no meio da resposta.');
+      else if (esquema.length !== colunas.length || esquema.some(function (c, i) { return c.N !== colunas[i].id || c.T !== colunas[i].tipo || (c.DN || null) !== colunas[i].dic; })) throw new Error('Linha ' + nLinha + ': o esquema de colunas mudou no meio da resposta.');
     }
     if (!esquema) throw new Error('Linha ' + nLinha + ': sem esquema (S) para interpretar.');
     // O Power BI pode enviar apenas S para anunciar o esquema quando não há registros.
     if (!Object.prototype.hasOwnProperty.call(lin, 'C') &&
         !Object.prototype.hasOwnProperty.call(lin, 'R') &&
         !Object.prototype.hasOwnProperty.call(lin, 'Ø')) return;
-    const mascR = lin.R || 0, mascN = lin['Ø'] || 0, C = Array.isArray(lin.C) ? lin.C : [];
+    if (Object.prototype.hasOwnProperty.call(lin, 'C') && !Array.isArray(lin.C)) throw new Error('Linha ' + nLinha + ': campo "C" não é uma lista.');
+    if (esquema.length > 31) throw new Error('Linha ' + nLinha + ': mais de 31 colunas não são suportadas pelas máscaras DSR.');
+    const mascR = lin.R === undefined ? 0 : lin.R, mascN = lin['Ø'] === undefined ? 0 : lin['Ø'], C = lin.C || [];
+    const limiteMascara = Math.pow(2, esquema.length);
+    if (!Number.isInteger(mascR) || mascR < 0 || mascR >= limiteMascara || !Number.isInteger(mascN) || mascN < 0 || mascN >= limiteMascara || (mascR & mascN) !== 0) throw new Error('Linha ' + nLinha + ': máscara R/Ø inválida para o esquema.');
     const crua = new Array(esquema.length); let ci = 0;
     for (let i = 0; i < esquema.length; i++) {
       if ((mascN >> i) & 1) crua[i] = null;
