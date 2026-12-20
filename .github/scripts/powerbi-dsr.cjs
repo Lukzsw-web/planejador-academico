@@ -73,7 +73,23 @@ function decodificar(resposta, indice) {
     linhas.push(crua.map(function (v, i) {
       if (v === null || v === undefined) return null;
       const dn = esquema[i].DN;
-      if (dn) { const d = dicts[dn]; if (!d || v < 0 || v >= d.length) throw new Error('Linha ' + nLinha + ': índice ' + v + ' fora do dicionário ' + dn + '.'); return d[v]; }
+      if (dn) {
+        const d = dicts[dn];
+        if (!Array.isArray(d) || !Number.isInteger(v) || v < 0 || v >= d.length) {
+          const tamanhos = {};
+          Object.keys(dicts).forEach(function (k) { tamanhos[k] = Array.isArray(dicts[k]) ? dicts[k].length : null; });
+          const erro = new Error('Linha ' + nLinha + ': índice ' + v + ' fora do dicionário ' + dn + ' (tamanho: ' + (Array.isArray(d) ? d.length : 'ausente/inválido') + ').');
+          erro.diagnostico = {
+            tipo: 'indice_dicionario_invalido', linha: nLinha, indice: v, dicionario: dn,
+            tamanhoDicionario: Array.isArray(d) ? d.length : null, tamanhosDicionarios: tamanhos,
+            quantidadeDS: (dados.dsr.DS || []).length, quantidadePH: (ds.PH || []).length,
+            chavesPH: ph ? Object.keys(ph) : [], esquema: esquema,
+            linhaDSR: lin, descriptorSelect: (dados.descriptor && dados.descriptor.Select) || []
+          };
+          throw erro;
+        }
+        return d[v];
+      }
       return converter(v, esquema[i].T);
     }));
   });
