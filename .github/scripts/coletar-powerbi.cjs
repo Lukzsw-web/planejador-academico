@@ -36,7 +36,7 @@ const CATALOGOS = [
  {nome:'cat_integracao_servicos',dims:colunasDe('dServicoIntegracao',['modo','servico'])}
 ];
 function hoje(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date());}
-function validarDataISO(valor,nome){if(typeof valor!=='string'||!/^\\d{4}-\\d{2}-\\d{2}$/.test(valor)){throw new Error(nome+' deve estar no formato AAAA-MM-DD.');}const d=new Date(valor+'T00:00:00Z');if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==valor)throw new Error(nome+' não é uma data válida: '+valor);return valor;}
+function validarDataISO(valor,nome){if(typeof valor!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(valor)){throw new Error(nome+' deve estar no formato AAAA-MM-DD.');}const d=new Date(valor+'T00:00:00Z');if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==valor)throw new Error(nome+' não é uma data válida: '+valor);return valor;}
 function validarPeriodo(de,ate){validarDataISO(de,'DATA_INICIAL');validarDataISO(ate,'DATA_FINAL');if(de>ate)throw new Error('DATA_INICIAL não pode ser posterior à DATA_FINAL.');return true;}
 function addDias(iso,n){const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
 function diasEntre(a,b){return Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/864e5);}
