@@ -921,7 +921,7 @@ html #modal-farmacia .farma-composer-box .farma-input {
   font: inherit; font-size: 1rem; line-height: 24px; resize: none; overflow: hidden; box-shadow: none !important; outline: 0; white-space: pre-wrap;
 }
 html #modal-farmacia .farma-composer-box.is-expandida .farma-input { padding-bottom: 6px; }
-#modal-farmacia .farma-composer-bar { display: flex; align-items: center; gap: .5rem; padding: 0 .55rem .55rem; }
+#modal-farmacia .farma-composer-bar { display: none; align-items: center; gap: .5rem; padding: 0 .55rem .55rem; }
 #modal-farmacia .farma-composer-box.is-expandida .farma-composer-bar { display: flex; }
 /* "+" e opção escolhida */
 #modal-farmacia .farma-plus {
