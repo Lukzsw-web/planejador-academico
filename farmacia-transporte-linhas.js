@@ -73,8 +73,13 @@
   var c=corredores[l.corredor],nome=c.nome,horarios=l.horarios.split(' | ').map(function(x){return '<li>'+esc(x)+'</li>';}).join('');
   return '<section class="ft-report ft-route-card"><header class="ft-route-top"><div class="ft-route-brand"><span class="ft-route-symbol" style="background:'+esc(c.cor)+'"></span><span>'+esc(nome)+'</span></div><span class="ft-route-system">BRT RIO</span></header><div class="ft-route-main"><div><div class="ft-eyebrow">CADASTRO DE LINHA · BRT</div><div class="ft-report-title">'+esc(l.id)+'</div></div><span class="ft-route-service">'+esc(l.servico)+'</span></div><div class="ft-route-path"><div class="ft-route-point"><span class="ft-route-point-label">SAÍDA</span><strong>'+esc(l.origem)+'</strong></div><span class="ft-route-arrow" aria-hidden="true">→</span><div class="ft-route-point ft-route-point-end"><span class="ft-route-point-label">DESTINO</span><strong>'+esc(l.destino)+'</strong></div></div><div class="ft-route-schedule"><div class="ft-route-section-title">Horários de operação</div><ul class="ft-route-hours">'+horarios+'</ul></div><div class="ft-footnote">Horários conforme a base cadastrada. Podem ocorrer ajustes operacionais; confirme nos canais oficiais do BRT.</div></section>';
  }
+ // Memória curta específica do transporte: uma consulta de linha pode ser continuada
+ // com "e a 46?", "e da 46?" ou "e o horário da 46?". Não persiste entre sessões.
+ var ultimaLinha=null, ultimaLinhaTs=0, TTL_LINHA=15*60*1000;
+ var PASSAGEIROS=/\b(passageir|transportou|transportad|movimento|moviment|quantos|quantas|carreg|embarque|desembarque|ranking|top\s+\d+|media|m[eé]dia)\b/;
+ function idValido(id){return linhas.some(function(x){return x.id===String(id).toUpperCase();});}
  function responder(raw){
-  var n=norm(raw),m=/\b(?:linha|servico)\s*(?:numero\s*)?(esp0?1|\d{1,3})\b/i.exec(n)||/\b(esp0?1|\d{1,3})\s+(?:do|da)\s+brt\b/i.exec(n);
+  var n=norm(raw);
   var defs=Object.keys(glossario).filter(function(k){return new RegExp('\\b'+k+'\\b').test(n);});
   var querDef=/\b(o que e|que significa|significado|explique|defina|diferenca|como funciona|quais sao os tipos)\b/.test(n);
   if(querDef&&/servico|parador|expresso|semidireto|direto|conexao|semiexecutivo/.test(n)&&!defs.length)defs=Object.keys(glossario);
@@ -82,14 +87,23 @@
    var items=defs.map(function(k){return '<div class="ft-detail-group"><strong>'+esc(k.charAt(0).toUpperCase()+k.slice(1))+'</strong><p>'+esc(glossario[k])+'</p></div>';}).join('');
    return {id:'topic',html:'<section class="ft-report"><div class="ft-eyebrow">GUIA DE SERVIÇOS · BRT</div><div class="ft-report-title">Tipos de serviço</div><div class="ft-details">'+items+'</div></section>',chips:[]};
   }
+  if(PASSAGEIROS.test(n))return null; // consultas de demanda seguem para o Power BI, nunca para a ficha estática.
+  var m=/\b(?:linha|servico)\s*(?:numero\s*)?(esp0?1|\d{1,3})\b/i.exec(n)||
+        /\b(?:horarios?|funcionamento|partidas?)\s+(?:de\s+)?(?:a|o|da|do)?\s*(?:linha\s*)?(esp0?1|\d{1,3})\b/i.exec(n)||
+        /\b(esp0?1|\d{1,3})\s+(?:do|da)\s+brt\b/i.exec(n);
+  // Frases elípticas: só resolvemos número isolado quando existe uma consulta operacional recente.
+  var follow=/^(?:e\s+)?(?:(?:o|a)\s+)?(?:(?:horario|funcionamento)\s+)?(?:(?:da|do|de|a|o)\s+)?(?:linha\s*)?(esp0?1|\d{1,3})\s*[?!.]*$/i.exec(n);
+  if(!m&&follow&&ultimaLinha&&Date.now()-ultimaLinhaTs<TTL_LINHA&&idValido(follow[1]))m=follow;
   if(m){
    var id=m[1].toUpperCase(),l=linhas.find(function(x){return x.id===id;});
-   var consultaPassageiros=/\b(passageir|transportou|transportad|movimento|moviment|quantos|quantas|carreg|embarque|desembarque|ranking|top\s+\d+)\b/.test(n);
-   if(l&&!consultaPassageiros)return {id:'topic',html:fmtLine(l),chips:[]};
+   if(l){
+    ultimaLinha=id;ultimaLinhaTs=Date.now();
+    return {id:'topic',html:fmtLine(l),chips:[]};
+   }
   }
   return null;
  }
- var api={linhas:linhas,corredores:corredores,glossario:glossario,responder:responder};
+ var api={linhas:linhas,corredores:corredores,glossario:glossario,responder:responder,limparContexto:function(){ultimaLinha=null;ultimaLinhaTs=0;}};
  root.FarmaTransporteLinhas=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
