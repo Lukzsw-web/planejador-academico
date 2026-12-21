@@ -115,7 +115,7 @@ function monthlyBreakdown(files: Record<string, Uint8Array>, cubeName: string, b
     .sort((a,b) => b.passengers-a.passengers).slice(0, 20);
 }
 function integrationSummary(files: Record<string, Uint8Array>, body: Record<string, any>, p: Record<string, any>) {
-  const cube = cubeFrom(files, "integracoes_origem_destino"), service = String(body.servico ?? ""), from = p.de.slice(0, 7), to = p.ate.slice(0, 7);
+  const cube = cubeFrom(files, "integracoes_origem_destino"), service = String(body.servico ?? ""), from = p.de.slice(0, 7), to = p.ate.slice(0, 7), operator = norm(body.operadora).replace(/\\s/g, "");
   const result = {
     asOrigin: { total: 0, weightedMinutes: 0, partners: new Map<string, number>() as Map<string, number> },
     asDestination: { total: 0, weightedMinutes: 0, partners: new Map<string, number>() as Map<string, number> },
@@ -124,13 +124,13 @@ function integrationSummary(files: Record<string, Uint8Array>, body: Record<stri
     if (typeof r.mes !== "string" || r.mes < from || r.mes > to) return;
     const count = Number(r["Qtde Integrações"]), minutes = Number(r["Tempo Médio de Integração em min"]);
     if (!Number.isFinite(count) || count <= 0) return;
-    if (serviceMatch({ id_servico_jae: r.servico_origem, servico: r.servico_origem }, service)) {
+    if (serviceMatch({ id_servico_jae: r.servico_origem, servico: r.servico_origem }, service) && (!operator || [operator === "mobrio" ? "mobrio" : operator, operator === "mobrio" ? "mobirio" : operator].some(alias => norm(r.consorcio_origem).replace(/\\s/g, "").includes(alias)))) {
       result.asOrigin.total += count;
       if (Number.isFinite(minutes)) result.asOrigin.weightedMinutes += minutes * count;
       const partner = String(r.servico_destino ?? "Não informado");
       result.asOrigin.partners.set(partner, (result.asOrigin.partners.get(partner) ?? 0) + count);
     }
-    if (serviceMatch({ id_servico_jae: r.servico_destino, servico: r.servico_destino }, service)) {
+    if (serviceMatch({ id_servico_jae: r.servico_destino, servico: r.servico_destino }, service) && (!operator || [operator === "mobrio" ? "mobrio" : operator, operator === "mobrio" ? "mobirio" : operator].some(alias => norm(r.consorcio_destino).replace(/\\s/g, "").includes(alias)))) {
       result.asDestination.total += count;
       if (Number.isFinite(minutes)) result.asDestination.weightedMinutes += minutes * count;
       const partner = String(r.servico_origem ?? "Não informado");
