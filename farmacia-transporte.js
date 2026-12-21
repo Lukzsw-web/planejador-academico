@@ -77,6 +77,14 @@
       '</section>';
       return {id:'topic',html:html(painel),chips:[]};
     }
+    if(q.tipo==='comparar_servicos'){
+      var itens=(data.comparison||[]).map(function(x){
+        var vencedor=data.winner===x.service;
+        return '<div class="ft-rank-row"><span class="ft-rank-position">'+(vencedor?'★':'·')+'</span><div class="ft-rank-main"><strong>Linha '+esc(x.service)+'</strong><small>'+(x.found?fmt(x.operatingDays)+' dias com registros':'Sem registros no período')+'</small></div><strong class="ft-rank-value">'+fmt(x.totalPassengers)+' <small>passageiros</small></strong></div>';
+      }).join('');
+      var nomeVencedor=data.winner?'A linha '+esc(data.winner)+' transportou mais passageiros no período.':'Não há registros suficientes para apontar uma vencedora.';
+      return {id:'topic',html:html('<section class="ft-report"><div class="ft-eyebrow">COMPARATIVO DE LINHAS</div><div class="ft-report-title">Quem transportou mais passageiros?</div><div class="ft-period">'+esc(data.period.de)+' a '+esc(data.period.ate)+'</div><div class="ft-ranking">'+itens+'</div><div class="ft-insight">'+nomeVencedor+'</div><div class="ft-footnote">Comparação pelo total de passageiros no período, usando o cubo diário do Power BI.</div></section>'),chips:[]};
+    }
     var rows=(data.ranking||[]).map(function(x,i){return '<div class="ft-rank-row"><span class="ft-rank-position">'+String(i+1).padStart(2,'0')+'</span><div class="ft-rank-main"><strong>Linha '+esc(x.service)+'</strong><small>'+esc(x.operator||'Operadora não identificada')+'</small></div><strong class="ft-rank-value">'+fmt(x.passengers)+' <small>passageiros</small></strong></div>';});
     return {id:'topic',html:html('<section class="ft-report"><div class="ft-eyebrow">ANÁLISE DE TRANSPORTE</div><div class="ft-report-title">Linhas com maior movimento</div><div class="ft-period">'+esc(data.period.de)+' a '+esc(data.period.ate)+'</div><div class="ft-ranking">'+rows.join('')+'</div><div class="ft-footnote">Fonte: cubo diário do Power BI. Ranking por soma de passageiros no período.</div></section>'),chips:[]};
   }
