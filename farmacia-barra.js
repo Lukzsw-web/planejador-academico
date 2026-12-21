@@ -34,6 +34,7 @@
     // Recolhida só quando não há foco, texto, anexo, resposta em andamento nem janela aberta.
     var expandida = foco || texto || temAnexo || ocupado || folha || editor;
     box.classList.toggle('is-expandida', expandida);
+    plus.hidden = !expandida;
     send.hidden = false;
     send.classList.toggle('is-stop', ocupado);
     send.disabled = ocupado ? false : !(texto || temAnexo);
@@ -225,13 +226,9 @@
 
     expandir = mk('button', 'farma-expandir'); expandir.type = 'button'; expandir.id = 'farma-expandir'; expandir.hidden = false;
     expandir.innerHTML = ICO_EXPANDIR; expandir.setAttribute('aria-label', T('Abrir em tela cheia')); expandir.title = T('Abrir em tela cheia');
-    var linhaCampo = input.closest('.farma-composer-line');
-    if (linhaCampo) {
-      linhaCampo.appendChild(expandir);
-      linhaCampo.appendChild(send);
-    } else {
-      bar.insertBefore(expandir, send);
-    }
+    // Ações ficam sempre na linha inferior; nunca ocupam a mesma linha do texto.
+    bar.appendChild(expandir);
+    bar.appendChild(send);
     expandir.addEventListener('click', abrirTela);
     input.addEventListener('scroll', degrade, { passive: true });
     if (win.visualViewport) win.visualViewport.addEventListener('resize', sync);
