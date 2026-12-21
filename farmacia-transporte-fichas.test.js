@@ -56,7 +56,7 @@ for(const id of ['14','16','18','19','31','41','43','61','73','91','95','ESP01']
  assert.match(r.html,/ft-ficha-number/);
  assert.match(r.html,/ft-ficha-direction/);
 }
-assert.match(L.responder('Qual o horário da linha 31?').html,/--ficha-accent:#f28c28/);
-assert.match(L.responder('Qual o horário da linha 91?').html,/--ficha-accent:#f2c94c/);
-assert.match(L.responder('Qual o horário da linha 95?').html,/--ficha-accent:#f2c94c/);
+assert.match(L.responder('Qual o horário da linha 31?').html,/--ft-route-accent:#f28c28/);
+assert.match(L.responder('Qual o horário da linha 91?').html,/--ft-route-accent:#f2c94c/);
+assert.match(L.responder('Qual o horário da linha 95?').html,/--ft-route-accent:#f2c94c/);
 console.log('fichas BRT: '+perguntas.length+' formulações e verificações adicionais aprovadas.');
