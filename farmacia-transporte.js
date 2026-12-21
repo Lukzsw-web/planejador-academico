@@ -21,7 +21,7 @@
     if(!/(jae|passageir|linha|linhas|servico|onibus|brt|metro|estacao|terminal|integrac)/.test(n))return null;
     if(/estac|terminal/.test(n)){
       if(!/\b(brt|metro|metropolitano)\b/.test(n))return {tipo:'clarificar_estacao'};
-      return {tipo:'ranking_estacoes'};
+      var ep=periodo(raw);return {tipo:'ranking_estacoes',de:ep.de,ate:ep.ate};
     }
     var p=periodo(raw),linha=/\b(?:linha|servico)\s*(?:numero\s*)?(\d{1,5}[a-z]?)\b/i.exec(raw);
     var ranking=/\b(top|ranking|rank|mais movimentad|mais passageir|que mais|maiores)\b/.test(n);
