@@ -68,7 +68,7 @@
   return '<p class="ft-ficha-today"><strong>Referência para hoje ('+esc(date)+'):</strong> '+(day==='segunda a sexta'?'dia útil':day)+'. A ficha mostra a programação prevista; não confirma a circulação em tempo real nem alterações extraordinárias.</p>';
  }
  function accentFor(c){
-  var n=String(c||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
+  var n=String(c||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   if(n.indexOf('transcarioca')>=0)return '#f28c28';
   if(n.indexOf('transbrasil')>=0)return '#d94b43';
   if(n.indexOf('transoeste')>=0)return '#2878b8';
@@ -103,13 +103,13 @@
   var n=norm(raw);
   if(isPassengerQuery(n))return null;
   var f=getRoute(n);
-  if(!isScheduleQuery(n)&&! /\\b(linha|servico|onibus|brt|ficha)\\b/.test(n))return null;
+  if(!isScheduleQuery(n)&&! /\b(linha|servico|onibus|brt|ficha)\b/.test(n))return null;
   if(f)return {id:'topic',html:todayNote(n)+card(f),chips:[]};
   var api=root.FarmaTransporteLinhas||{};
-  var m=/\\b(?:linha|linhas|servico|onibus|brt|numero)\\s*(esp0?1|\\d{1,3})\\b/.exec(n);
-  if(!m&&isScheduleQuery(n))m=/\\b(?:a|da|do|numero)\\s*(esp0?1|\\d{1,3})\\b/.exec(n);
-  if(!m&&isScheduleQuery(n))m=/\\b(?:passa|passam|tem|ha|existe|circula|roda|opera|funciona|vai)\\s+(?:a\\s+)?(esp0?1|\\d{1,3})\\b/.exec(n);
-  if(!m&&isScheduleQuery(n))m=/\\b(esp0?1|\\d{1,3})\\s+(?:passa|passam|circula|roda|opera|funciona|esta)\\b/.exec(n);
+  var m=/\b(?:linha|linhas|servico|onibus|brt|numero)\s*(esp0?1|\d{1,3})\b/.exec(n);
+  if(!m&&isScheduleQuery(n))m=/\b(?:a|da|do|numero)\s*(esp0?1|\d{1,3})\b/.exec(n);
+  if(!m&&isScheduleQuery(n))m=/\b(?:passa|passam|tem|ha|existe|circula|roda|opera|funciona|vai)\s+(?:a\s+)?(esp0?1|\d{1,3})\b/.exec(n);
+  if(!m&&isScheduleQuery(n))m=/\b(esp0?1|\d{1,3})\s+(?:passa|passam|circula|roda|opera|funciona|esta)\b/.exec(n);
   if(m){
    var id=m[1].toUpperCase(),legacy=(api.linhas||[]).find(function(x){return x.id===id;});
    if(legacy)return {id:'topic',html:todayNote(n)+cardLegacy(legacy),chips:[]};
