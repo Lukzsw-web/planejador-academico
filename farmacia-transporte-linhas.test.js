@@ -13,6 +13,13 @@ assert.equal(l46.servico,'Expresso');
 assert.match(l46.horarios,/Penha 04h–22h10/);
 assert.match(L.responder('Qual o horário da linha 46?').html,/Terminal Alvorada/);
 assert.match(L.responder('Qual o horário da linha 46?').html,/Transcarioca/);
+assert.match(L.responder('Qual o horário da 31?').html,/Vicente de Carvalho/);
+assert.match(L.responder('E a 46?').html,/Terminal Alvorada/);
+assert.match(L.responder('E da 73?').html,/Terminal Gentileza/);
+assert.match(L.responder('Horário da linha 31?').html,/Vicente de Carvalho/);
+assert.match(L.responder('E o horário da 46?').html,/Penha/);
+assert.equal(L.responder('Quantos passageiros a linha 46 transportou este mês?'),null);
+
 assert.match(L.responder('O que é um serviço expresso no BRT?').html,/estações selecionadas/);
 assert.match(L.responder('O que é conexão BRT?').html,/serviço complementar/);
 assert.match(L.responder('Quais são os tipos de serviço do BRT?').html,/Semidireto/);
