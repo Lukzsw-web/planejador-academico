@@ -25,6 +25,8 @@
     var operadora=/\bmobi?\s*rio\b/.test(n)?'MobRio':null;
     if(/\bterminal\b/.test(n)&&/(media|média|passageir|moviment|quant)/.test(n))
       return {tipo:'metricas_terminal',terminal:/\bfundao\b/.test(n)?'Fundão':null,de:p.de,ate:p.ate};
+    if(/\b(top|ranking|rank|mais movimentad|mais passageir|que mais|maiores)\b/.test(n)&&/\b(terminal|terminais|estacao|estacoes|pontos)\b/.test(n))
+      return {tipo:'ranking_terminais',limite:(/\btop\s+(\d{1,2})\b/.exec(n)||[])[1]||10,operadora:operadora,modo:'BRT',de:p.de,ate:p.ate};
     var comparacao=/(?:linha\s*)?(\d{1,5}[a-z]?)\s*(?:ou|versus|vs\.?)\s*(?:linha\s*)?(\d{1,5}[a-z]?)/i.exec(n);
     if(comparacao&&/(quem|qual|mais|passageir|carreg|transport)/.test(n))
       return {tipo:'comparar_servicos',servicos:[comparacao[1],comparacao[2]],operadora:operadora,modo:modo,de:p.de,ate:p.ate};
@@ -37,7 +39,7 @@
     }
     var ranking=/\b(top|ranking|rank|mais movimentad|mais passageir|que mais|maiores)\b/.test(n);
     if(linha&&!ranking)return {tipo:'resumo_servico',servico:linha[1],operadora:operadora,modo:modo,categorias:/\b(transac|usuario|pagamento|produto|categor|meio de pagamento)\b/.test(n),integracoes:/\bintegrac/.test(n),de:p.de,ate:p.ate};
-    if(ranking||/\b(quais|liste|listar)\s+linhas\b/.test(n))return {tipo:'ranking_servicos',limite:(/\btop\s+(\d{1,2})\b/.exec(n)||/\b(\d{1,2})\s+(?:linhas|servicos)\b/.exec(n)||[])[1]||5,operadora:operadora,modo:modo,de:p.de,ate:p.ate};
+    if(ranking||/\b(quais|liste|listar)\s+linhas\b/.test(n))return {tipo:'ranking_servicos',entidade:/\blinhas?\b/.test(n)?'linha':'servico',limite:(/\btop\s+(\d{1,2})\b/.exec(n)||/\b(\d{1,2})\s+(?:linhas|servicos)\b/.exec(n)||[])[1]||5,operadora:operadora,modo:modo,de:p.de,ate:p.ate};
     return null;
   }
   function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
@@ -76,6 +78,16 @@
         '<div class="ft-footnote">Fonte: cubo diário do Power BI. As médias são calculadas a partir dos registros disponíveis. Integrações de origem e destino são apresentadas separadamente para evitar dupla contagem.</div>'+
       '</section>';
       return {id:'topic',html:html(painel),chips:[]};
+    }
+
+    if(q.tipo==='metricas_terminal'){
+      if(!data.found)return {id:'topic',html:html(esc(data.reason||'Não encontrei dados para esse terminal no período.')),chips:[]};
+      var painelTerminal='<section class="ft-report"><div class="ft-eyebrow">ANÁLISE DE TERMINAL · BRT</div><div class="ft-report-title">'+esc(data.terminal)+'</div><div class="ft-period">'+esc(data.period.de)+' a '+esc(data.period.ate)+'</div><div class="ft-total-card"><div class="ft-total-label">PASSAGEIROS REGISTRADOS</div><div class="ft-total-value">'+fmt(data.totalPassengers)+'</div></div><div class="ft-kpi-grid"><div class="ft-kpi"><span class="ft-kpi-label">Média por dia com registros</span><strong class="ft-kpi-value">'+fmt(data.averagePerOperatingDay)+'</strong></div><div class="ft-kpi"><span class="ft-kpi-label">Média por dia corrido</span><strong class="ft-kpi-value">'+fmt(data.averagePerCalendarDay)+'</strong></div></div><div class="ft-coverage"><div class="ft-coverage-head"><span>Dias com registros</span><strong>'+fmt(data.operatingDays)+' de '+fmt(data.period.diasCalendario)+'</strong></div></div><div class="ft-footnote">Fonte: cubo diário do Power BI, associado ao catálogo de serviços BRT. O valor representa registros atribuídos ao ponto identificado no catálogo.</div></section>';
+      return {id:'topic',html:html(painelTerminal),chips:[]};
+    }
+    if(q.tipo==='ranking_terminais'){
+      var termRows=(data.ranking||[]).map(function(x,i){return '<div class="ft-rank-row"><span class="ft-rank-position">'+String(i+1).padStart(2,'0')+'</span><div class="ft-rank-main"><strong>'+esc(x.terminal)+'</strong><small>Código '+esc(x.code)+' · '+fmt(x.operatingDays)+' dias com registros</small></div><strong class="ft-rank-value">'+fmt(x.passengers)+' <small>passageiros</small></strong></div>';}).join('');
+      return {id:'topic',html:html('<section class="ft-report"><div class="ft-eyebrow">ANÁLISE DE TRANSPORTE · BRT</div><div class="ft-report-title">Pontos do BRT com maior movimento</div><div class="ft-period">'+esc(data.period.de)+' a '+esc(data.period.ate)+'</div><div class="ft-ranking">'+termRows+'</div><div class="ft-footnote">Fonte: cubo diário do Power BI associado ao catálogo de serviços. Este ranking é de pontos/estações, não de linhas de ônibus.</div></section>'),chips:[]};
     }
     if(q.tipo==='comparar_servicos'){
       var itens=(data.comparison||[]).map(function(x){
