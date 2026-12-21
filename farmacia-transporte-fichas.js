@@ -75,18 +75,29 @@
   if(n.indexOf('transolimpica')>=0)return '#279b58';
   return '#f2c94c';
  }
+ function routeShell(id,corridor,from,to,service,content,note){
+  var accent=accentFor(corridor);
+  return '<article class="ft-ficha-card ft-report ft-route-card" style="--ft-route-accent:'+accent+'" aria-label="Ficha de funcionamento da linha '+esc(id)+'">'+
+   '<header class="ft-route-top"><div class="ft-route-brand"><span class="ft-route-symbol" style="background:'+accent+'"></span><span>'+esc(corridor)+'</span></div><span class="ft-route-system">BRT RIO</span></header>'+
+   '<div class="ft-route-main"><div><div class="ft-eyebrow">FUNCIONAMENTO · BRT</div><div class="ft-report-title ft-ficha-number">'+esc(id)+'</div></div><span class="ft-route-service">'+esc(service||'BRT')+'</span></div>'+
+   '<div class="ft-route-path"><div class="ft-route-point"><span class="ft-route-point-label">SAÍDA</span><strong>'+esc(from)+'</strong></div><span class="ft-route-arrow" aria-hidden="true">→</span><div class="ft-route-point ft-route-point-end"><span class="ft-route-point-label">DESTINO</span><strong>'+esc(to)+'</strong></div></div>'+
+   '<div class="ft-route-schedule"><div class="ft-route-section-title">Horários de operação</div>'+content+'</div>'+
+   (note?'<p class="ft-ficha-note">'+esc(note)+'</p>':'')+
+   '<div class="ft-footnote">Horários conforme a base cadastrada. Podem ocorrer ajustes operacionais; confirme nos canais oficiais do BRT.</div></article>';
+ }
  function card(f){
   var directions=f.direcoes.map(function(d,i){
-   return '<section class="ft-ficha-direction" aria-label="Sentido '+(i+1)+'"><h3>'+esc(d[0])+'</h3><ul>'+d[1].map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></section>';
+   var items=d[1].map(function(x){return '<li>'+esc(x)+'</li>';}).join('');
+   return '<section class="ft-ficha-direction ft-route-direction"><div class="ft-route-direction-title">'+esc(d[0])+'</div><ul class="ft-route-hours">'+items+'</ul></section>';
   }).join('');
-  return '<article class="ft-ficha-card" style="--ficha-accent:'+accentFor(f.corredor)+'" aria-label="Ficha de funcionamento da linha '+esc(f.id)+'"><header class="ft-ficha-heading"><span>FUNCIONAMENTO</span></header><div class="ft-ficha-corridor">'+esc(f.corredor)+'</div><div class="ft-ficha-layout"><div class="ft-ficha-number"><strong>'+esc(f.id==='TIGxGIG'?'TIG x GIG':f.id)+'</strong><span>'+esc(f.tipo)+'</span></div><div class="ft-ficha-directions">'+directions+(f.nota?'<p class="ft-ficha-note">'+esc(f.nota)+'</p>':'')+'</div></div><footer class="ft-ficha-footer">Horários conforme a base cadastrada.</footer></article>';
+  return routeShell(f.id==='TIGxGIG'?'TIG x GIG':f.id,f.corredor,f.origem,f.destino,f.tipo,directions,f.nota||'');
  }
  function cardLegacy(l){
   var api=root.FarmaTransporteLinhas||{},c=api.corredores&&api.corredores[l.corredor];
   var corridor=c?c.nome:String(l.corredor||'BRT').toUpperCase();
   var schedule=String(l.horarios||'Horários não cadastrados.').split(' | ');
-  var panel='<section class="ft-ficha-direction"><h3>'+esc(l.origem)+' → '+esc(l.destino)+'</h3><ul>'+schedule.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></section>';
-  return '<article class="ft-ficha-card" style="--ficha-accent:'+accentFor(corridor)+'" aria-label="Ficha de funcionamento da linha '+esc(l.id)+'"><header class="ft-ficha-heading"><span>FUNCIONAMENTO</span></header><div class="ft-ficha-corridor">'+esc(corridor)+'</div><div class="ft-ficha-layout"><div class="ft-ficha-number"><strong>'+esc(l.id)+'</strong><span>'+esc(l.servico||'BRT')+'</span></div><div class="ft-ficha-directions">'+panel+'</div></div><footer class="ft-ficha-footer">Horários conforme a base cadastrada.</footer></article>';
+  var content='<section class="ft-ficha-direction ft-route-direction"><div class="ft-route-direction-title">Programação cadastrada</div><ul class="ft-route-hours">'+schedule.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></section>';
+  return routeShell(l.id,corridor,l.origem,l.destino,l.servico||'BRT',content,'');
  }
  function responder(raw){
   var n=norm(raw);
