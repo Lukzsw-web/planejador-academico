@@ -21,7 +21,7 @@
     if(!/(jae|passageir|linha|linhas|servico|onibus|brt|metro|estacao|terminal|integrac)/.test(n))return null;
     if(/estac|terminal/.test(n)){
       if(!/\b(brt|metro|metropolitano)\b/.test(n))return {tipo:'clarificar_estacao'};
-      var ep=periodo(raw);return {tipo:'ranking_estacoes',de:ep.de,ate:ep.ate};
+      var ep=periodo(raw);return {tipo:'ranking_estacoes',sistema:/\\b(brt)\\b/.test(n)?'brt':/\\b(metro|metropolitano)\\b/.test(n)?'metro':'terminal',de:ep.de,ate:ep.ate};
     }
     var p=periodo(raw),linha=/\b(?:linha|servico)\s*(?:numero\s*)?(\d{1,5}[a-z]?)\b/i.exec(raw);
     var ranking=/\b(top|ranking|rank|mais movimentad|mais passageir|que mais|maiores)\b/.test(n);
@@ -51,7 +51,7 @@
   }
   function interceptar(raw){
     var q=detectar(raw);if(!q)return null;
-    if(q.tipo==='clarificar_estacao')return Promise.resolve({id:'topic',html:html('Você quer dados das estações do <strong>BRT</strong> ou do <strong>metrô</strong>?'),chips:[{label:'BRT',q:'Quero dados das estações do BRT'},{label:'Metrô',q:'Quero dados das estações do metrô'}]});
+    if(q.tipo==='clarificar_estacao'){var brt=String(raw).replace(/\\bestacoes?\\b/i,'estações do BRT'),metro=String(raw).replace(/\\bestacoes?\\b/i,'estações do metrô');return Promise.resolve({id:'topic',html:html('Você quer dados das estações do <strong>BRT</strong> ou do <strong>metrô</strong>?'),chips:[{label:'BRT',q:brt},{label:'Metrô',q:metro}]});}
     if(q.tipo==='ranking_estacoes')return consultar(q).catch(function(e){return {id:'topic',html:html('Não consegui consultar esse dado: '+esc(e.message)),chips:[]};});
     return consultar(q).catch(function(e){return {id:'topic',html:html('Não consegui consultar os dados do transporte: '+esc(e.message)),chips:[]};});
   }
