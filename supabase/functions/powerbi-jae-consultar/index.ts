@@ -49,6 +49,25 @@ async function loadZip(url: string, key: string, row: Record<string, any>) {
   const filesMap = unzipSync(zip);
   return filesMap;
 }
+let zipCache: { id: number; files: Record<string, Uint8Array> } | null = null;
+let zipLoading: Promise<{ id: number; files: Record<string, Uint8Array> }> | null = null;
+async function cachedZip(url: string, key: string, row: Record<string, any>) {
+  const id = Number(row.id);
+  if (zipCache?.id === id) return zipCache.files;
+  if (zipLoading) {
+    const pending = await zipLoading;
+    if (pending.id === id) return pending.files;
+  }
+  const task = loadZip(url, key, row).then(files => ({ id, files }));
+  zipLoading = task;
+  try {
+    const loaded = await task;
+    zipCache = loaded;
+    return loaded.files;
+  } finally {
+    if (zipLoading === task) zipLoading = null;
+  }
+}
 function cubeFrom(files: Record<string, Uint8Array>, name: string) {
   const path = Object.keys(files).find(k => k.endsWith(`/cubos/${name}.json.gz`));
   if (!path) throw new Error(`O cubo ${name} não existe no backup.`);
@@ -123,7 +142,7 @@ Deno.serve(async req => {
     const body = await req.json(); if (!record(body)) return json({ error: "Pedido inválido." }, 400);
     const { url, key } = env(), row = await latest(url, key), p = period(body, row);
     if (body.tipo === "ranking_estacoes") return json({ ok: true, disponivel: false, codigo: "DADO_NAO_COLETADO", mensagem: "A coleta atual possui catálogo de estações BRT, mas não possui contagem de passageiros por estação. Não é possível gerar um ranking confiável." });
-    const files = await loadZip(url, key, row);
+    const files = await cachedZip(url, key, row);
     let resultado: Record<string, any>;
     if (body.tipo === "resumo_servico") resultado = serviceSummary(cubeFrom(files, "diario_servico"), body, p);
     else if (body.tipo === "ranking_servicos") resultado = rankServices(cubeFrom(files, "diario_servico"), body, p);
