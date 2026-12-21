@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict');
 const L=require('./farmacia-transporte-linhas.js');
 global.FarmaTransporteLinhas=L;
+require('./farmacia-transporte-fichas.js');
 const T=require('./farmacia-transporte.js');
 assert.equal(L.linhas.length,36);
 assert.equal(new Set(L.linhas.map(x=>x.id)).size,36);
@@ -11,13 +12,13 @@ assert.equal(l46.origem,'Penha');
 assert.equal(l46.destino,'Terminal Alvorada');
 assert.equal(l46.servico,'Expresso');
 assert.match(l46.horarios,/Penha 04h–22h10/);
-assert.equal(L.responder('Qual o horário da linha 46?'),null);
-assert.equal(L.responder('Qual o horário da linha 31?'),null);
+assert.match(L.responder('Qual o horário da linha 46?').html,/ft-ficha-card/);
+assert.match(L.responder('Qual o horário da linha 31?').html,/ft-ficha-card/);
 assert.equal(L.responder('Qual o horário da 73?'),null);
-assert.equal(L.responder('E a 46?'),null);
-assert.equal(L.responder('E da 73?'),null);
-assert.equal(L.responder('Horário da linha 31?'),null);
-assert.equal(L.responder('E o horário da 46?'),null);
+assert.match(L.responder('E a 46?').html,/ft-ficha-card/);
+assert.match(L.responder('E da 73?').html,/ft-ficha-card/);
+assert.match(L.responder('Horário da linha 31?').html,/ft-ficha-card/);
+assert.match(L.responder('E o horário da 46?').html,/ft-ficha-card/);
 assert.equal(L.responder('Quantos passageiros a linha 46 transportou este mês?'),null);
 
 assert.match(L.responder('O que é um serviço expresso no BRT?').html,/estações selecionadas/);
@@ -32,7 +33,7 @@ assert.match(p.servico,/Conexão BRT/);
 for(const key of ['transoeste','transcarioca','transolimpica','transbrasil'])assert.ok(L.corredores[key].logo);
 (async()=>{
  const answer=await T.interceptar('Qual o horário da linha 46?');
- assert.match(answer.html,/CADASTRO DE LINHA/);
+ assert.match(answer.html,/ft-ficha-card/);
  const passenger=await T.interceptar('Quantos passageiros a linha 46 transportou este mês?');
  assert.doesNotMatch(passenger.html,/CADASTRO DE LINHA/);
  console.log('farmacia-transporte-linhas: 15 verificações aprovadas.');
