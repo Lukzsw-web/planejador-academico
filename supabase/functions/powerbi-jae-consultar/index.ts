@@ -194,6 +194,53 @@ function rankServices(cube: Record<string, any>, body: Record<string, any>, p: R
   const ranking = Array.from(map.values()).map(x => ({ service: x.service, serviceId: x.serviceId, mode: x.mode, operator: x.operator, passengers: x.passengers, operatingDays: x.days.size })).sort((a,b) => b.passengers-a.passengers).slice(0, limit);
   return { period: p, ranking, totalServices: map.size, source: "diario_servico" };
 }
+function rankTerminals(cube: Record<string, any>, catalog: Record<string, any>, body: Record<string, any>, p: Record<string, any>) {
+  const labels = new Map<string, { code: string; name: string }>();
+  eachRow(catalog, r => {
+    if (norm(r.modo) !== "brt" || norm(r.consorcio) !== "mobirio") return;
+    const id = String(r.id_servico_jae ?? "").trim();
+    const name = String(r.descricao_servico ?? r.nome_completo_servico ?? "").trim();
+    if (id && name) labels.set(id, { code: String(r.servico ?? ""), name });
+  });
+  const map = new Map<string, { name: string; code: string; total: number; days: Set<string> }>();
+  eachRow(cube, r => {
+    if (typeof r.Data !== "string" || r.Data < p.de || r.Data > p.ate) return;
+    if (norm(r.modo) !== "brt" || norm(r.consorcio) !== "mobirio") return;
+    const id = String(r.id_servico_jae ?? "").trim(), label = labels.get(id);
+    if (!label) return;
+    const value = Number(r["Qtde Passageiros"]); if (!Number.isFinite(value)) return;
+    if (!map.has(id)) map.set(id, { name: label.name, code: label.code, total: 0, days: new Set<string>() });
+    const item = map.get(id)!; item.total += value; item.days.add(r.Data);
+  });
+  const ranking = Array.from(map.entries()).map(([id, x]) => ({ id, terminal: x.name, code: x.code, passengers: x.total, operatingDays: x.days.size }))
+    .sort((a,b) => b.passengers-a.passengers).slice(0, Math.max(1, Math.min(20, Number(body.limite) || 10)));
+  return { period: p, ranking, totalTerminals: map.size, source: "diario_servico + cat_servicos_fato" };
+}
+function terminalSummary(cube: Record<string, any>, catalog: Record<string, any>, body: Record<string, any>, p: Record<string, any>) {
+  const query = norm(body.terminal);
+  if (!query) throw new Error("Informe o terminal que deseja consultar.");
+  const candidates: Array<{ id: string; code: string; name: string }> = [];
+  eachRow(catalog, r => {
+    if (norm(r.modo) !== "brt" || norm(r.consorcio) !== "mobirio") return;
+    const id = String(r.id_servico_jae ?? "").trim(), code = String(r.servico ?? "").trim();
+    const name = String(r.descricao_servico ?? "").trim();
+    if (!id || !name || !/^T[A-Z]/i.test(code)) return;
+    if (norm(name).includes(query) || norm(code) === query) candidates.push({ id, code, name });
+  });
+  if (!candidates.length) return { found: false, terminal: body.terminal, period: p, reason: "Não encontrei um terminal BRT correspondente no catálogo do Power BI." };
+  candidates.sort((a,b) => Number(norm(a.name).includes(query)) - Number(norm(b.name).includes(query)) || a.name.localeCompare(b.name));
+  const selected = candidates[0];
+  let total = 0; const days = new Set<string>();
+  eachRow(cube, r => {
+    if (typeof r.Data !== "string" || r.Data < p.de || r.Data > p.ate) return;
+    if (norm(r.modo) !== "brt" || norm(r.consorcio) !== "mobirio" || String(r.id_servico_jae ?? "").trim() !== selected.id) return;
+    const value = Number(r["Qtde Passageiros"]); if (!Number.isFinite(value)) return;
+    total += value; days.add(r.Data);
+  });
+  if (!days.size) return { found: false, terminal: selected.name, period: p, reason: "O terminal existe no catálogo, mas não possui registros no período solicitado." };
+  return { found: true, terminal: selected.name, code: selected.code, period: p, totalPassengers: total, operatingDays: days.size,
+    averagePerOperatingDay: total / days.size, averagePerCalendarDay: total / p.diasCalendario };
+}
 function compareServices(cube: Record<string, any>, body: Record<string, any>, p: Record<string, any>) {
   const requested = Array.isArray(body.servicos) ? body.servicos.map((x: unknown) => String(x).trim()).filter(Boolean).slice(0, 5) : [];
   if (requested.length < 2) throw new Error("Informe pelo menos duas linhas para comparar.");
@@ -229,13 +276,16 @@ Deno.serve(async req => {
     const body = await req.json(); if (!record(body)) return json({ error: "Pedido inválido." }, 400);
     const { url, key } = env(), row = await latest(url, key), p = period(body, row);
     if (body.tipo === "ranking_estacoes") { const sistema = String(body.sistema ?? ""); const mensagem = sistema === "metro" ? "A coleta atual não possui dados de passageiros por estação do metrô." : sistema === "brt" ? "A coleta atual possui um catálogo de estações BRT, mas não possui contagem de passageiros por estação. Não é possível gerar um ranking confiável." : "A coleta atual não possui contagem de passageiros por terminal ou estação."; return json({ ok: true, disponivel: false, codigo: "DADO_NAO_COLETADO", mensagem }); }
-    if (body.tipo === "metricas_terminal") return json({ ok: true, disponivel: false, codigo: "DADO_NAO_COLETADO", mensagem: "A coleta atual não possui passageiros embarcados ou desembarcados por terminal. Há dados por linha/serviço, mas não uma contagem atribuível ao Terminal " + String(body.terminal ?? "solicitado") + "." });
     if (body.tipo === "classificar_servico") return json({ ok: true, disponivel: false, codigo: "DIMENSAO_NAO_COLETADA", mensagem: "A coleta atual não contém um campo confiável que classifique cada linha como expressa ou paradora. Não vou inferir essa classificação apenas pelo número da linha." });
+    if (body.tipo === "ranking_servicos" && body.entidade === "linha" && norm(body.operadora) === "mobrio") return json({ ok: true, disponivel: false, codigo: "DIMENSAO_NAO_COLETADA", mensagem: "Não consigo gerar um ranking de linhas da MobiRio com segurança. No cubo BRT, os registros associados à MobiRio representam pontos/estações do sistema (por exemplo, Terminal Intermodal Gentileza e Terminal Jardim Oceânico), não linhas de ônibus. Posso ranquear esses pontos separadamente, mas não vou apresentá-los como linhas." });
     const files = await cachedZip(url, key, row);
     let resultado: Record<string, any>;
-    if (body.tipo === "resumo_servico") resultado = serviceSummary(cubeFrom(files, "diario_servico"), files, body, p);
-    else if (body.tipo === "ranking_servicos") resultado = rankServices(cubeFrom(files, "diario_servico"), body, p);
-    else if (body.tipo === "comparar_servicos") resultado = compareServices(cubeFrom(files, "diario_servico"), body, p);
+    const diario = cubeFrom(files, "diario_servico");
+    if (body.tipo === "resumo_servico") resultado = serviceSummary(diario, files, body, p);
+    else if (body.tipo === "ranking_servicos") resultado = rankServices(diario, body, p);
+    else if (body.tipo === "comparar_servicos") resultado = compareServices(diario, body, p);
+    else if (body.tipo === "ranking_terminais") resultado = rankTerminals(diario, cubeFrom(files, "cat_servicos_fato"), body, p);
+    else if (body.tipo === "metricas_terminal") resultado = terminalSummary(diario, cubeFrom(files, "cat_servicos_fato"), body, p);
     else return json({ error: "Tipo de consulta não suportado." }, 400);
     return json({ ok: true, collectedAt: row.coletado_em, coverage: { from: row.periodo_inicio, to: row.periodo_fim }, ...resultado });
   } catch (e) {
