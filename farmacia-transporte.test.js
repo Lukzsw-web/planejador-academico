@@ -3,6 +3,8 @@ const assert=require('node:assert/strict');
 const T=require('./farmacia-transporte.js');
 const linha=T.detectar('Quantos passageiros a linha 46 da MobRio transportou esse mês?');
 assert.equal(linha.tipo,'resumo_servico');assert.equal(linha.servico,'46');assert.equal(linha.operadora,'MobRio');
+const perguntaReal=T.detectar('quantas pessoas a 46 do BRT levou durante setembro a novembro de 2026?');
+assert.equal(perguntaReal.tipo,'resumo_servico');assert.equal(perguntaReal.servico,'46');assert.equal(perguntaReal.modo,'BRT');assert.equal(perguntaReal.de,'2026-09-01');assert.equal(perguntaReal.ate,'2026-11-30');
 const periodo=T.periodo('Quais são as 5 linhas que mais transportaram entre setembro e novembro de 2026?');
 assert.equal(periodo.de,'2026-09-01');assert.equal(periodo.ate,'2026-11-30');
 assert.equal(T.detectar('Quais são as 5 estações que mais recebem gente?').tipo,'clarificar_estacao');
