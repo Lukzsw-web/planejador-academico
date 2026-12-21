@@ -1590,3 +1590,30 @@ html.no-anim .fg-bar, html.no-anim .fg-d, html.no-anim .fg-seta { transition: no
   #modal-farmacia .ft-details { grid-template-columns:1fr; }
   #modal-farmacia .ft-kpi { padding:.62rem; }
 }
+
+
+/* Cartão de linha BRT — hierarquia compacta e identidade discreta do corredor */
+#modal-farmacia .ft-route-card { padding: .9rem !important; }
+#modal-farmacia .ft-route-top { display:flex; align-items:center; justify-content:space-between; gap:.6rem; padding-bottom:.65rem; border-bottom:1px solid var(--pa-line,#dce5df); }
+#modal-farmacia .ft-route-brand { display:flex; align-items:center; gap:.48rem; min-width:0; color:var(--pa-muted,#64756b); font-size:.76rem; font-weight:750; }
+#modal-farmacia .ft-route-symbol { display:inline-block; flex:0 0 9px; width:9px; height:9px; border-radius:3px; }
+#modal-farmacia .ft-route-system { color:var(--pa-muted,#64756b); font-size:.61rem; font-weight:800; letter-spacing:.09em; }
+#modal-farmacia .ft-route-main { display:flex; align-items:flex-end; justify-content:space-between; gap:.7rem; padding:.75rem 0 .85rem; }
+#modal-farmacia .ft-route-main .ft-report-title { margin-top:.05rem; font-size:1.75rem; line-height:1; letter-spacing:-.055em; }
+#modal-farmacia .ft-route-service { display:inline-flex; align-items:center; max-width:65%; padding:.3rem .58rem; border:1px solid var(--pa-line,#dce5df); border-radius:7px; background:var(--pa-surface-soft,#f4f7f4); color:var(--pa-ink,#173b2c); font-size:.68rem; font-weight:750; line-height:1.25; text-align:right; }
+#modal-farmacia .ft-route-path { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:.55rem; padding:.78rem .72rem; border-radius:11px; background:var(--pa-surface-soft,#f4f7f4); }
+#modal-farmacia .ft-route-point { display:grid; gap:.24rem; min-width:0; }
+#modal-farmacia .ft-route-point-end { text-align:right; }
+#modal-farmacia .ft-route-point-label { color:var(--pa-muted,#64756b); font-size:.59rem; font-weight:850; letter-spacing:.08em; }
+#modal-farmacia .ft-route-point strong { font-size:.83rem; font-weight:750; line-height:1.3; overflow-wrap:anywhere; }
+#modal-farmacia .ft-route-arrow { color:var(--pa-muted,#64756b); font-size:1rem; }
+#modal-farmacia .ft-route-schedule { margin-top:.85rem; }
+#modal-farmacia .ft-route-section-title { margin-bottom:.42rem; color:var(--pa-ink,#173b2c); font-size:.75rem; font-weight:800; }
+#modal-farmacia .ft-route-hours { display:grid; gap:.38rem; margin:0; padding:0; list-style:none; }
+#modal-farmacia .ft-route-hours li { padding:.48rem .58rem; border-left:2px solid var(--pa-primary,#16734d); border-radius:0 7px 7px 0; background:var(--pa-surface-soft,#f4f7f4); color:var(--pa-muted,#64756b); font-size:.7rem; line-height:1.4; }
+#modal-farmacia .ft-route-card .ft-footnote { margin-top:.7rem; padding-top:.58rem; border-top:1px solid var(--pa-line,#dce5df); font-size:.61rem; }
+@media (max-width:360px) {
+ #modal-farmacia .ft-route-path { gap:.35rem; padding:.65rem .5rem; }
+ #modal-farmacia .ft-route-point strong { font-size:.75rem; }
+ #modal-farmacia .ft-route-service { font-size:.62rem; }
+}
