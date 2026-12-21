@@ -84,15 +84,30 @@ async function capturarSessao(){
   return {url:amostra.url.replace(/\?.*$/,'')+'?synchronous=true',headers,modelId:corpo.modelId,applicationContext:q0.ApplicationContext,filtrosDaAmostra:cmd.Query.Where||[]};
  }finally{await browser.close();}
 }
-function criarCubo(nome,def){return {nome,def,colunas:null,dic:{},idx:{},dados:{},linhas:0,chunks:0,datasForaDoIntervalo:0};}
+function criarCubo(nome,def){return {nome,def,colunas:null,dic:{},idx:{},dados:{},chaves:new Map(),linhas:0,chunks:0,duplicatasRemovidas:0,datasForaDoIntervalo:0};}
 function tipoDaColuna(t){return t===1?'texto':t===7?'data':'num';}
+function metadeDeValores(valores){const texto=valores.filter(v=>v!==null&&v!==undefined).map(String);return texto.slice(0,Math.ceil(texto.length/2));}
 function adicionar(cubo,extras,dec,intervalo){
  cubo.chunks++;if(!dec.linhas.length)return;
  if(!cubo.colunas){cubo.colunas=Object.keys(extras).map(k=>({chave:k,tipo:'texto'})).concat(dec.colunas.map(c=>({chave:dsr.chaveDe(c.nome),tipo:tipoDaColuna(c.tipo)})));cubo.colunas.forEach(c=>{cubo.dados[c.chave]=[];if(c.tipo!=='num'){cubo.dic[c.chave]=[];cubo.idx[c.chave]=new Map();}});}
  else {const esperadas=Object.keys(extras).map(k=>({chave:k,tipo:'texto'})).concat(dec.colunas.map(x=>({chave:dsr.chaveDe(x.nome),tipo:tipoDaColuna(x.tipo)})));if(esperadas.length!==cubo.colunas.length||esperadas.some((x,i)=>x.chave!==cubo.colunas[i].chave||x.tipo!==cubo.colunas[i].tipo))throw new Error('Cubo '+cubo.nome+': esquema ou ordem das colunas mudou entre janelas.');}
+ const nExtras=Object.keys(extras).length,nDims=(cubo.def.dims||[]).length,nMedidas=(cubo.def.medidas||[]).length;
+ if(dec.colunas.length!==nDims+nMedidas)throw new Error('Cubo '+cubo.nome+': quantidade de colunas recebidas ('+dec.colunas.length+') difere das dimensões e medidas solicitadas ('+(nDims+nMedidas)+').');
  function codificar(chave,v){if(v===null||v===undefined)return -1;const m=cubo.idx[chave];let i=m.get(v);if(i===undefined){i=cubo.dic[chave].length;cubo.dic[chave].push(v);m.set(v,i);}return i;}
- const nExtras=Object.keys(extras).length;
- dec.linhas.forEach(lin=>{Object.keys(extras).forEach(k=>cubo.dados[k].push(codificar(k,extras[k])));lin.forEach((v,i)=>{const col=cubo.colunas[nExtras+i];if(col.tipo==='data'&&v!==null){v=dsr.dataISO(v);if(intervalo&&(v<intervalo.de||v>intervalo.ate))cubo.datasForaDoIntervalo++;}cubo.dados[col.chave].push(col.tipo==='num'?v:codificar(col.chave,v));});cubo.linhas++;});
+ dec.linhas.forEach((lin,nLinha)=>{
+  if(!Array.isArray(lin)||lin.length!==dec.colunas.length)throw new Error('Cubo '+cubo.nome+': linha '+nLinha+' tem '+(lin&&lin.length)+' valores; esperado '+dec.colunas.length+'.');
+  const valores=lin.slice();let fora=false;
+  valores.forEach((v,i)=>{const col=dec.colunas[i];if(col.tipo===7&&v!==null){if(typeof v!=='number'||!Number.isFinite(v))throw new Error('Cubo '+cubo.nome+': data inválida na linha '+nLinha+'.');valores[i]=dsr.dataISO(v);if(intervalo&&(valores[i]<intervalo.de||valores[i]>intervalo.ate))fora=true;}});
+  if(fora){cubo.datasForaDoIntervalo++;return;}
+  for(let i=0;i<nMedidas;i++){const col=dsr.chaveDe(dec.colunas[nDims+i].nome),v=valores[nDims+i];if(v!==null&&(typeof v!=='number'||!Number.isFinite(v)))throw new Error('Cubo '+cubo.nome+': medida '+col+' não numérica na linha '+nLinha+'.');if(col==='Qtde Passageiros'&&(typeof v!=='number'||!Number.isFinite(v)||v<0))throw new Error('Cubo '+cubo.nome+': Qtde Passageiros ausente, inválida ou negativa na linha '+nLinha+'.');}
+  const chave=JSON.stringify(Object.keys(extras).map(k=>extras[k]).concat(valores.slice(0,nDims)));
+  const medidas=valores.slice(nDims);
+  if(cubo.chaves.has(chave)){const anteriores=cubo.chaves.get(chave);if(anteriores.length!==medidas.length||anteriores.some((v,i)=>!Object.is(v,medidas[i])))throw new Error('Cubo '+cubo.nome+': registro duplicado com medidas conflitantes na linha '+nLinha+'.');cubo.duplicatasRemovidas++;return;}
+  cubo.chaves.set(chave,medidas);
+  Object.keys(extras).forEach(k=>cubo.dados[k].push(codificar(k,extras[k])));
+  valores.forEach((v,i)=>{const col=cubo.colunas[nExtras+i];cubo.dados[col.chave].push(col.tipo==='num'?v:codificar(col.chave,v));});
+  cubo.linhas++;
+ });
 }
 function gravarCubo(cubo,estatisticas){const dir=path.join(SAIDA,'cubos');fs.mkdirSync(dir,{recursive:true});const conteudo={meta:Object.assign({nome:cubo.nome,linhas:cubo.linhas,geradoEm:new Date().toISOString()},estatisticas||{}),colunas:cubo.colunas||[],dicionarios:cubo.dic,dados:cubo.dados};const buf=zlib.gzipSync(Buffer.from(JSON.stringify(conteudo)),{level:9});fs.writeFileSync(path.join(dir,cubo.nome+'.json.gz'),buf);return buf.length;}
 async function pool(tarefas,n){let i=0;const erros=[];await Promise.all(Array.from({length:n},async()=>{while(i<tarefas.length){const t=tarefas[i++];try{await t();}catch(e){guardarDiagnostico(e);erros.push(String(e&&e.message||e));}}}));return erros;}
@@ -138,7 +153,7 @@ async function coletarPorDimensoes(exec,def,de,ate,emitir){
    if(janelaCheia(valores))throw new Error('A lista de valores de '+dim.coluna+' não cabe em uma consulta.');
    const lista=valores.linhas.map(l=>l[0]),texto=lista.filter(v=>v!==null&&v!==undefined);
    if(lista.length<2||!texto.length)continue;
-   const metade=texto.slice(0,Math.ceil(lista.length/2)).map(String);
+   const metade=metadeDeValores(lista);
    for(const tipo of ['em','naoEm']){
     const f=filtros.concat([{tipo,entidade:dim.entidade,coluna:dim.coluna,valores:metade}]),dec=await exec(Object.assign({},base,{filtros:f}));
     if(!janelaCheia(dec)){partes.push(dec);if(partes.length>MAX_PARTES)throw new Error('Mais de '+MAX_PARTES+' partes em '+def.nome+'.');}
@@ -171,7 +186,7 @@ async function totaisPorMes(sessao,de,ate){
 }
 function somaPorMes(cubo){
  const out={};if(!cubo.colunas)return out;const q=cubo.dados['Qtde Passageiros'],chaveMes=cubo.dados.mes?'mes':cubo.dados.Data?'Data':null;if(!q||!chaveMes)return out;
- const dic=cubo.dic[chaveMes],col=cubo.dados[chaveMes];for(let i=0;i<q.length;i++){const m=String(dic[col[i]]).slice(0,7);out[m]=(out[m]||0)+(q[i]||0);}return out;
+ const dic=cubo.dic[chaveMes],col=cubo.dados[chaveMes];for(let i=0;i<q.length;i++){if(typeof q[i]!=='number'||!Number.isFinite(q[i])||q[i]<0)throw new Error('Cubo '+cubo.nome+': Qtde Passageiros inválida na linha '+i+' durante a soma mensal.');const m=String(dic[col[i]]).slice(0,7);out[m]=(out[m]||0)+q[i];}return out;
 }
 async function sondagem(sessao,ate){
  const out={};async function q(nome,spec){try{const dec=await consulta.executar(sessao,spec);out[nome]={colunas:dec.colunas.map(c=>c.nome),completo:dec.completo,nLinhas:dec.linhas.length,linhas:dec.linhas.slice(0,5000)};}catch(e){out[nome]={erro:String(e&&e.message||e)};}}
@@ -218,4 +233,4 @@ async function main(){
  console.log('Concluído em '+manifest.duracaoSegundos+'s.');
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exit(1);});
-module.exports={mesesEntre,janelasDeDias,coletarIntervalo,coletarMesAteDezPartes,coletarPorDimensoes,janelaCheia,specIntervalo,criarCubo,adicionar,somaPorMes,addDias,validarDataISO,validarPeriodo,somarColunaAgrupada,especificacaoReferenciaMensal,totalReferenciaMensal,CUBOS,CATALOGOS};
+module.exports={mesesEntre,janelasDeDias,coletarIntervalo,coletarMesAteDezPartes,coletarPorDimensoes,janelaCheia,specIntervalo,criarCubo,adicionar,metadeDeValores,somaPorMes,addDias,validarDataISO,validarPeriodo,somarColunaAgrupada,especificacaoReferenciaMensal,totalReferenciaMensal,CUBOS,CATALOGOS};
