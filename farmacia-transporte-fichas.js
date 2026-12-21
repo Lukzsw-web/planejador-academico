@@ -68,7 +68,7 @@
   return '<p class="ft-ficha-today"><strong>Referência para hoje ('+esc(date)+'):</strong> '+(day==='segunda a sexta'?'dia útil':day)+'. A ficha mostra a programação prevista; não confirma a circulação em tempo real nem alterações extraordinárias.</p>';
  }
  function accentFor(c){
-  var n=String(c||'').toLowerCase();
+  var n=String(c||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
   if(n.indexOf('transcarioca')>=0)return '#f28c28';
   if(n.indexOf('transbrasil')>=0)return '#d94b43';
   if(n.indexOf('transoeste')>=0)return '#2878b8';
