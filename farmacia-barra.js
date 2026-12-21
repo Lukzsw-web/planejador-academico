@@ -49,7 +49,7 @@
     if (expandida) input.style.height = Math.min(cheio, max) + 'px';
     else input.style.removeProperty('height');
     input.style.overflowY = expandida && estoura ? 'auto' : 'hidden';
-    if (expandir) expandir.hidden = !(expandida && cheio > ALTURA_LINHA * 2 + 4 && !(tela && !tela.hidden));
+    if (expandir) expandir.hidden = !!(tela && !tela.hidden);
     degrade();
   }
   var ALTURA_LINHA = 24, MAX_LINHAS = 10, expandir = null, tela = null, telaTxt = null;
@@ -223,7 +223,7 @@
     var desc = Object.getOwnPropertyDescriptor(win.HTMLTextAreaElement.prototype, 'value');
     if (desc && desc.set) Object.defineProperty(input, 'value', { configurable: true, get: function () { return desc.get.call(input); }, set: function (v) { desc.set.call(input, v); sync(); } });
 
-    expandir = mk('button', 'farma-expandir'); expandir.type = 'button'; expandir.id = 'farma-expandir'; expandir.hidden = true;
+    expandir = mk('button', 'farma-expandir'); expandir.type = 'button'; expandir.id = 'farma-expandir'; expandir.hidden = false;
     expandir.innerHTML = ICO_EXPANDIR; expandir.setAttribute('aria-label', T('Abrir em tela cheia')); expandir.title = T('Abrir em tela cheia');
     bar.insertBefore(expandir, send);
     expandir.addEventListener('click', abrirTela);
