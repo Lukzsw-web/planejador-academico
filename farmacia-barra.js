@@ -31,9 +31,9 @@
     if (!input) return;
     var texto = input.value.trim().length > 0, temAnexo = estado.anexos.length > 0;
     var foco = focoUsuario && box.contains(doc.activeElement);
-    var folha = !!sheet && !sheet.hidden, editor = !!(win.EditorImagem && win.EditorImagem.aberto());
-    // Recolhida só quando não há foco, texto, anexo, resposta em andamento nem janela aberta.
-    var expandida = foco || texto || temAnexo || ocupado || folha || editor;
+    var editor = !!(win.EditorImagem && win.EditorImagem.aberto());
+    // A folha de opções não expande a barra; só a interação com o campo faz isso.
+    var expandida = foco || texto || temAnexo || ocupado || editor;
     box.classList.toggle('is-expandida', expandida);
     plus.hidden = !expandida;
     send.hidden = false;
