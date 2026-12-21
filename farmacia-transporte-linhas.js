@@ -65,7 +65,7 @@
   semidireto:'O serviço Semidireto sai do ponto de origem, realiza uma parada intermediária e segue até o destino.',
   direto:'O serviço Direto liga os terminais sem paradas intermediárias.',
   'conexao brt':'Conexão BRT é um serviço complementar que integra bairros e regiões aos corredores do sistema BRT. Não é um quinto tipo de parada: identifica a função de ligação do serviço.',
-  semiexecutivo:'Semiexecutivo identifica uma modalidade de serviço com característica diferenciada de atendimento. Na base fornecida, aparece associado à linha ESP01, classificada como Direto · semiexecutivo.'
+  semiexecutivo:'Semiexecutivo é a classificação complementar registrada para a linha ESP01. A base fornecida não detalha regras operacionais próprias dessa modalidade; por isso, o chatbot informa a classificação sem presumir conforto, tarifa ou padrão de paradas.'
  };
  function norm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
