@@ -204,7 +204,7 @@ function rankServices(cube: Record<string, any>, catalog: Record<string, any>, b
     if (body.entidade === "linha" && !catalogRow) return;
     const service = String(catalogRow?.servico_jae ?? r.servico ?? r.id_servico_jae ?? "").trim();
     if (!service) return;
-    const description = String(catalogRow?.descricao_servico_jae ?? catalogRow?.descricao_servico ?? "").trim();
+    const description = String(catalogRow?.descricao_servico ?? catalogRow?.descricao_servico_gtfs ?? catalogRow?.descricao_servico_jae ?? "").trim();
     const n = Number(r["Qtde Passageiros"]); if (!Number.isFinite(n)) return;
     const k = [r.modo, r.consorcio, id, service].join("|");
     if (!map.has(k)) map.set(k, { service, serviceId: id || null, description, mode: r.modo ?? null, operator: r.consorcio ?? null, passengers: 0, days: new Set<string>() });
@@ -221,7 +221,7 @@ function rankTerminals(cube: Record<string, any>, catalog: Record<string, any>, 
     if (norm(r.modo) !== "brt" || norm(r.consorcio) !== "mobirio") return;
     const id = String(r.id_servico_jae ?? "").trim(), label = stops.get(id);
     if (!label) return;
-    const name = String(label.descricao_servico_jae ?? label.descricao_servico ?? label.servico_jae ?? "").trim();
+    const name = String(label.descricao_servico ?? label.descricao_servico_gtfs ?? label.descricao_servico_jae ?? label.servico_jae ?? "").trim();
     const code = String(label.servico_jae ?? label.servico ?? "").trim();
     if (!name) return;
     const value = Number(r["Qtde Passageiros"]); if (!Number.isFinite(value)) return;
@@ -239,7 +239,7 @@ function terminalSummary(cube: Record<string, any>, catalog: Record<string, any>
   const candidates: Array<{ id: string; code: string; name: string }> = [];
   stops.forEach((r, id) => {
     const code = String(r.servico_jae ?? r.servico ?? "").trim();
-    const name = String(r.descricao_servico_jae ?? r.descricao_servico ?? "").trim();
+    const name = String(r.descricao_servico ?? r.descricao_servico_gtfs ?? r.descricao_servico_jae ?? "").trim();
     if (name && (norm(name).includes(query) || norm(code) === query)) candidates.push({ id, code, name });
   });
   if (!candidates.length) return { found: false, terminal: body.terminal, period: p, reason: "Não encontrei um terminal/estação correspondente no catálogo de pontos do BRT." };
