@@ -9,7 +9,7 @@
   function hojeSP(){var a=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()),o={};a.forEach(function(x){o[x.type]=x.value;});return o.year+'-'+o.month+'-'+o.day;}
   function periodo(raw){
     var n=norm(raw),h=hojeSP(),m=/\b(de\s+)?(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\s+(?:a|ate)\s+(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\s+(?:de\s+)?(20\d{2})\b/.exec(n);
-    if(m){var a=MESES[m[2]],b=MESES[m[3]],y=Number(m[4]),y2=y;if(b<a)y2++;return {de:y+'-'+pad(a)+'-01',ate:y2+'-'+pad(b)+'-'+pad(new Date(Date.UTC(y2,b,0)).getUTCDate())};}
+    if(m){var a=MESES[m[1]],b=MESES[m[2]],y=Number(m[3]),y2=y;if(b<a)y2++;return {de:y+'-'+pad(a)+'-01',ate:y2+'-'+pad(b)+'-'+pad(new Date(Date.UTC(y2,b,0)).getUTCDate())};}
     m=/\b(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\s+(?:de\s+)?(20\d{2})\b/.exec(n);
     if(m){var mm=MESES[m[1]],yy=Number(m[2]);return {de:yy+'-'+pad(mm)+'-01',ate:yy+'-'+pad(mm)+'-'+pad(new Date(Date.UTC(yy,mm,0)).getUTCDate())};}
     m=/\b(20\d{2})-(\d{2})-(\d{2})\s*(?:a|ate|\-|ate)\s*(20\d{2})-(\d{2})-(\d{2})\b/.exec(n);
