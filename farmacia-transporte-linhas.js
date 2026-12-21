@@ -69,10 +69,6 @@
  };
  function norm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
- function fmtLine(l){
-  var c=corredores[l.corredor],nome=c.nome,horarios=l.horarios.split(' | ').map(function(x){return '<li>'+esc(x)+'</li>';}).join('');
-  return '<section class="ft-report ft-route-card"><header class="ft-route-top"><div class="ft-route-brand"><span class="ft-route-symbol" style="background:'+esc(c.cor)+'"></span><span>'+esc(nome)+'</span></div><span class="ft-route-system">BRT RIO</span></header><div class="ft-route-main"><div><div class="ft-eyebrow">CADASTRO DE LINHA · BRT</div><div class="ft-report-title">'+esc(l.id)+'</div></div><span class="ft-route-service">'+esc(l.servico)+'</span></div><div class="ft-route-path"><div class="ft-route-point"><span class="ft-route-point-label">SAÍDA</span><strong>'+esc(l.origem)+'</strong></div><span class="ft-route-arrow" aria-hidden="true">→</span><div class="ft-route-point ft-route-point-end"><span class="ft-route-point-label">DESTINO</span><strong>'+esc(l.destino)+'</strong></div></div><div class="ft-route-schedule"><div class="ft-route-section-title">Horários de operação</div><ul class="ft-route-hours">'+horarios+'</ul></div><div class="ft-footnote">Horários conforme a base cadastrada. Podem ocorrer ajustes operacionais; confirme nos canais oficiais do BRT.</div></section>';
- }
  // Memória curta específica do transporte: uma consulta de linha pode ser continuada
  // com "e a 46?", "e da 46?" ou "e o horário da 46?". Não persiste entre sessões.
  var ultimaLinha=null, ultimaLinhaTs=0, TTL_LINHA=15*60*1000;
@@ -98,7 +94,7 @@
    var id=m[1].toUpperCase(),l=linhas.find(function(x){return x.id===id;});
    if(l){
     ultimaLinha=id;ultimaLinhaTs=Date.now();
-    return {id:'topic',html:fmtLine(l),chips:[]};
+    return null; // A renderização operacional é feita exclusivamente pelas fichas atuais.
    }
   }
   return null;
