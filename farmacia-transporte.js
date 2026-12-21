@@ -25,7 +25,7 @@
     }
     var p=periodo(raw),linha=/\b(?:linha|servico)\s*(?:numero\s*)?(\d{1,5}[a-z]?)\b/i.exec(raw)||/\b(?:a\s+)?(\d{1,5}[a-z]?)\s+(?:do|da)\s+(?:brt|metro|metropolitano)\b/i.exec(n),modo=/\bbrt\b/.test(n)?'BRT':/\b(metro|metropolitano)\b/.test(n)?'METRO':null;
     var ranking=/\b(top|ranking|rank|mais movimentad|mais passageir|que mais|maiores)\b/.test(n);
-    if(linha&&!ranking)return {tipo:'resumo_servico',servico:linha[1],operadora:/\bmob\s*rio\b/.test(n)?'MobRio':null,modo:modo,de:p.de,ate:p.ate};
+    if(linha&&!ranking)return {tipo:'resumo_servico',servico:linha[1],operadora:/\bmob\s*rio\b/.test(n)?'MobRio':null,modo:modo,categorias:/\b(transac|usuario|pagamento|produto|categor|meio de pagamento)\b/.test(n),integracoes:/\bintegrac/.test(n),de:p.de,ate:p.ate};
     if(ranking||/\b(quais|liste|listar)\s+linhas\b/.test(n))return {tipo:'ranking_servicos',limite:(/\b(\d{1,2})\s+(?:linhas|servicos)\b/.exec(n)||[])[1]||5,de:p.de,ate:p.ate};
     return null;
   }
@@ -39,7 +39,8 @@
   async function consultar(q){
     var c=endpoint();if(!c)return {id:'topic',html:html('A conexão com a consulta do Power BI ainda não está configurada.'),chips:[]};
     var res=await fetch(c.url,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',apikey:c.key},body:JSON.stringify(q)});
-    var data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||'Não foi possível consultar o Power BI.');
+    var raw=await res.text(),data={};try{data=raw?JSON.parse(raw):{};}catch(_){}
+    if(!res.ok||!data.ok){var code=res.headers.get('sb-error-code')||res.headers.get('x-sb-error-code')||'';var msg=data.error||(code==='WORKER_RESOURCE_LIMIT'?'A consulta ultrapassou o limite de processamento do Supabase (546).':('Falha HTTP '+res.status+(code?' · '+code:'')));throw new Error(msg);}
     if(data.disponivel===false)return {id:'topic',html:html(esc(data.mensagem)),chips:[]};
     if(q.tipo==='resumo_servico'){
       if(!data.found)return {id:'topic',html:html('Não encontrei registros para a linha '+esc(q.servico)+' no período informado. Verifique o número, a operadora e a cobertura da coleta.'),chips:[]};
