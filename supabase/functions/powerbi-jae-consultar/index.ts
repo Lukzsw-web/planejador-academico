@@ -158,13 +158,19 @@ function serviceSummary(cube: Record<string, any>, files: Record<string, Uint8Ar
   });
   const days = Object.keys(byDay).length;
   if (!rows) return { found: false, service, period: p, reason: "Nenhum registro corresponde ao serviço e ao período informados." };
+  const breakdowns = body.categorias === true ? {
+    transaction: monthlyBreakdown(files, "mensal_servico_transacao", body, p, "tipo_transacao"),
+    userType: monthlyBreakdown(files, "mensal_servico_usuario", body, p, "tipo_usuario"),
+    paymentMethod: monthlyBreakdown(files, "mensal_servico_pagamento", body, p, "meio_pagamento"),
+    product: monthlyBreakdown(files, "mensal_servico_produto", body, p, "produto"),
+  } : {};
+  const integrations = body.integracoes === true ? integrationSummary(files, body, p) : null;
   return {
     found: true, service, period: p, totalPassengers: total, operatingDays: days,
     averagePerOperatingDay: total / days, averagePerCalendarDay: total / p.diasCalendario,
     operators: Object.entries(byOperator).map(([name, value]) => ({ name, passengers: value })).sort((a,b) => b.passengers-a.passengers),
-    breakdowns: { transaction: monthlyBreakdown(files, "mensal_servico_transacao", body, p, "tipo_transacao"), userType: monthlyBreakdown(files, "mensal_servico_usuario", body, p, "tipo_usuario"), paymentMethod: monthlyBreakdown(files, "mensal_servico_pagamento", body, p, "meio_pagamento"), product: monthlyBreakdown(files, "mensal_servico_produto", body, p, "produto") },
-    integrations: integrationSummary(files, body, p),
-    rows, denominator: { averagePerOperatingDay: "total ÷ dias com registros", averagePerCalendarDay: "total ÷ dias corridos" },
+    breakdowns, integrations, rows,
+    denominator: { averagePerOperatingDay: "total ÷ dias com registros", averagePerCalendarDay: "total ÷ dias corridos" },
   };
 }
 function rankServices(cube: Record<string, any>, body: Record<string, any>, p: Record<string, any>) {
@@ -172,7 +178,13 @@ function rankServices(cube: Record<string, any>, body: Record<string, any>, p: R
   const map = new Map<string, Record<string, any>>();
   eachRow(cube, r => {
     if (typeof r.Data !== "string" || r.Data < p.de || r.Data > p.ate) return;
-    if (body.modo && norm(r.modo) !== norm(body.modo)) return;
+    if (body.modo && !norm(r.modo).includes(norm(body.modo))) return;
+    if (body.operadora) {
+      const wanted = norm(body.operadora).replace(/\\s/g, "");
+      const actual = norm(r.consorcio).replace(/\\s/g, "");
+      const aliases = wanted === "mobrio" ? ["mobrio", "mobirio"] : [wanted];
+      if (!aliases.some(alias => actual.includes(alias))) return;
+    }
     const service = String(r.servico ?? r.id_servico_jae ?? "").trim(); if (!service) return;
     const n = Number(r["Qtde Passageiros"]); if (!Number.isFinite(n)) return;
     const k = [r.modo, r.consorcio, r.id_servico_jae, service].join("|");
@@ -182,6 +194,34 @@ function rankServices(cube: Record<string, any>, body: Record<string, any>, p: R
   const ranking = Array.from(map.values()).map(x => ({ service: x.service, serviceId: x.serviceId, mode: x.mode, operator: x.operator, passengers: x.passengers, operatingDays: x.days.size })).sort((a,b) => b.passengers-a.passengers).slice(0, limit);
   return { period: p, ranking, totalServices: map.size, source: "diario_servico" };
 }
+function compareServices(cube: Record<string, any>, body: Record<string, any>, p: Record<string, any>) {
+  const requested = Array.isArray(body.servicos) ? body.servicos.map((x: unknown) => String(x).trim()).filter(Boolean).slice(0, 5) : [];
+  if (requested.length < 2) throw new Error("Informe pelo menos duas linhas para comparar.");
+  const map = new Map<string, { total: number; days: Set<string>; operators: Map<string, number> }>();
+  requested.forEach((s: string) => map.set(s, { total: 0, days: new Set<string>(), operators: new Map<string, number>() }));
+  eachRow(cube, r => {
+    if (typeof r.Data !== "string" || r.Data < p.de || r.Data > p.ate) return;
+    if (body.modo && !norm(r.modo).includes(norm(body.modo))) return;
+    if (body.operadora) {
+      const wanted = norm(body.operadora).replace(/\\s/g, ""), actual = norm(r.consorcio).replace(/\\s/g, "");
+      const aliases = wanted === "mobrio" ? ["mobrio", "mobirio"] : [wanted];
+      if (!aliases.some(alias => actual.includes(alias))) return;
+    }
+    const service = requested.find((s: string) => serviceMatch(r, s));
+    if (!service) return;
+    const n = Number(r["Qtde Passageiros"]); if (!Number.isFinite(n)) return;
+    const item = map.get(service)!; item.total += n; item.days.add(r.Data);
+    const op = String(r.consorcio ?? "Não informado"); item.operators.set(op, (item.operators.get(op) ?? 0) + n);
+  });
+  const comparison = requested.map((service: string) => {
+    const x = map.get(service)!;
+    return { service, found: x.days.size > 0, totalPassengers: x.total, operatingDays: x.days.size,
+      averagePerOperatingDay: x.days.size ? x.total / x.days.size : null,
+      operators: Array.from(x.operators.entries()).map(([name, passengers]) => ({ name, passengers })).sort((a,b) => b.passengers-a.passengers) };
+  });
+  const valid = comparison.filter((x: any) => x.found).sort((a: any,b: any) => b.totalPassengers-a.totalPassengers);
+  return { period: p, comparison, winner: valid.length ? valid[0].service : null, metric: "totalPassengers" };
+}
 Deno.serve(async req => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Método não permitido." }, 405);
@@ -189,10 +229,13 @@ Deno.serve(async req => {
     const body = await req.json(); if (!record(body)) return json({ error: "Pedido inválido." }, 400);
     const { url, key } = env(), row = await latest(url, key), p = period(body, row);
     if (body.tipo === "ranking_estacoes") { const sistema = String(body.sistema ?? ""); const mensagem = sistema === "metro" ? "A coleta atual não possui dados de passageiros por estação do metrô." : sistema === "brt" ? "A coleta atual possui um catálogo de estações BRT, mas não possui contagem de passageiros por estação. Não é possível gerar um ranking confiável." : "A coleta atual não possui contagem de passageiros por terminal ou estação."; return json({ ok: true, disponivel: false, codigo: "DADO_NAO_COLETADO", mensagem }); }
+    if (body.tipo === "metricas_terminal") return json({ ok: true, disponivel: false, codigo: "DADO_NAO_COLETADO", mensagem: "A coleta atual não possui passageiros embarcados ou desembarcados por terminal. Há dados por linha/serviço, mas não uma contagem atribuível ao Terminal " + String(body.terminal ?? "solicitado") + "." });
+    if (body.tipo === "classificar_servico") return json({ ok: true, disponivel: false, codigo: "DIMENSAO_NAO_COLETADA", mensagem: "A coleta atual não contém um campo confiável que classifique cada linha como expressa ou paradora. Não vou inferir essa classificação apenas pelo número da linha." });
     const files = await cachedZip(url, key, row);
     let resultado: Record<string, any>;
     if (body.tipo === "resumo_servico") resultado = serviceSummary(cubeFrom(files, "diario_servico"), files, body, p);
     else if (body.tipo === "ranking_servicos") resultado = rankServices(cubeFrom(files, "diario_servico"), body, p);
+    else if (body.tipo === "comparar_servicos") resultado = compareServices(cubeFrom(files, "diario_servico"), body, p);
     else return json({ error: "Tipo de consulta não suportado." }, 400);
     return json({ ok: true, collectedAt: row.coletado_em, coverage: { from: row.periodo_inicio, to: row.periodo_fim }, ...resultado });
   } catch (e) {
