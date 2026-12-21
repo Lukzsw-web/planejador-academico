@@ -1617,3 +1617,17 @@ html.no-anim .fg-bar, html.no-anim .fg-d, html.no-anim .fg-seta { transition: no
  #modal-farmacia .ft-route-point strong { font-size:.75rem; }
  #modal-farmacia .ft-route-service { font-size:.62rem; }
 }
+
+/* FarmacIA: superfícies planas, sem blur ou sombras decorativas. */
+#modal-farmacia.modal-overlay {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+#modal-farmacia .modal-content {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+#modal-farmacia .farma-avatar {
+  box-shadow: none !important;
+}
