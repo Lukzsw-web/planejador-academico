@@ -76,7 +76,7 @@
   return '#F7AB18';
  }
  function fichaShell(id,corridor,service,directions,note){
-  var accent=accentFor(corridor),darkText=accent==='#f2c94c';
+  var accent=accentFor(corridor),darkText=accent==='#F7AB18';
   return '<article class="ft-ficha-card" style="--ficha-accent:'+accent+';--ficha-number-ink:'+(darkText?'#202020':'#fff')+'" aria-label="Ficha de funcionamento da linha '+esc(id)+'">'+
    '<header class="ft-ficha-top"><div class="ft-ficha-heading"><span>FUNCIONAMENTO</span></div></header>'+
    '<div class="ft-ficha-corridor">'+esc(corridor)+'</div>'+
