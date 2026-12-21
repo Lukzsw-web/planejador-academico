@@ -117,28 +117,26 @@
  function responder(raw){
   var n=norm(raw);
   if(isPassengerQuery(n))return null;
-  var f=getRoute(n);
+  var ficha=getRoute(n),linha=null,api=root.FarmaTransporteLinhas||{};
   var follow=/^(?:e\s+)?(?:(?:o|a)\s+)?(?:(?:horario|funcionamento)\s+)?(?:(?:da|do|de|a|o)\s+)?(?:linha\s*)?(esp0?1|\d{1,3})\s*[?!.]*$/.exec(n);
-  if(!f&&follow&&ultimaLinhaOperacional&&Date.now()-ultimaLinhaOperacionalTs<TTL_OPERACIONAL){
-   var idFollow=follow[1].toUpperCase(),apiFollow=root.FarmaTransporteLinhas||{};
-   f=fichas.find(function(x){return x.id===idFollow;})||null;
-   if(!f){var lFollow=(apiFollow.linhas||[]).find(function(x){return x.id===idFollow;});if(lFollow)f=cardFromCatalog(lFollow);}
+  if(!ficha&&follow&&ultimaLinhaOperacional&&Date.now()-ultimaLinhaOperacionalTs<TTL_OPERACIONAL){
+   var idFollow=follow[1].toUpperCase();
+   ficha=fichas.find(function(x){return x.id===idFollow;})||null;
+   if(!ficha)linha=(api.linhas||[]).find(function(x){return x.id===idFollow;})||null;
   }
-  if(!f&&!isScheduleQuery(n)&&! /\b(linha|servico|onibus|brt|ficha)\b/.test(n))return null;
-  if(f){
-   var routeId=String(f.id||'').toUpperCase();
+  if(!ficha&&!linha&&!isScheduleQuery(n)&&! /\b(linha|servico|onibus|brt|ficha)\b/.test(n))return null;
+  if(!ficha&&!linha){
+   var m=/\b(?:linha|linhas|servico|onibus|brt|numero)\s*(?:de numero\s*)?(esp0?1|\d{1,3})\b/.exec(n)||
+         /\b(?:horarios?|funcionamento|partidas?)\s+(?:(?:da|do|de)\s+)?(?:linha\s*)?(esp0?1|\d{1,3})\b/.exec(n)||
+         /\b(?:a|da|do|numero)\s*(esp0?1|\d{1,3})\b/.exec(n)||
+         /\b(?:passa|passam|tem|ha|existe|circula|roda|opera|funciona|vai)\s+(?:a\s+)?(esp0?1|\d{1,3})\b/.exec(n)||
+         /\b(esp0?1|\d{1,3})\s+(?:passa|passam|circula|roda|opera|funciona|esta)\b/.exec(n);
+   if(m)linha=(api.linhas||[]).find(function(x){return x.id===m[1].toUpperCase();})||null;
+  }
+  if(ficha||linha){
+   var routeId=String(ficha?ficha.id:linha.id).toUpperCase();
    ultimaLinhaOperacional=routeId;ultimaLinhaOperacionalTs=Date.now();
-   return {id:'topic',html:todayNote(n)+card(f),chips:[]};
-  }
-  var api=root.FarmaTransporteLinhas||{};
-  var m=/\b(?:linha|linhas|servico|onibus|brt|numero)\s*(?:de numero\s*)?(esp0?1|\d{1,3})\b/.exec(n)||
-        /\b(?:horarios?|funcionamento|partidas?)\s+(?:(?:da|do|de)\s+)?(?:linha\s*)?(esp0?1|\d{1,3})\b/.exec(n)||
-        /\b(?:a|da|do|numero)\s*(esp0?1|\d{1,3})\b/.exec(n)||
-        /\b(?:passa|passam|tem|ha|existe|circula|roda|opera|funciona|vai)\s+(?:a\s+)?(esp0?1|\d{1,3})\b/.exec(n)||
-        /\b(esp0?1|\d{1,3})\s+(?:passa|passam|circula|roda|opera|funciona|esta)\b/.exec(n);
-  if(m){
-   var id=m[1].toUpperCase(),linha=(api.linhas||[]).find(function(x){return x.id===id;});
-   if(linha)return {id:'topic',html:todayNote(n)+cardFromCatalog(linha),chips:[]};
+   return {id:'topic',html:todayNote(n)+(ficha?card(ficha):cardFromCatalog(linha)),chips:[]};
   }
   return null;
  }
