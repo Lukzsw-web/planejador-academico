@@ -25,7 +25,7 @@
     var operadora=/\bmobi?\s*rio\b/.test(n)?'MobRio':null;
     if(/\bterminal\b/.test(n)&&/(media|média|passageir|moviment|quant)/.test(n))
       return {tipo:'metricas_terminal',terminal:/\bfundao\b/.test(n)?'Fundão':null,de:p.de,ate:p.ate};
-    if(/\b(top|ranking|rank|mais movimentad|mais passageir|que mais|maiores)\b/.test(n)&&/\b(terminal|terminais|estacao|estacoes|pontos)\b/.test(n))
+    if(/\b(top|ranking|rank|mais movimentad|mais passageir|que mais|maiores)\b/.test(n)&&/\b(terminal|terminais)\b/.test(n))
       return {tipo:'ranking_terminais',limite:(/\btop\s+(\d{1,2})\b/.exec(n)||[])[1]||10,operadora:operadora,modo:'BRT',de:p.de,ate:p.ate};
     var comparacao=/(?:linha\s*)?(\d{1,5}[a-z]?)\s*(?:ou|versus|vs\.?)\s*(?:linha\s*)?(\d{1,5}[a-z]?)/i.exec(n);
     if(comparacao&&/(quem|qual|mais|passageir|carreg|transport)/.test(n))
