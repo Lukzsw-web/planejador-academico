@@ -1656,7 +1656,7 @@ html #modal-farmacia .farma-composer-box.is-expandida .farma-input {
   flex: 0 0 38px;
   width: 38px;
   height: 38px;
-  margin: 0 !important;
+  margin: 0 0 0 auto !important;
 }
 #modal-farmacia .farma-composer-bar .farma-send {
   order: 2;
