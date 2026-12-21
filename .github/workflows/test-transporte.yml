@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'farmacia-transporte*.js'
+      - 'farmacia-transporte*.css'
+      - 'index.html'
       - 'supabase/functions/powerbi-jae-consultar/**'
       - '.github/workflows/test-transporte.yml'
   push:
@@ -27,3 +29,5 @@ jobs:
         run: node farmacia-transporte.test.js
       - name: Testar cadastro de linhas e glossário BRT
         run: node farmacia-transporte-linhas.test.js
+      - name: Testar fichas BRT e variações de perguntas
+        run: node farmacia-transporte-fichas.test.js
