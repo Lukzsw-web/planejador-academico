@@ -87,7 +87,7 @@ function serviceSummary(cube: Record<string, any>, body: Record<string, any>, p:
   let total = 0, rows = 0; const byDay: Record<string, number> = {}, byOperator: Record<string, number> = {};
   eachRow(cube, r => {
     if (typeof r.Data !== "string" || r.Data < p.de || r.Data > p.ate || !serviceMatch(r, service)) return;
-    if (operator && !norm(r.consorcio).includes(operator)) return;
+    if (operator) { const op = norm(r.consorcio).replace(/\\s/g, ""); const wanted = operator.replace(/\\s/g, "") === "mobrio" ? "mobirio" : operator.replace(/\\s/g, ""); if (!op.includes(wanted)) return; }
     const n = Number(r["Qtde Passageiros"]); if (!Number.isFinite(n)) return;
     total += n; rows++; byDay[r.Data] = (byDay[r.Data] ?? 0) + n;
     const op = String(r.consorcio ?? "Não informado"); byOperator[op] = (byOperator[op] ?? 0) + n;
