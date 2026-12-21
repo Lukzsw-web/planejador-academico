@@ -113,12 +113,23 @@
    [l.destino+' x '+l.origem,sentidos[1].length?sentidos[1]:['Horários não cadastrados.']]
   ]});
  }
+ var ultimaLinhaOperacional=null,ultimaLinhaOperacionalTs=0,TTL_OPERACIONAL=15*60*1000;
  function responder(raw){
   var n=norm(raw);
   if(isPassengerQuery(n))return null;
   var f=getRoute(n);
-  if(!isScheduleQuery(n)&&! /\b(linha|servico|onibus|brt|ficha)\b/.test(n))return null;
-  if(f)return {id:'topic',html:todayNote(n)+card(f),chips:[]};
+  var follow=/^(?:e\s+)?(?:(?:o|a)\s+)?(?:(?:horario|funcionamento)\s+)?(?:(?:da|do|de|a|o)\s+)?(?:linha\s*)?(esp0?1|\d{1,3})\s*[?!.]*$/.exec(n);
+  if(!f&&follow&&ultimaLinhaOperacional&&Date.now()-ultimaLinhaOperacionalTs<TTL_OPERACIONAL){
+   var idFollow=follow[1].toUpperCase(),apiFollow=root.FarmaTransporteLinhas||{};
+   f=fichas.find(function(x){return x.id===idFollow;})||null;
+   if(!f){var lFollow=(apiFollow.linhas||[]).find(function(x){return x.id===idFollow;});if(lFollow)f=cardFromCatalog(lFollow);}
+  }
+  if(!f&&!isScheduleQuery(n)&&! /\b(linha|servico|onibus|brt|ficha)\b/.test(n))return null;
+  if(f){
+   var routeId=String(f.id||'').toUpperCase();
+   ultimaLinhaOperacional=routeId;ultimaLinhaOperacionalTs=Date.now();
+   return {id:'topic',html:todayNote(n)+card(f),chips:[]};
+  }
   var api=root.FarmaTransporteLinhas||{};
   var m=/\b(?:linha|linhas|servico|onibus|brt|numero)\s*(?:de numero\s*)?(esp0?1|\d{1,3})\b/.exec(n)||
         /\b(?:horarios?|funcionamento|partidas?)\s+(?:(?:da|do|de)\s+)?(?:linha\s*)?(esp0?1|\d{1,3})\b/.exec(n)||
