@@ -1,4 +1,5 @@
 /* Testes do decodificador, do montador de consultas e da lógica de coleta do Power BI.
+ * Integridade: duplicatas, medidas inválidas e datas fora do intervalo.
  * Rodam offline (sem Power BI, sem navegador). Fixtures reais capturadas do relatório;
  * testes [sintético] fabricam dados apenas para exercitar casos de borda. */
 'use strict';
