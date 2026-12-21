@@ -75,7 +75,7 @@
  }
  function responder(raw){
   var n=norm(raw),m=/\b(?:linha|servico)\s*(?:numero\s*)?(esp0?1|\d{1,3})\b/i.exec(n)||/\b(esp0?1|\d{1,3})\s+(?:do|da)\s+brt\b/i.exec(n);
-  var defs=Object.keys(glossario).filter(function(k){return n.indexOf(k)>=0;});
+  var defs=Object.keys(glossario).filter(function(k){return new RegExp('\\\\b'+k+'\\\\b').test(n);});
   var querDef=/\b(o que e|que significa|significado|explique|defina|diferenca|como funciona|quais sao os tipos)\b/.test(n);
   if(querDef&&/servico|parador|expresso|semidireto|direto|conexao|semiexecutivo/.test(n)&&!defs.length)defs=Object.keys(glossario);
   if(querDef&&defs.length){
