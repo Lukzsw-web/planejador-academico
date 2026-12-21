@@ -340,6 +340,13 @@
   // Envoltório: guarda na memória do diálogo o pedido que os motores vão receber e mantém o prefixo da elipse em respostas diretas.
   function preparar(txt) {
     var out = preparar1(txt), D = root.FarmaDialogo;
+    // Classificação estatística auxiliar: nunca substitui a intenção/decisão dos motores existentes.
+    try {
+      if (root.FarmaIntencoes && root.FarmaIntencoes.detalhes) {
+        out.classificacao = root.FarmaIntencoes.detalhes(out.corpo || out.canonico || out.normalizado || txt);
+        out.intencaoSugerida = out.classificacao.intencao;
+      }
+    } catch (errClassificacao) { /* classificador opcional: mantém o fluxo original */ }
     try {
       if (D) {
         var social = /^(social|giria|dialogo:(relato|opiniao))/.test(out.intencao || '');
