@@ -23,9 +23,9 @@
       if(!/\b(brt|metro|metropolitano)\b/.test(n))return {tipo:'clarificar_estacao'};
       var ep=periodo(raw);return {tipo:'ranking_estacoes',sistema:/\b(brt)\b/.test(n)?'brt':/\b(metro|metropolitano)\b/.test(n)?'metro':'terminal',de:ep.de,ate:ep.ate};
     }
-    var p=periodo(raw),linha=/\b(?:linha|servico)\s*(?:numero\s*)?(\d{1,5}[a-z]?)\b/i.exec(raw);
+    var p=periodo(raw),linha=/\b(?:linha|servico)\s*(?:numero\s*)?(\d{1,5}[a-z]?)\b/i.exec(raw)||/\b(?:a\s+)?(\d{1,5}[a-z]?)\s+(?:do|da)\s+(?:brt|metro|metropolitano)\b/i.exec(n),modo=/\bbrt\b/.test(n)?'BRT':/\b(metro|metropolitano)\b/.test(n)?'METRO':null;
     var ranking=/\b(top|ranking|rank|mais movimentad|mais passageir|que mais|maiores)\b/.test(n);
-    if(linha&&!ranking)return {tipo:'resumo_servico',servico:linha[1],operadora:/\bmob\s*rio\b/.test(n)?'MobRio':null,de:p.de,ate:p.ate};
+    if(linha&&!ranking)return {tipo:'resumo_servico',servico:linha[1],operadora:/\bmob\s*rio\b/.test(n)?'MobRio':null,modo:modo,de:p.de,ate:p.ate};
     if(ranking||/\b(quais|liste|listar)\s+linhas\b/.test(n))return {tipo:'ranking_servicos',limite:(/\b(\d{1,2})\s+(?:linhas|servicos)\b/.exec(n)||[])[1]||5,de:p.de,ate:p.ate};
     return null;
   }
