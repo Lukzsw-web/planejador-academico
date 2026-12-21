@@ -180,8 +180,8 @@ function rankServices(cube: Record<string, any>, body: Record<string, any>, p: R
     if (typeof r.Data !== "string" || r.Data < p.de || r.Data > p.ate) return;
     if (body.modo && !norm(r.modo).includes(norm(body.modo))) return;
     if (body.operadora) {
-      const wanted = norm(body.operadora).replace(/\\s/g, "");
-      const actual = norm(r.consorcio).replace(/\\s/g, "");
+      const wanted = norm(body.operadora).replace(/\s/g, "");
+      const actual = norm(r.consorcio).replace(/\s/g, "");
       const aliases = wanted === "mobrio" ? ["mobrio", "mobirio"] : [wanted];
       if (!aliases.some(alias => actual.includes(alias))) return;
     }
@@ -203,7 +203,7 @@ function compareServices(cube: Record<string, any>, body: Record<string, any>, p
     if (typeof r.Data !== "string" || r.Data < p.de || r.Data > p.ate) return;
     if (body.modo && !norm(r.modo).includes(norm(body.modo))) return;
     if (body.operadora) {
-      const wanted = norm(body.operadora).replace(/\\s/g, ""), actual = norm(r.consorcio).replace(/\\s/g, "");
+      const wanted = norm(body.operadora).replace(/\s/g, ""), actual = norm(r.consorcio).replace(/\s/g, "");
       const aliases = wanted === "mobrio" ? ["mobrio", "mobirio"] : [wanted];
       if (!aliases.some(alias => actual.includes(alias))) return;
     }
