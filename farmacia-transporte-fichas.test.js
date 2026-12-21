@@ -14,7 +14,15 @@ const perguntas=[
  'Me mostra a ficha da linha 28.',
  'A linha 52 opera aos sábados?',
  'Horário do serviço 90',
- 'A linha 10 funciona amanhã?'
+ 'A linha 10 funciona amanhã?',
+ 'Qual horário da 46?',
+ 'A 46 passa de madrugada?',
+ 'Qual o primeiro ônibus da linha 46?',
+ 'Qual é a tabela de horários do BRT 46?',
+ 'A linha 46 circula no feriado?',
+ 'Tem ônibus 46 à noite?',
+ 'Até quando a linha 46 funciona?',
+ 'Me diga o horário de operação da linha 46.'
 ];
 for(const q of perguntas)assert.ok(L.responder(q),q);
 assert.match(L.responder('A linha 46 roda hoje?').html,/Referência para hoje/);
