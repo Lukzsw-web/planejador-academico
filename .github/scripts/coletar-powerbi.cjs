@@ -91,8 +91,8 @@ function adicionar(cubo,extras,dec,intervalo){
  cubo.chunks++;if(!dec.linhas.length)return;
  if(!cubo.colunas){cubo.colunas=Object.keys(extras).map(k=>({chave:k,tipo:'texto'})).concat(dec.colunas.map(c=>({chave:dsr.chaveDe(c.nome),tipo:tipoDaColuna(c.tipo)})));cubo.colunas.forEach(c=>{cubo.dados[c.chave]=[];if(c.tipo!=='num'){cubo.dic[c.chave]=[];cubo.idx[c.chave]=new Map();}});}
  else {const esperadas=Object.keys(extras).map(k=>({chave:k,tipo:'texto'})).concat(dec.colunas.map(x=>({chave:dsr.chaveDe(x.nome),tipo:tipoDaColuna(x.tipo)})));if(esperadas.length!==cubo.colunas.length||esperadas.some((x,i)=>x.chave!==cubo.colunas[i].chave||x.tipo!==cubo.colunas[i].tipo))throw new Error('Cubo '+cubo.nome+': esquema ou ordem das colunas mudou entre janelas.');}
- const nExtras=Object.keys(extras).length,nDims=(cubo.def.dims||[]).length,nMedidas=(cubo.def.medidas||[]).length;
- if(dec.colunas.length!==nDims+nMedidas)throw new Error('Cubo '+cubo.nome+': quantidade de colunas recebidas ('+dec.colunas.length+') difere das dimensões e medidas solicitadas ('+(nDims+nMedidas)+').');
+ const nExtras=Object.keys(extras).length,nMedidas=Array.isArray(cubo.def.medidas)?cubo.def.medidas.length:0,nDims=Array.isArray(cubo.def.dims)?cubo.def.dims.length:dec.colunas.length-nMedidas;
+ if(nDims<0||(Array.isArray(cubo.def.dims)&&Array.isArray(cubo.def.medidas)&&dec.colunas.length!==nDims+nMedidas))throw new Error('Cubo '+cubo.nome+': quantidade de colunas recebidas ('+dec.colunas.length+') difere das dimensões e medidas solicitadas ('+(nDims+nMedidas)+').');
  function codificar(chave,v){if(v===null||v===undefined)return -1;const m=cubo.idx[chave];let i=m.get(v);if(i===undefined){i=cubo.dic[chave].length;cubo.dic[chave].push(v);m.set(v,i);}return i;}
  dec.linhas.forEach((lin,nLinha)=>{
   if(!Array.isArray(lin)||lin.length!==dec.colunas.length)throw new Error('Cubo '+cubo.nome+': linha '+nLinha+' tem '+(lin&&lin.length)+' valores; esperado '+dec.colunas.length+'.');
