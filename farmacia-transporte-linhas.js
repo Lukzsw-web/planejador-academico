@@ -79,7 +79,7 @@
   var querDef=/\b(o que e|que significa|significado|explique|defina|diferenca|como funciona|quais sao os tipos)\b/.test(n);
   if(querDef&&/servico|parador|expresso|semidireto|direto|conexao|semiexecutivo/.test(n)&&!defs.length)defs=Object.keys(glossario);
   if(querDef&&defs.length){
-   var items=defs.map(function(k){return '<div class="ft-detail-group"><strong>'+esc(k)+'</strong><p>'+esc(glossario[k])+'</p></div>';}).join('');
+   var items=defs.map(function(k){return '<div class="ft-detail-group"><strong>'+esc(k.charAt(0).toUpperCase()+k.slice(1))+'</strong><p>'+esc(glossario[k])+'</p></div>';}).join('');
    return {id:'topic',html:'<section class="ft-report"><div class="ft-eyebrow">GUIA DE SERVIÇOS · BRT</div><div class="ft-report-title">Tipos de serviço</div><div class="ft-details">'+items+'</div></section>',chips:[]};
   }
   if(m){
