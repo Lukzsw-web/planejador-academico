@@ -1,0 +1,59 @@
+/* FarmacIA — interpretação e consulta dos dados Jaé/Power BI.
+ * A análise numérica é feita pelo endpoint determinístico; a IA não calcula nem inventa métricas.
+ */
+(function(root){
+  'use strict';
+  var MESES={janeiro:1,fevereiro:2,marco:3,abril:4,maio:5,junho:6,julho:7,agosto:8,setembro:9,outubro:10,novembro:11,dezembro:12};
+  function norm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
+  function pad(n){return String(n).padStart(2,'0');}
+  function hojeSP(){var a=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()),o={};a.forEach(function(x){o[x.type]=x.value;});return o.year+'-'+o.month+'-'+o.day;}
+  function periodo(raw){
+    var n=norm(raw),h=hojeSP(),m=/\b(de\s+)?(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\s+(?:a|ate)\s+(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\s+(?:de\s+)?(20\d{2})\b/.exec(n);
+    if(m){var a=MESES[m[2]],b=MESES[m[3]],y=Number(m[4]),y2=y;if(b<a)y2++;return {de:y+'-'+pad(a)+'-01',ate:y2+'-'+pad(b)+'-'+pad(new Date(Date.UTC(y2,b,0)).getUTCDate())};}
+    m=/\b(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\s+(?:de\s+)?(20\d{2})\b/.exec(n);
+    if(m){var mm=MESES[m[1]],yy=Number(m[2]);return {de:yy+'-'+pad(mm)+'-01',ate:yy+'-'+pad(mm)+'-'+pad(new Date(Date.UTC(yy,mm,0)).getUTCDate())};}
+    m=/\b(20\d{2})-(\d{2})-(\d{2})\s*(?:a|ate|\-|ate)\s*(20\d{2})-(\d{2})-(\d{2})\b/.exec(n);
+    if(m)return {de:m[1]+'-'+m[2]+'-'+m[3],ate:m[4]+'-'+m[5]+'-'+m[6]};
+    return {de:h.slice(0,7)+'-01',ate:h};
+  }
+  function detectar(raw){
+    var n=norm(raw);
+    if(!/(jae|passageir|linha|linhas|servico|onibus|brt|metro|estacao|terminal|integrac)/.test(n))return null;
+    if(/estac|terminal/.test(n)){
+      if(!/\b(brt|metro|metropolitano)\b/.test(n))return {tipo:'clarificar_estacao'};
+      return {tipo:'ranking_estacoes'};
+    }
+    var p=periodo(raw),linha=/\b(?:linha|servico)\s*(?:numero\s*)?(\d{1,5}[a-z]?)\b/i.exec(raw);
+    var ranking=/\b(top|ranking|rank|mais movimentad|mais passageir|que mais|maiores)\b/.test(n);
+    if(linha&&!ranking)return {tipo:'resumo_servico',servico:linha[1],operadora:/\bmob\s*rio\b/.test(n)?'MobRio':null,de:p.de,ate:p.ate};
+    if(ranking||/\b(quais|liste|listar)\s+linhas\b/.test(n))return {tipo:'ranking_servicos',limite:(/\b(\d{1,2})\s+(?:linhas|servicos)\b/.exec(n)||[])[1]||5,de:p.de,ate:p.ate};
+    return null;
+  }
+  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+  function fmt(n){return Number(n||0).toLocaleString('pt-BR',{maximumFractionDigits:1});}
+  function html(p){return '<p>'+p+'</p>';}
+  function endpoint(){
+    var cfg=root.Comunicados&&root.Comunicados.cfg;
+    return cfg&&cfg.url&&cfg.key?{url:String(cfg.url).replace(/\/+$/,'')+'/functions/v1/powerbi-jae-consultar',key:String(cfg.key)}:null;
+  }
+  async function consultar(q){
+    var c=endpoint();if(!c)return {id:'topic',html:html('A conexão com a consulta do Power BI ainda não está configurada.'),chips:[]};
+    var res=await fetch(c.url,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',apikey:c.key},body:JSON.stringify(q)});
+    var data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||'Não foi possível consultar o Power BI.');
+    if(data.disponivel===false)return {id:'topic',html:html(esc(data.mensagem)),chips:[]};
+    if(q.tipo==='resumo_servico'){
+      if(!data.found)return {id:'topic',html:html('Não encontrei registros para a linha '+esc(q.servico)+' no período informado. Verifique o número, a operadora e a cobertura da coleta.'),chips:[]};
+      var op=data.operators&&data.operators.length?data.operators.map(function(x){return esc(x.name)+' ('+fmt(x.passengers)+')';}).join(', '):'não identificada';
+      return {id:'topic',html:html('<strong>Linha '+esc(data.service)+'</strong> — '+esc(data.period.de)+' a '+esc(data.period.ate)+'.<br><strong>'+fmt(data.totalPassengers)+' passageiros</strong> no período.<br>Média por dia com operação: '+fmt(data.averagePerOperatingDay)+'.<br>Média por dia corrido: '+fmt(data.averagePerCalendarDay)+'.<br>Dias com registros: '+fmt(data.operatingDays)+' de '+fmt(data.period.diasCalendario)+'.<br>Operadora/consórcio: '+op+'.<br><small>Fonte: cubo diário do Power BI. A média por dia operacional considera apenas dias com registros.</small>'),chips:[]};
+    }
+    var rows=(data.ranking||[]).map(function(x,i){return (i+1)+'. **'+esc(x.service)+'** — '+fmt(x.passengers)+' passageiros ('+esc(x.operator||'operadora não identificada')+')';});
+    return {id:'topic',html:html('<strong>Linhas com maior movimento</strong> — '+esc(data.period.de)+' a '+esc(data.period.ate)+'.<br>'+rows.join('<br>')+'<br><small>Fonte: cubo diário do Power BI. Ranking por soma de passageiros no período.</small>'),chips:[]};
+  }
+  function interceptar(raw){
+    var q=detectar(raw);if(!q)return null;
+    if(q.tipo==='clarificar_estacao')return Promise.resolve({id:'topic',html:html('Você quer dados das estações do <strong>BRT</strong> ou do <strong>metrô</strong>?'),chips:[{label:'BRT',q:'Quero dados das estações do BRT'},{label:'Metrô',q:'Quero dados das estações do metrô'}]});
+    if(q.tipo==='ranking_estacoes')return consultar(q).catch(function(e){return {id:'topic',html:html('Não consegui consultar esse dado: '+esc(e.message)),chips:[]};});
+    return consultar(q).catch(function(e){return {id:'topic',html:html('Não consegui consultar os dados do transporte: '+esc(e.message)),chips:[]};});
+  }
+  root.FarmaTransporte={detectar:detectar,interceptar:interceptar,periodo:periodo};
+})(window);
