@@ -49,6 +49,7 @@
  function getRoute(n){
   if(/\b(tig\s*(?:x|\/|para)\s*gig|gentileza\s*(?:x|para)\s*galeao|galeao\s*(?:x|para)\s*gentileza)\b/.test(n))return fichas.find(function(x){return x.id==='TIGxGIG';});
   var m=/\b(?:linha|linhas|servico|onibus|brt|numero)\s*(?:de numero\s*)?(esp0?1|\d{1,3}|[ivxlcdm]{1,8})\b/.exec(n);
+  if(!m&&isScheduleQuery(n))m=/\b(?:horarios?|funcionamento|partidas?)\s+(?:(?:da|do|de)\s+)?(?:linha\s*)?(\d{1,3}|[ivxlcdm]{1,8})\b/.exec(n);
   if(!m&&isScheduleQuery(n))m=/\b(?:a|da|do|numero)\s*(\d{1,3}|[ivxlcdm]{1,8})\b/.exec(n);
   // Em perguntas de circulação, o número pode aparecer sem a palavra linha:
   // "hoje passa 46", "46 roda domingo", "tem 46 agora".
@@ -91,12 +92,26 @@
   }).join('');
   return fichaShell(f.id==='TIGxGIG'?'TIG x GIG':f.id,f.corredor,f.tipo,directions,f.nota||'');
  }
- function cardLegacy(l){
+ function stopKey(s){
+  var n=norm(s).replace(/\bterminal\b/g,'').trim(),p=/\(([^)]+)\)/.exec(n);
+  return p?p[1].trim():n;
+ }
+ function cardFromCatalog(l){
   var api=root.FarmaTransporteLinhas||{},c=api.corredores&&api.corredores[l.corredor];
-  var corridor=c?c.nome:String(l.corredor||'BRT').toUpperCase();
-  var schedule=String(l.horarios||'Horários não cadastrados.').split(' | ');
-  var directions='<section class="ft-ficha-direction"><h3>Programação de funcionamento</h3><ul>'+schedule.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></section>';
-  return fichaShell(l.id,corridor,l.servico||'BRT',directions,'');
+  var corredor=c?c.nome:String(l.corredor||'BRT').toUpperCase();
+  var origem=stopKey(l.origem),destino=stopKey(l.destino),sentidos=[[],[]];
+  String(l.horarios||'Horários não cadastrados.').split(/\s*\|\s*/).forEach(function(grupo){
+   grupo.split(/\s*;\s*/).forEach(function(item){
+    var n=norm(item),a=origem&&n.indexOf(origem)>=0,b=destino&&n.indexOf(destino)>=0;
+    if(a&&!b)sentidos[0].push(item);
+    else if(b&&!a)sentidos[1].push(item);
+    else {sentidos[0].push(item);sentidos[1].push(item);}
+   });
+  });
+  return card({id:l.id,corredor:corredor,tipo:l.servico,direcoes:[
+   [l.origem+' x '+l.destino,sentidos[0].length?sentidos[0]:['Horários não cadastrados.']],
+   [l.destino+' x '+l.origem,sentidos[1].length?sentidos[1]:['Horários não cadastrados.']]
+  ]});
  }
  function responder(raw){
   var n=norm(raw);
@@ -105,13 +120,14 @@
   if(!isScheduleQuery(n)&&! /\b(linha|servico|onibus|brt|ficha)\b/.test(n))return null;
   if(f)return {id:'topic',html:todayNote(n)+card(f),chips:[]};
   var api=root.FarmaTransporteLinhas||{};
-  var m=/\b(?:linha|linhas|servico|onibus|brt|numero)\s*(esp0?1|\d{1,3})\b/.exec(n);
-  if(!m&&isScheduleQuery(n))m=/\b(?:a|da|do|numero)\s*(esp0?1|\d{1,3})\b/.exec(n);
-  if(!m&&isScheduleQuery(n))m=/\b(?:passa|passam|tem|ha|existe|circula|roda|opera|funciona|vai)\s+(?:a\s+)?(esp0?1|\d{1,3})\b/.exec(n);
-  if(!m&&isScheduleQuery(n))m=/\b(esp0?1|\d{1,3})\s+(?:passa|passam|circula|roda|opera|funciona|esta)\b/.exec(n);
+  var m=/\b(?:linha|linhas|servico|onibus|brt|numero)\s*(?:de numero\s*)?(esp0?1|\d{1,3})\b/.exec(n)||
+        /\b(?:horarios?|funcionamento|partidas?)\s+(?:(?:da|do|de)\s+)?(?:linha\s*)?(esp0?1|\d{1,3})\b/.exec(n)||
+        /\b(?:a|da|do|numero)\s*(esp0?1|\d{1,3})\b/.exec(n)||
+        /\b(?:passa|passam|tem|ha|existe|circula|roda|opera|funciona|vai)\s+(?:a\s+)?(esp0?1|\d{1,3})\b/.exec(n)||
+        /\b(esp0?1|\d{1,3})\s+(?:passa|passam|circula|roda|opera|funciona|esta)\b/.exec(n);
   if(m){
-   var id=m[1].toUpperCase(),legacy=(api.linhas||[]).find(function(x){return x.id===id;});
-   if(legacy)return {id:'topic',html:todayNote(n)+cardLegacy(legacy),chips:[]};
+   var id=m[1].toUpperCase(),linha=(api.linhas||[]).find(function(x){return x.id===id;});
+   if(linha)return {id:'topic',html:todayNote(n)+cardFromCatalog(linha),chips:[]};
   }
   return null;
  }
@@ -121,12 +137,10 @@
   var n=norm(raw);
   if(isPassengerQuery(n))return previousResponder(raw);
   var own=responder(raw);
-  if(own)return own;
-  if(isScheduleQuery(n)){
-   var m=/\b(?:linha|linhas|servico|onibus|brt|numero)\s*(\d{1,3})\b/.exec(n);
-   if(!m)m=/\b(?:a|da|do)\s*(\d{1,3})\b/.exec(n);
-   if(m){var legacy=previousResponder('linha '+m[1]);if(legacy)return legacy;}
-  }
+  if(own){previousResponder(raw);return own;}
+  // Consultas operacionais não retornam mais os cartões genéricos antigos.
+  // Se não houver linha reconhecida, não há fallback para o renderizador legado.
+  if(isScheduleQuery(n)){previousResponder(raw);return null;}
   return previousResponder(raw);
  }
  previous.responder=responderAmplo;
