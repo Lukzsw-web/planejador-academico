@@ -2101,6 +2101,14 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
         }
         var finish = finishNota;
         // Camada v2 (farmacia-ia.js): pode assumir perguntas de conteúdo (RAG + IA online) e devolve uma Promise.
+        var transporte = window.FarmaTransporte && window.FarmaTransporte.interceptar(qc);
+        if (transporte && typeof transporte.then === 'function') {
+          transporte.then(function (rt) { finish(rt || res); }, function (et) {
+            console.warn('FarmacIA transporte:', et);
+            finish(res);
+          });
+          return;
+        }
         var orq = window.FarmaMod && window.FarmaMod.orquestrador, pending = null;
         try { pending = orq && !(viaIA && awaiting) ? orq.interceptar(qc, viaIA ? { id: 'unknown', html: res.html, chips: res.chips, forcarIA: true } : res) : null; } catch (err2) { console.warn('FarmacIA v2:', err2); pending = null; }
         if (pending && typeof pending.then === 'function') {
