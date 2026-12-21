@@ -6,6 +6,16 @@ name: Coletar dados do relatório Power BI (Jaé)
 # MODO = sondagem  -> só reconhecimento (rápido: minutos)
 # MODO = completo  -> sondagem + catálogos + todos os cubos (pode levar de 20 a 60 min)
 on:
+  # Reexecuta a coleta real quando o decodificador ou o coletor muda em main.
+  # Assim, uma alteração no parser é validada com o relatório vivo, não só com fixtures.
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/scripts/powerbi-dsr.cjs'
+      - '.github/scripts/powerbi-consulta.cjs'
+      - '.github/scripts/coletar-powerbi.cjs'
+      - '.github/workflows/coletar-powerbi.yml'
   schedule:
     - cron: '0 14 * * *'
       timezone: 'America/Sao_Paulo'

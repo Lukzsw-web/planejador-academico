@@ -75,24 +75,16 @@ function decodificar(resposta, indice) {
       const dn = esquema[i].DN;
       if (dn) {
         const d = dicts[dn];
-        // O Power BI pode serializar índices DSR como strings decimais (ex.: "76").
-        // Normalize apenas inteiros decimais estritos; nunca converta tokens ou valores arbitrários.
-        const indice = typeof v === 'number' ? v :
-          (typeof v === 'string' && /^(0|[1-9]\d*)$/.test(v) ? Number(v) : NaN);
-        if (!Array.isArray(d) || !Number.isSafeInteger(indice) || indice < 0 || indice >= d.length) {
-          const tamanhos = {};
-          Object.keys(dicts).forEach(function (k) { tamanhos[k] = Array.isArray(dicts[k]) ? dicts[k].length : null; });
-          const erro = new Error('Linha ' + nLinha + ': índice ' + v + ' fora do dicionário ' + dn + ' (tamanho: ' + (Array.isArray(d) ? d.length : 'ausente/inválido') + ').');
-          erro.diagnostico = {
-            tipo: 'indice_dicionario_invalido', linha: nLinha, indice: v, dicionario: dn,
-            tamanhoDicionario: Array.isArray(d) ? d.length : null, tamanhosDicionarios: tamanhos,
-            quantidadeDS: (dados.dsr.DS || []).length, quantidadePH: (ds.PH || []).length,
-            chavesPH: ph ? Object.keys(ph) : [], esquema: esquema,
-            linhaDSR: lin, descriptorSelect: (dados.descriptor && dados.descriptor.Select) || []
-          };
-          throw erro;
+        // O DSR limita cada ValueDict aos primeiros 100 valores distintos.
+        // Strings e números fora da faixa do dicionário são valores brutos em C.
+        // Só um inteiro dentro dos limites pode ser interpretado como índice.
+        if (typeof v === 'string') return converter(v, esquema[i].T);
+        if (typeof v === 'number') {
+          if (Array.isArray(d) && Number.isSafeInteger(v) && v >= 0 && v < d.length) return d[v];
+          // Colunas T=1 são textuais: IDs numéricos brutos precisam continuar strings.
+          return esquema[i].T === 1 ? String(v) : converter(v, esquema[i].T);
         }
-        return d[indice];
+        throw new Error('Linha ' + nLinha + ': valor categórico bruto inválido para ' + dn + '.');
       }
       return converter(v, esquema[i].T);
     }));
