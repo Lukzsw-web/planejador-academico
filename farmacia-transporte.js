@@ -51,7 +51,7 @@
   }
   function interceptar(raw){
     var q=detectar(raw);if(!q)return null;
-    if(q.tipo==='clarificar_estacao'){var brt=String(raw).replace(/\bestacoes?\b/i,'estações do BRT'),metro=String(raw).replace(/\bestacoes?\b/i,'estações do metrô');return Promise.resolve({id:'topic',html:html('Você quer dados das estações do <strong>BRT</strong> ou do <strong>metrô</strong>?'),chips:[{label:'BRT',q:brt},{label:'Metrô',q:metro}]});}
+    if(q.tipo==='clarificar_estacao'){var brt=String(raw).replace(/estaç(?:ão|ões)|estac(?:ao|oes)/i,'estações do BRT'),metro=String(raw).replace(/estaç(?:ão|ões)|estac(?:ao|oes)/i,'estações do metrô');return Promise.resolve({id:'topic',html:html('Você quer dados das estações do <strong>BRT</strong> ou do <strong>metrô</strong>?'),chips:[{label:'BRT',q:brt},{label:'Metrô',q:metro}]});}
     if(q.tipo==='ranking_estacoes')return consultar(q).catch(function(e){return {id:'topic',html:html('Não consegui consultar esse dado: '+esc(e.message)),chips:[]};});
     return consultar(q).catch(function(e){return {id:'topic',html:html('Não consegui consultar os dados do transporte: '+esc(e.message)),chips:[]};});
   }
