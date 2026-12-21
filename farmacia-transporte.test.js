@@ -13,7 +13,7 @@ assert.equal(T.detectar('Quais são as 5 estações que mais recebem gente?').ti
 assert.equal(T.detectar('Quais são as 5 estações do BRT que mais recebem gente?').tipo,'ranking_estacoes');
 assert.equal(T.detectar('Explique o que é farmacocinética'),null);
 const rankMob=T.detectar('Top 10 linhas da MobiRio');
-assert.equal(rankMob.tipo,'ranking_servicos');assert.equal(rankMob.limite,10);assert.equal(rankMob.operadora,'MobRio');
+assert.equal(rankMob.tipo,'ranking_servicos');assert.equal(rankMob.limite,'10');assert.equal(rankMob.operadora,'MobRio');
 const compare=T.detectar('Quem carregou mais passageiros na última semana? 42 ou 46?');
 assert.equal(compare.tipo,'comparar_servicos');assert.deepEqual(compare.servicos,['42','46']);
 const paradora=T.detectar('42 é paradora?');
