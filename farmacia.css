@@ -1533,3 +1533,60 @@ html.dark .farma-pop-item.is-perigo { color: #FF8A80; }
 .fg-bv small { margin-left: .25rem; font-size: .68rem; font-weight: 600; color: var(--pa-muted); }
 html.no-anim .fg-bar, html.no-anim .fg-d, html.no-anim .fg-seta { transition: none; }
 @media (prefers-reduced-motion: reduce) { .fg-bar, .fg-d, .fg-seta { transition: none; } }
+
+
+/* FarmacIA — cartões analíticos do módulo de transporte */
+#modal-farmacia .ft-report {
+  width: 100%; min-width: 0; margin: .35rem 0 .65rem; padding: .95rem;
+  border: 1px solid var(--pa-line, #dce5df); border-radius: 16px;
+  background: var(--pa-surface, #fff); color: var(--pa-ink, #173b2c);
+  line-height: 1.45; overflow: hidden;
+}
+#modal-farmacia .ft-report-head { display:flex; align-items:flex-start; justify-content:space-between; gap:.7rem; flex-wrap:wrap; margin-bottom:.85rem; }
+#modal-farmacia .ft-eyebrow { color:var(--pa-primary, #16734d); font-size:.65rem; font-weight:850; letter-spacing:.09em; }
+#modal-farmacia .ft-report-title { margin-top:.18rem; font-size:1.2rem; line-height:1.25; font-weight:850; letter-spacing:-.025em; }
+#modal-farmacia .ft-period { margin-top:.22rem; color:var(--pa-muted, #64756b); font-size:.8rem; font-weight:600; }
+#modal-farmacia .ft-source-tag { flex:0 0 auto; padding:.28rem .55rem; border:1px solid var(--pa-line, #dce5df); border-radius:999px; color:var(--pa-muted, #64756b); background:var(--pa-surface-soft, #f4f7f4); font-size:.65rem; font-weight:750; }
+#modal-farmacia .ft-total-card { padding:.9rem; border:1px solid var(--pa-line, #dce5df); border-radius:13px; background:var(--pa-surface-soft, #f4f7f4); }
+#modal-farmacia .ft-total-label { color:var(--pa-muted, #64756b); font-size:.67rem; font-weight:850; letter-spacing:.07em; }
+#modal-farmacia .ft-total-value { margin-top:.1rem; color:var(--pa-primary, #16734d); font-size:clamp(2rem, 8vw, 2.65rem); font-weight:900; line-height:1.12; letter-spacing:-.055em; font-variant-numeric:tabular-nums; }
+#modal-farmacia .ft-total-caption { margin-top:.22rem; color:var(--pa-muted, #64756b); font-size:.73rem; }
+#modal-farmacia .ft-kpi-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; margin-top:.6rem; }
+#modal-farmacia .ft-kpi { display:flex; flex-direction:column; align-items:flex-start; min-width:0; gap:.2rem; padding:.72rem; border:1px solid var(--pa-line, #dce5df); border-radius:12px; background:var(--pa-surface, #fff); }
+#modal-farmacia .ft-kpi-label { color:var(--pa-muted, #64756b); font-size:.7rem; font-weight:750; line-height:1.35; }
+#modal-farmacia .ft-kpi-value { font-size:1.25rem; font-weight:850; line-height:1.2; font-variant-numeric:tabular-nums; }
+#modal-farmacia .ft-kpi-caption { color:var(--pa-muted, #64756b); font-size:.64rem; line-height:1.35; }
+#modal-farmacia .ft-coverage { margin-top:.8rem; }
+#modal-farmacia .ft-coverage-head { display:flex; justify-content:space-between; gap:.5rem; color:var(--pa-ink, #173b2c); font-size:.76rem; }
+#modal-farmacia .ft-coverage-head strong { font-variant-numeric:tabular-nums; }
+#modal-farmacia .ft-coverage-track { height:7px; margin-top:.42rem; overflow:hidden; border-radius:99px; background:var(--pa-surface-soft, #edf2ee); }
+#modal-farmacia .ft-coverage-track span { display:block; height:100%; border-radius:inherit; background:var(--pa-primary, #16734d); }
+#modal-farmacia .ft-coverage-caption { margin-top:.25rem; color:var(--pa-muted, #64756b); font-size:.65rem; }
+#modal-farmacia .ft-operator { display:flex; justify-content:space-between; align-items:center; gap:.6rem; margin-top:.75rem; padding:.62rem 0; border-top:1px solid var(--pa-line, #dce5df); border-bottom:1px solid var(--pa-line, #dce5df); }
+#modal-farmacia .ft-operator-label { color:var(--pa-muted, #64756b); font-size:.73rem; }
+#modal-farmacia .ft-operator strong { text-align:right; font-size:.8rem; font-weight:800; }
+#modal-farmacia .ft-insight { display:flex; align-items:flex-start; gap:.5rem; margin-top:.7rem; padding:.65rem .7rem; border-radius:10px; background:var(--pa-surface-soft, #f4f7f4); color:var(--pa-ink, #173b2c); font-size:.74rem; }
+#modal-farmacia .ft-insight-mark { display:grid; place-items:center; flex:0 0 17px; width:17px; height:17px; border-radius:50%; background:var(--pa-primary-soft, #e3f1e8); color:var(--pa-primary, #16734d); font-size:.68rem; font-weight:900; }
+#modal-farmacia .ft-footnote { margin-top:.75rem; color:var(--pa-muted, #64756b); font-size:.65rem; line-height:1.45; }
+#modal-farmacia .ft-details { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem; margin-top:.8rem; padding-top:.75rem; border-top:1px solid var(--pa-line, #dce5df); }
+#modal-farmacia .ft-detail-group { min-width:0; }
+#modal-farmacia .ft-detail-group > strong { display:block; margin-bottom:.35rem; font-size:.72rem; }
+#modal-farmacia .ft-detail-list { display:grid; gap:.3rem; }
+#modal-farmacia .ft-detail-row { display:flex; justify-content:space-between; gap:.4rem; color:var(--pa-muted, #64756b); font-size:.67rem; }
+#modal-farmacia .ft-detail-row > strong { color:var(--pa-ink, #173b2c); text-align:right; white-space:nowrap; }
+#modal-farmacia .ft-detail-row small { color:var(--pa-muted, #64756b); font-size:.62rem; font-weight:600; }
+#modal-farmacia .ft-detail-total { font-size:.85rem; font-weight:850; }
+#modal-farmacia .ft-detail-muted { margin-top:.18rem; color:var(--pa-muted, #64756b); font-size:.66rem; }
+#modal-farmacia .ft-ranking { display:grid; gap:.45rem; margin-top:.8rem; }
+#modal-farmacia .ft-rank-row { display:flex; align-items:center; gap:.6rem; min-width:0; padding:.62rem .65rem; border:1px solid var(--pa-line, #dce5df); border-radius:10px; }
+#modal-farmacia .ft-rank-position { color:var(--pa-primary, #16734d); font-size:.7rem; font-weight:900; font-variant-numeric:tabular-nums; }
+#modal-farmacia .ft-rank-main { display:grid; min-width:0; flex:1 1 auto; gap:.08rem; }
+#modal-farmacia .ft-rank-main strong { font-size:.78rem; }
+#modal-farmacia .ft-rank-main small { color:var(--pa-muted, #64756b); font-size:.65rem; }
+#modal-farmacia .ft-rank-value { flex:0 0 auto; text-align:right; font-size:.78rem; font-variant-numeric:tabular-nums; }
+#modal-farmacia .ft-rank-value small { display:block; color:var(--pa-muted, #64756b); font-size:.61rem; font-weight:600; }
+@media (max-width: 420px) {
+  #modal-farmacia .ft-report { padding:.78rem; border-radius:13px; }
+  #modal-farmacia .ft-details { grid-template-columns:1fr; }
+  #modal-farmacia .ft-kpi { padding:.62rem; }
+}
