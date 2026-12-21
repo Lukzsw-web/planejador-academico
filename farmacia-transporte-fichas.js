@@ -50,6 +50,10 @@
   if(/\b(tig\s*(?:x|\/|para)\s*gig|gentileza\s*(?:x|para)\s*galeao|galeao\s*(?:x|para)\s*gentileza)\b/.test(n))return fichas.find(function(x){return x.id==='TIGxGIG';});
   var m=/\b(?:linha|linhas|servico|onibus|brt|numero)\s*(?:de numero\s*)?(esp0?1|\d{1,3}|[ivxlcdm]{1,8})\b/.exec(n);
   if(!m&&isScheduleQuery(n))m=/\b(?:a|da|do|numero)\s*(\d{1,3}|[ivxlcdm]{1,8})\b/.exec(n);
+  // Em perguntas de circulação, o número pode aparecer sem a palavra linha:
+  // "hoje passa 46", "46 roda domingo", "tem 46 agora".
+  if(!m&&isScheduleQuery(n))m=/\b(?:passa|passam|tem|ha|existe|circula|roda|opera|funciona|vai)\s+(?:a\s+)?(\d{1,3}|[ivxlcdm]{1,8})\b/.exec(n);
+  if(!m&&isScheduleQuery(n))m=/\b(\d{1,3}|[ivxlcdm]{1,8})\s+(?:passa|passam|circula|roda|opera|funciona|esta)\b/.exec(n);
   if(!m&&/^\s*\d{1,3}\s*$/.test(n))return null;
   if(!m)return null;
   var rawId=m[1].toUpperCase();
