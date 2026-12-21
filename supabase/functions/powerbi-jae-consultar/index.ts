@@ -173,62 +173,77 @@ function serviceSummary(cube: Record<string, any>, files: Record<string, Uint8Ar
     denominator: { averagePerOperatingDay: "total ÷ dias com registros", averagePerCalendarDay: "total ÷ dias corridos" },
   };
 }
-function rankServices(cube: Record<string, any>, body: Record<string, any>, p: Record<string, any>) {
+function catalogEntries(catalog: Record<string, any>, p: Record<string, any>, tableType: "routes" | "stops") {
+  const map = new Map<string, Record<string, any>>();
+  eachRow(catalog, r => {
+    if (r.tabela_origem_gtfs !== tableType) return;
+    const id = String(r.id_servico_jae ?? "").trim();
+    if (!id) return;
+    const from = typeof r.data_inicio_vigencia === "string" ? r.data_inicio_vigencia : "0000-01-01";
+    const to = typeof r.data_fim_vigencia === "string" ? r.data_fim_vigencia : "9999-12-31";
+    if (from > p.ate || to < p.de) return;
+    const previous = map.get(id);
+    if (!previous || String(previous.data_inicio_vigencia ?? "") < from) map.set(id, r);
+  });
+  return map;
+}
+function rankServices(cube: Record<string, any>, catalog: Record<string, any>, body: Record<string, any>, p: Record<string, any>) {
   const limit = Math.max(1, Math.min(20, Number(body.limite) || 5));
+  const routeCatalog = catalogEntries(catalog, p, "routes");
   const map = new Map<string, Record<string, any>>();
   eachRow(cube, r => {
     if (typeof r.Data !== "string" || r.Data < p.de || r.Data > p.ate) return;
     if (body.modo && !norm(r.modo).includes(norm(body.modo))) return;
     if (body.operadora) {
-      const wanted = norm(body.operadora).replace(/\s/g, "");
-      const actual = norm(r.consorcio).replace(/\s/g, "");
-      const aliases = wanted === "mobrio" ? ["mobrio", "mobirio"] : [wanted];
-      if (!aliases.some(alias => actual.includes(alias))) return;
+      const wanted = norm(body.operadora).replace(/\\s/g, "");
+      const actual = norm(r.consorcio).replace(/\\s/g, "");
+      const aliases = wanted === "mobrio" ? ["mobirio"] : [wanted];
+      if (!aliases.includes(actual)) return;
     }
-    const service = String(r.servico ?? r.id_servico_jae ?? "").trim(); if (!service) return;
+    const id = String(r.id_servico_jae ?? "").trim(), catalogRow = routeCatalog.get(id);
+    if (body.entidade === "linha" && !catalogRow) return;
+    const service = String(catalogRow?.servico_jae ?? r.servico ?? r.id_servico_jae ?? "").trim();
+    if (!service) return;
+    const description = String(catalogRow?.descricao_servico_jae ?? catalogRow?.descricao_servico ?? "").trim();
     const n = Number(r["Qtde Passageiros"]); if (!Number.isFinite(n)) return;
-    const k = [r.modo, r.consorcio, r.id_servico_jae, service].join("|");
-    if (!map.has(k)) map.set(k, { service, serviceId: r.id_servico_jae ?? null, mode: r.modo ?? null, operator: r.consorcio ?? null, passengers: 0, days: new Set<string>() });
+    const k = [r.modo, r.consorcio, id, service].join("|");
+    if (!map.has(k)) map.set(k, { service, serviceId: id || null, description, mode: r.modo ?? null, operator: r.consorcio ?? null, passengers: 0, days: new Set<string>() });
     const item = map.get(k)!; item.passengers += n; item.days.add(r.Data);
   });
-  const ranking = Array.from(map.values()).map(x => ({ service: x.service, serviceId: x.serviceId, mode: x.mode, operator: x.operator, passengers: x.passengers, operatingDays: x.days.size })).sort((a,b) => b.passengers-a.passengers).slice(0, limit);
-  return { period: p, ranking, totalServices: map.size, source: "diario_servico" };
+  const ranking = Array.from(map.values()).map(x => ({ service: x.service, serviceId: x.serviceId, description: x.description || null, mode: x.mode, operator: x.operator, passengers: x.passengers, operatingDays: x.days.size })).sort((a,b) => b.passengers-a.passengers).slice(0, limit);
+  return { period: p, ranking, totalServices: map.size, source: "diario_servico + cat_cadastro_servicos" };
 }
 function rankTerminals(cube: Record<string, any>, catalog: Record<string, any>, body: Record<string, any>, p: Record<string, any>) {
-  const labels = new Map<string, { code: string; name: string }>();
-  eachRow(catalog, r => {
-    if (norm(r.modo) !== "brt" || norm(r.consorcio) !== "mobirio") return;
-    const id = String(r.id_servico_jae ?? "").trim();
-    const name = String(r.descricao_servico ?? r.nome_completo_servico ?? "").trim();
-    if (id && name) labels.set(id, { code: String(r.servico ?? ""), name });
-  });
+  const stops = catalogEntries(catalog, p, "stops");
   const map = new Map<string, { name: string; code: string; total: number; days: Set<string> }>();
   eachRow(cube, r => {
     if (typeof r.Data !== "string" || r.Data < p.de || r.Data > p.ate) return;
     if (norm(r.modo) !== "brt" || norm(r.consorcio) !== "mobirio") return;
-    const id = String(r.id_servico_jae ?? "").trim(), label = labels.get(id);
+    const id = String(r.id_servico_jae ?? "").trim(), label = stops.get(id);
     if (!label) return;
+    const name = String(label.descricao_servico_jae ?? label.descricao_servico ?? label.servico_jae ?? "").trim();
+    const code = String(label.servico_jae ?? label.servico ?? "").trim();
+    if (!name) return;
     const value = Number(r["Qtde Passageiros"]); if (!Number.isFinite(value)) return;
-    if (!map.has(id)) map.set(id, { name: label.name, code: label.code, total: 0, days: new Set<string>() });
+    if (!map.has(id)) map.set(id, { name, code, total: 0, days: new Set<string>() });
     const item = map.get(id)!; item.total += value; item.days.add(r.Data);
   });
   const ranking = Array.from(map.entries()).map(([id, x]) => ({ id, terminal: x.name, code: x.code, passengers: x.total, operatingDays: x.days.size }))
     .sort((a,b) => b.passengers-a.passengers).slice(0, Math.max(1, Math.min(20, Number(body.limite) || 10)));
-  return { period: p, ranking, totalTerminals: map.size, source: "diario_servico + cat_servicos_fato" };
+  return { period: p, ranking, totalTerminals: map.size, source: "diario_servico + cat_cadastro_servicos (stops)" };
 }
 function terminalSummary(cube: Record<string, any>, catalog: Record<string, any>, body: Record<string, any>, p: Record<string, any>) {
   const query = norm(body.terminal);
   if (!query) throw new Error("Informe o terminal que deseja consultar.");
+  const stops = catalogEntries(catalog, p, "stops");
   const candidates: Array<{ id: string; code: string; name: string }> = [];
-  eachRow(catalog, r => {
-    if (norm(r.modo) !== "brt" || norm(r.consorcio) !== "mobirio") return;
-    const id = String(r.id_servico_jae ?? "").trim(), code = String(r.servico ?? "").trim();
-    const name = String(r.descricao_servico ?? "").trim();
-    if (!id || !name || !/^T[A-Z]/i.test(code)) return;
-    if (norm(name).includes(query) || norm(code) === query) candidates.push({ id, code, name });
+  stops.forEach((r, id) => {
+    const code = String(r.servico_jae ?? r.servico ?? "").trim();
+    const name = String(r.descricao_servico_jae ?? r.descricao_servico ?? "").trim();
+    if (name && (norm(name).includes(query) || norm(code) === query)) candidates.push({ id, code, name });
   });
-  if (!candidates.length) return { found: false, terminal: body.terminal, period: p, reason: "Não encontrei um terminal BRT correspondente no catálogo do Power BI." };
-  candidates.sort((a,b) => Number(norm(a.name).includes(query)) - Number(norm(b.name).includes(query)) || a.name.localeCompare(b.name));
+  if (!candidates.length) return { found: false, terminal: body.terminal, period: p, reason: "Não encontrei um terminal/estação correspondente no catálogo de pontos do BRT." };
+  candidates.sort((a,b) => Number(norm(b.name).includes(query)) - Number(norm(a.name).includes(query)) || a.name.localeCompare(b.name));
   const selected = candidates[0];
   let total = 0; const days = new Set<string>();
   eachRow(cube, r => {
@@ -237,7 +252,7 @@ function terminalSummary(cube: Record<string, any>, catalog: Record<string, any>
     const value = Number(r["Qtde Passageiros"]); if (!Number.isFinite(value)) return;
     total += value; days.add(r.Data);
   });
-  if (!days.size) return { found: false, terminal: selected.name, period: p, reason: "O terminal existe no catálogo, mas não possui registros no período solicitado." };
+  if (!days.size) return { found: false, terminal: selected.name, period: p, reason: "O ponto existe no catálogo, mas não possui registros no período solicitado." };
   return { found: true, terminal: selected.name, code: selected.code, period: p, totalPassengers: total, operatingDays: days.size,
     averagePerOperatingDay: total / days.size, averagePerCalendarDay: total / p.diasCalendario };
 }
@@ -281,11 +296,12 @@ Deno.serve(async req => {
     const files = await cachedZip(url, key, row);
     let resultado: Record<string, any>;
     const diario = cubeFrom(files, "diario_servico");
+    const catalogo = cubeFrom(files, "cat_cadastro_servicos");
     if (body.tipo === "resumo_servico") resultado = serviceSummary(diario, files, body, p);
-    else if (body.tipo === "ranking_servicos") resultado = rankServices(diario, body, p);
+    else if (body.tipo === "ranking_servicos") resultado = rankServices(diario, catalogo, body, p);
     else if (body.tipo === "comparar_servicos") resultado = compareServices(diario, body, p);
-    else if (body.tipo === "ranking_terminais") resultado = rankTerminals(diario, cubeFrom(files, "cat_servicos_fato"), body, p);
-    else if (body.tipo === "metricas_terminal") resultado = terminalSummary(diario, cubeFrom(files, "cat_servicos_fato"), body, p);
+    else if (body.tipo === "ranking_terminais") resultado = rankTerminals(diario, catalogo, body, p);
+    else if (body.tipo === "metricas_terminal") resultado = terminalSummary(diario, catalogo, body, p);
     else return json({ error: "Tipo de consulta não suportado." }, 400);
     return json({ ok: true, collectedAt: row.coletado_em, coverage: { from: row.periodo_inicio, to: row.periodo_fim }, ...resultado });
   } catch (e) {
