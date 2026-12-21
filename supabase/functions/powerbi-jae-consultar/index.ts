@@ -214,7 +214,7 @@ function rankServices(cube: Record<string, any>, catalog: Record<string, any>, b
   return { period: p, ranking, totalServices: map.size, source: "diario_servico + cat_cadastro_servicos" };
 }
 function rankTerminals(cube: Record<string, any>, catalog: Record<string, any>, body: Record<string, any>, p: Record<string, any>) {
-  const stops = catalogEntries(catalog, p, "stops"), wantedOperator = norm(body.operadora).replace(/\\s/g, "");
+  const stops = catalogEntries(catalog, p, "stops"), operatorInput = norm(body.operadora).replace(/\\s/g, ""), wantedOperator = operatorInput === "mobrio" ? "mobirio" : operatorInput;
   const map = new Map<string, { name: string; code: string; operator: string; total: number; days: Set<string> }>();
   eachRow(cube, r => {
     if (typeof r.Data !== "string" || r.Data < p.de || r.Data > p.ate || norm(r.modo) !== "brt") return;
@@ -235,7 +235,7 @@ function rankTerminals(cube: Record<string, any>, catalog: Record<string, any>, 
   return { period: p, ranking, totalTerminals: map.size, source: "diario_servico + cat_cadastro_servicos (stops)" };
 }
 function terminalSummary(cube: Record<string, any>, catalog: Record<string, any>, body: Record<string, any>, p: Record<string, any>) {
-  const query = norm(body.terminal), wantedOperator = norm(body.operadora).replace(/\\s/g, "");
+  const query = norm(body.terminal), operatorInput = norm(body.operadora).replace(/\\s/g, ""), wantedOperator = operatorInput === "mobrio" ? "mobirio" : operatorInput;
   if (!query) throw new Error("Informe o terminal que deseja consultar.");
   const stops = catalogEntries(catalog, p, "stops");
   const candidates: Array<{ id: string; code: string; name: string }> = [];
