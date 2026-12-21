@@ -51,7 +51,7 @@
  r('60','transbrasil','Terminal Deodoro','Terminal Gentileza','Parador','Diariamente, 24 horas.'),
  r('61','transbrasil','Terminal Deodoro','Terminal Gentileza','Expresso','Dias úteis: Gentileza 05h–09h e 16h–19h05; Deodoro 05h–09h e 16h–19h25.'),
  r('70','transbrasil','Terminal BRT Metropolitano Pedro Fernandes','Terminal Gentileza','Parador','Diariamente, 24 horas.'),
- r('73','transbrasil','Terminal BRT Metropolitano Pedro Fernandes','Terminal Gentileza','Expresso','Dias úteis: Pedro Fernandes 05h–09h e 16h–19h; Gentileza 05h30–09h e 16h–19h30.'),
+ r('73','transbrasil','Terminal Margaridas','Terminal Gentileza','Expresso','Dias úteis: Margaridas 05h–09h e 16h–19h; Gentileza 05h30–09h e 16h–19h30.'),
  r('80','transbrasil','Penha','Terminal Gentileza','Parador','Diariamente, 24 horas.'),
  r('90','transbrasil','Terminal Aroldo Melodia (Fundão)','Terminal Gentileza','Parador','Seg–sex: 04h05–00h, nos dois sentidos. | Sábado e domingo: 04h–00h, nos dois sentidos.'),
  r('67','conexao','Terminal Campo Grande','Terminal Deodoro','Parador — Conexão BRT','Diariamente, 24 horas.'),
