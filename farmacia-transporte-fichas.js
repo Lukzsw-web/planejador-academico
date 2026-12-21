@@ -67,18 +67,43 @@
   var d=new Date(),day=weekdayLabel(d),date=d.toLocaleDateString('pt-BR');
   return '<p class="ft-ficha-today"><strong>Referência para hoje ('+esc(date)+'):</strong> '+(day==='segunda a sexta'?'dia útil':day)+'. A ficha mostra a programação prevista; não confirma a circulação em tempo real nem alterações extraordinárias.</p>';
  }
+ function accentFor(c){
+  var n=String(c||'').toLowerCase();
+  if(n.indexOf('transcarioca')>=0)return '#f28c28';
+  if(n.indexOf('transbrasil')>=0)return '#d94b43';
+  if(n.indexOf('transoeste')>=0)return '#2878b8';
+  if(n.indexOf('transolimpica')>=0)return '#279b58';
+  return '#f2c94c';
+ }
  function card(f){
   var directions=f.direcoes.map(function(d,i){
-   return '<section class="ft-ficha-direction" aria-label="Sentido '+(i+1)+'"><h3>'+esc(d[0])+'</h3><ul>'+d[1].map(function(s){return '<li>'+esc(s)+'</li>';}).join('')+'</ul></section>';
+   return '<section class="ft-ficha-direction" aria-label="Sentido '+(i+1)+'"><h3>'+esc(d[0])+'</h3><ul>'+d[1].map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></section>';
   }).join('');
-  return '<article class="ft-ficha-card" aria-label="Ficha de funcionamento da linha '+esc(f.id)+'"><header class="ft-ficha-heading"><span>FUNCIONAMENTO</span></header><div class="ft-ficha-corridor">'+esc(f.corredor)+'</div><div class="ft-ficha-layout"><div class="ft-ficha-number"><strong>'+esc(f.id==='TIGxGIG'?'TIG x GIG':f.id)+'</strong><span>'+esc(f.tipo)+'</span></div><div class="ft-ficha-directions">'+directions+(f.nota?'<p class="ft-ficha-note">'+esc(f.nota)+'</p>':'')+'</div></div><footer class="ft-ficha-footer">Horários reproduzidos da ficha fornecida.</footer></article>';
+  return '<article class="ft-ficha-card" style="--ficha-accent:'+accentFor(f.corredor)+'" aria-label="Ficha de funcionamento da linha '+esc(f.id)+'"><header class="ft-ficha-heading"><span>FUNCIONAMENTO</span></header><div class="ft-ficha-corridor">'+esc(f.corredor)+'</div><div class="ft-ficha-layout"><div class="ft-ficha-number"><strong>'+esc(f.id==='TIGxGIG'?'TIG x GIG':f.id)+'</strong><span>'+esc(f.tipo)+'</span></div><div class="ft-ficha-directions">'+directions+(f.nota?'<p class="ft-ficha-note">'+esc(f.nota)+'</p>':'')+'</div></div><footer class="ft-ficha-footer">Horários conforme a base cadastrada.</footer></article>';
+ }
+ function cardLegacy(l){
+  var api=root.FarmaTransporteLinhas||{},c=api.corredores&&api.corredores[l.corredor];
+  var corridor=c?c.nome:String(l.corredor||'BRT').toUpperCase();
+  var schedule=String(l.horarios||'Horários não cadastrados.').split(' | ');
+  var panel='<section class="ft-ficha-direction"><h3>'+esc(l.origem)+' → '+esc(l.destino)+'</h3><ul>'+schedule.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></section>';
+  return '<article class="ft-ficha-card" style="--ficha-accent:'+accentFor(corridor)+'" aria-label="Ficha de funcionamento da linha '+esc(l.id)+'"><header class="ft-ficha-heading"><span>FUNCIONAMENTO</span></header><div class="ft-ficha-corridor">'+esc(corridor)+'</div><div class="ft-ficha-layout"><div class="ft-ficha-number"><strong>'+esc(l.id)+'</strong><span>'+esc(l.servico||'BRT')+'</span></div><div class="ft-ficha-directions">'+panel+'</div></div><footer class="ft-ficha-footer">Horários conforme a base cadastrada.</footer></article>';
  }
  function responder(raw){
   var n=norm(raw);
   if(isPassengerQuery(n))return null;
   var f=getRoute(n);
-  if(!f||(!isScheduleQuery(n)&&!/\b(linha|servico|onibus|brt|ficha)\b/.test(n)))return null;
-  return {id:'topic',html:todayNote(n)+card(f),chips:[]};
+  if(!isScheduleQuery(n)&&! /\\b(linha|servico|onibus|brt|ficha)\\b/.test(n))return null;
+  if(f)return {id:'topic',html:todayNote(n)+card(f),chips:[]};
+  var api=root.FarmaTransporteLinhas||{};
+  var m=/\\b(?:linha|linhas|servico|onibus|brt|numero)\\s*(esp0?1|\\d{1,3})\\b/.exec(n);
+  if(!m&&isScheduleQuery(n))m=/\\b(?:a|da|do|numero)\\s*(esp0?1|\\d{1,3})\\b/.exec(n);
+  if(!m&&isScheduleQuery(n))m=/\\b(?:passa|passam|tem|ha|existe|circula|roda|opera|funciona|vai)\\s+(?:a\\s+)?(esp0?1|\\d{1,3})\\b/.exec(n);
+  if(!m&&isScheduleQuery(n))m=/\\b(esp0?1|\\d{1,3})\\s+(?:passa|passam|circula|roda|opera|funciona|esta)\\b/.exec(n);
+  if(m){
+   var id=m[1].toUpperCase(),legacy=(api.linhas||[]).find(function(x){return x.id===id;});
+   if(legacy)return {id:'topic',html:todayNote(n)+cardLegacy(legacy),chips:[]};
+  }
+  return null;
  }
  var previous=root.FarmaTransporteLinhas||{};
  var previousResponder=typeof previous.responder==='function'?previous.responder:function(){return null;};
