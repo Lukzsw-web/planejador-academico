@@ -104,25 +104,28 @@ async function coletarIntervalo(exec,def,de,ate,emitir){
  if(de===ate)throw new Error('Janela cheia mesmo para um único dia ('+de+') em '+def.nome+'.');
  const meio=addDias(de,Math.floor(diasEntre(de,ate)/2));await coletarIntervalo(exec,def,de,meio,emitir);await coletarIntervalo(exec,def,addDias(meio,1),ate,emitir);
 }
-// Cada mês gera uma partição; se atingir 30 mil linhas, divide uma única vez
-// no último dia cujo prefixo ainda cabe. O mês nunca ultrapassa duas partições.
-async function coletarMesAteDuasPartes(exec,def,de,ate,emitir){
+// Cada mês tem até dez partições cronológicas contíguas. Busca o maior
+// prefixo que cabe no limite e continua no dia seguinte até cobrir o mês.
+async function coletarMesAteDezPartes(exec,def,de,ate,emitir){
  const inteira=await exec(specIntervalo(def,de,ate));
  if(!janelaCheia(inteira)){emitir(de,ate,inteira);return 1;}
- let baixo=0,alto=diasEntre(de,ate)-1,melhor=null;
- while(baixo<=alto){
-  const meio=Math.floor((baixo+alto)/2),fim=addDias(de,meio),dec=await exec(specIntervalo(def,de,fim));
-  if(!janelaCheia(dec)){melhor={ate:fim,dec};baixo=meio+1;}
-  else alto=meio-1;
+ const partes=[];let inicio=de;
+ while(inicio<=ate){
+  if(partes.length>=10)throw new Error('O mês '+de.slice(0,7)+' exigiria mais de dez partições em '+def.nome+'; coleta interrompida sem declarar o mês completo.');
+  let baixo=0,alto=diasEntre(inicio,ate),melhor=null;
+  while(baixo<=alto){
+   const meio=Math.floor((baixo+alto)/2),fim=addDias(inicio,meio),dec=await exec(specIntervalo(def,inicio,fim));
+   if(!janelaCheia(dec)){melhor={de:inicio,ate:fim,dec};baixo=meio+1;}
+   else alto=meio-1;
+  }
+  if(!melhor)throw new Error('O dia '+inicio+' ultrapassa '+consulta.JANELA+' linhas sozinho em '+def.nome+'; dividir apenas por datas não resolve. É necessária subdivisão por dimensões.');
+  partes.push(melhor);inicio=addDias(melhor.ate,1);
  }
- if(!melhor)throw new Error('O mês '+de.slice(0,7)+' ultrapassa '+consulta.JANELA+' linhas antes de caber sequer a primeira partição diária em '+def.nome+'.');
- const inicioSegunda=addDias(melhor.ate,1),segunda=await exec(specIntervalo(def,inicioSegunda,ate));
- if(janelaCheia(segunda))throw new Error('A segunda partição do mês '+de.slice(0,7)+' ainda ultrapassa '+consulta.JANELA+' linhas em '+def.nome+'; limite de duas partições mensais atingido.');
- emitir(de,melhor.ate,melhor.dec);emitir(inicioSegunda,ate,segunda);return 2;
+ partes.forEach(p=>emitir(p.de,p.ate,p.dec));return partes.length;
 }
 async function coletarCubo(sessao,def,de,ate){
  const exec=spec=>consulta.executar(sessao,spec),cubo=criarCubo(def.nome,def),janelas=def.janela==='dia7'?janelasDeDias(de,ate,7):mesesEntre(de,ate);
- const tarefas=janelas.map(j=>()=>{const emitir=(d1,d2,dec)=>adicionar(cubo,def.janela==='dia7'?{}:{mes:d1.slice(0,7)},dec,{de:d1,ate:d2});return def.janela==='mes'?coletarMesAteDuasPartes(exec,def,j.de,j.ate,emitir):coletarIntervalo(exec,def,j.de,j.ate,emitir);});
+ const tarefas=janelas.map(j=>()=>{const emitir=(d1,d2,dec)=>adicionar(cubo,def.janela==='dia7'?{}:{mes:d1.slice(0,7)},dec,{de:d1,ate:d2});return def.janela==='mes'?coletarMesAteDezPartes(exec,def,j.de,j.ate,emitir):coletarIntervalo(exec,def,j.de,j.ate,emitir);});
  return {cubo,erros:await pool(tarefas,CONCORRENCIA)};
 }
 async function coletarCatalogo(sessao,def){const dec=await consulta.executar(sessao,{dims:def.dims,medidas:def.medidas||[],filtros:[]});if(!dec.completo||dec.linhas.length>=consulta.JANELA-1)throw new Error('Catálogo '+def.nome+' ultrapassou a janela de '+consulta.JANELA+' linhas.');const cubo=criarCubo(def.nome,def);adicionar(cubo,{},dec,null);return cubo;}
@@ -181,4 +184,4 @@ async function main(){
  console.log('Concluído em '+manifest.duracaoSegundos+'s.');
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exit(1);});
-module.exports={mesesEntre,janelasDeDias,coletarIntervalo,coletarMesAteDuasPartes,janelaCheia,specIntervalo,criarCubo,adicionar,somaPorMes,addDias,validarDataISO,validarPeriodo,somarColunaAgrupada,especificacaoReferenciaMensal,totalReferenciaMensal,CUBOS,CATALOGOS};
+module.exports={mesesEntre,janelasDeDias,coletarIntervalo,coletarMesAteDezPartes,janelaCheia,specIntervalo,criarCubo,adicionar,somaPorMes,addDias,validarDataISO,validarPeriodo,somarColunaAgrupada,especificacaoReferenciaMensal,totalReferenciaMensal,CUBOS,CATALOGOS};
