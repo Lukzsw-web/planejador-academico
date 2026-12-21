@@ -8,7 +8,9 @@
   function pad(n){return String(n).padStart(2,'0');}
   function hojeSP(){var a=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()),o={};a.forEach(function(x){o[x.type]=x.value;});return o.year+'-'+o.month+'-'+o.day;}
   function periodo(raw){
-    var n=norm(raw),h=hojeSP(),m=/\b(?:(?:entre|de)\s+)?(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\s+(?:a|ate|e)\s+(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\s+(?:de\s+)?(20\d{2})\b/.exec(n);
+    var n=norm(raw),h=hojeSP(),m;
+    if(/\b(ultima semana|ultimos 7 dias|ultimos sete dias|sete dias anteriores)\b/.test(n)){var fim=new Date(h+'T00:00:00Z');fim.setUTCDate(fim.getUTCDate()-6);return {de:fim.toISOString().slice(0,10),ate:h};}
+    m=/\b(?:(?:entre|de)\s+)?(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\s+(?:a|ate|e)\s+(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\s+(?:de\s+)?(20\d{2})\b/.exec(n);
     if(m){var a=MESES[m[1]],b=MESES[m[2]],y=Number(m[3]),y2=y;if(b<a)y2++;return {de:y+'-'+pad(a)+'-01',ate:y2+'-'+pad(b)+'-'+pad(new Date(Date.UTC(y2,b,0)).getUTCDate())};}
     m=/\b(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\s+(?:de\s+)?(20\d{2})\b/.exec(n);
     if(m){var mm=MESES[m[1]],yy=Number(m[2]);return {de:yy+'-'+pad(mm)+'-01',ate:yy+'-'+pad(mm)+'-'+pad(new Date(Date.UTC(yy,mm,0)).getUTCDate())};}
@@ -18,15 +20,24 @@
   }
   function detectar(raw){
     var n=norm(raw);
-    if(!/(jae|passageir|linha|linhas|servico|onibus|brt|metro|estac|terminal|integrac)/.test(n))return null;
-    if(/estac|terminal/.test(n)){
+    if(!/(jae|passageir|linha|linhas|servico|onibus|brt|metro|estac|terminal|integrac|parador|expresso|mob ?rio)/.test(n))return null;
+    var p=periodo(raw),modo=/\bbrt\b/.test(n)?'BRT':/\b(metro|metropolitano)\b/.test(n)?'METRO':null;
+    var operadora=/\bmob\s*rio\b/.test(n)?'MobRio':null;
+    if(/\bterminal\b/.test(n)&&/(media|média|passageir|moviment|quant)/.test(n))
+      return {tipo:'metricas_terminal',terminal:/\bfundao\b/.test(n)?'Fundão':null,de:p.de,ate:p.ate};
+    var comparacao=/(?:linha\s*)?(\d{1,5}[a-z]?)\s*(?:ou|versus|vs\.?)\s*(?:linha\s*)?(\d{1,5}[a-z]?)/i.exec(n);
+    if(comparacao&&/(quem|qual|mais|passageir|carreg|transport)/.test(n))
+      return {tipo:'comparar_servicos',servicos:[comparacao[1],comparacao[2]],operadora:operadora,modo:modo,de:p.de,ate:p.ate};
+    var linha=/\b(?:linha|servico)\s*(?:numero\s*)?(\d{1,5}[a-z]?)\b/i.exec(raw)||/\b(?:a\s+)?(\d{1,5}[a-z]?)\s+(?:do|da)\s+(?:brt|metro|metropolitano)\b/i.exec(n)||/^\s*(?:a\s+)?(\d{1,5}[a-z]?)\s+(?:e|é)\b/i.exec(n);
+    if(linha&&/\b(paradora?|parador|expressa?|expresso)\b/.test(n))
+      return {tipo:'classificar_servico',servico:linha[1],modo:modo};
+    if(/estac/.test(n)){
       if(!/\b(brt|metro|metropolitano)\b/.test(n))return {tipo:'clarificar_estacao'};
-      var ep=periodo(raw);return {tipo:'ranking_estacoes',sistema:/\b(brt)\b/.test(n)?'brt':/\b(metro|metropolitano)\b/.test(n)?'metro':'terminal',de:ep.de,ate:ep.ate};
+      return {tipo:'ranking_estacoes',sistema:/\b(brt)\b/.test(n)?'brt':'metro',de:p.de,ate:p.ate};
     }
-    var p=periodo(raw),linha=/\b(?:linha|servico)\s*(?:numero\s*)?(\d{1,5}[a-z]?)\b/i.exec(raw)||/\b(?:a\s+)?(\d{1,5}[a-z]?)\s+(?:do|da)\s+(?:brt|metro|metropolitano)\b/i.exec(n),modo=/\bbrt\b/.test(n)?'BRT':/\b(metro|metropolitano)\b/.test(n)?'METRO':null;
     var ranking=/\b(top|ranking|rank|mais movimentad|mais passageir|que mais|maiores)\b/.test(n);
-    if(linha&&!ranking)return {tipo:'resumo_servico',servico:linha[1],operadora:/\bmob\s*rio\b/.test(n)?'MobRio':null,modo:modo,categorias:/\b(transac|usuario|pagamento|produto|categor|meio de pagamento)\b/.test(n),integracoes:/\bintegrac/.test(n),de:p.de,ate:p.ate};
-    if(ranking||/\b(quais|liste|listar)\s+linhas\b/.test(n))return {tipo:'ranking_servicos',limite:(/\b(\d{1,2})\s+(?:linhas|servicos)\b/.exec(n)||[])[1]||5,de:p.de,ate:p.ate};
+    if(linha&&!ranking)return {tipo:'resumo_servico',servico:linha[1],operadora:operadora,modo:modo,categorias:/\b(transac|usuario|pagamento|produto|categor|meio de pagamento)\b/.test(n),integracoes:/\bintegrac/.test(n),de:p.de,ate:p.ate};
+    if(ranking||/\b(quais|liste|listar)\s+linhas\b/.test(n))return {tipo:'ranking_servicos',limite:(/\btop\s+(\d{1,2})\b/.exec(n)||/\b(\d{1,2})\s+(?:linhas|servicos)\b/.exec(n)||[])[1]||5,operadora:operadora,modo:modo,de:p.de,ate:p.ate};
     return null;
   }
   function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
