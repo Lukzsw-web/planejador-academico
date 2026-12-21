@@ -48,11 +48,13 @@
  function isScheduleQuery(n){return /\b(horari\w*|funcion\w*|roda\w*|circul\w*|opera\w*|passa\w*|primeir\w*|ultim\w*|madrugada|noite|manha|tarde|hoje|amanha|agora|abre|fecha|ate que horas|que horas|qual horario|quais horarios|ficha|grade|tabela|programacao|disponivel|tem onibus|tem brt|esta ativo|esta operando|vai ate)\b/.test(n);}
  function getRoute(n){
   if(/\b(tig\s*(?:x|\/|para)\s*gig|gentileza\s*(?:x|para)\s*galeao|galeao\s*(?:x|para)\s*gentileza)\b/.test(n))return fichas.find(function(x){return x.id==='TIGxGIG';});
-  var m=/\b(?:linha|linhas|servico|onibus|brt|numero)\s*(?:de numero\s*)?(esp0?1|\d{1,3})\b/.exec(n);
-  if(!m&&isScheduleQuery(n))m=/\b(?:a|da|do|numero)\s*(\d{1,3})\b/.exec(n);
+  var m=/\b(?:linha|linhas|servico|onibus|brt|numero)\s*(?:de numero\s*)?(esp0?1|\d{1,3}|[ivxlcdm]{1,8})\b/.exec(n);
+  if(!m&&isScheduleQuery(n))m=/\b(?:a|da|do|numero)\s*(\d{1,3}|[ivxlcdm]{1,8})\b/.exec(n);
   if(!m&&/^\s*\d{1,3}\s*$/.test(n))return null;
   if(!m)return null;
-  var rawId=m[1].toUpperCase();\n  var id=rawId.replace(/^ESP0?1$/,'TIGxGIG');\n  if(/^[IVXLCDM]+$/.test(id))id=String(romanToInt(id));
+  var rawId=m[1].toUpperCase();
+  var id=rawId.replace(/^ESP0?1$/,'TIGxGIG');
+  if(/^[IVXLCDM]+$/.test(id))id=String(romanToInt(id));
   return fichas.find(function(x){return x.id===id;})||null;
  }
  function weekdayLabel(d){return ['domingo','segunda a sexta','segunda a sexta','segunda a sexta','segunda a sexta','segunda a sexta','sábado'][d.getDay()];}
