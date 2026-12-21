@@ -24,7 +24,7 @@ const CUBOS = [
  { nome:'diario_servico',janela:'dia7',dims:[DATA].concat(BASE_SERVICO),medidas:[QP],verificar:true },
  { nome:'horaria_modo',janela:'mes',dims:[F('hora'),F('modo'),F('tipo_transacao')],medidas:[QP],verificar:true },
  { nome:'receita_mensal',janela:'mes',dims:[F('modo'),F('consorcio')],medidas:[RECEITA,QP],verificar:false },
- { nome:'integracoes_origem_destino',janela:'mes',dims:['modo_origem','consorcio_origem','servico_origem','modo_destino','consorcio_destino','servico_destino'].map(c=>({entidade:'fIntegracoesDia',coluna:c})),medidas:[{entidade:'_Medidas_Integracoes_Dia',medida:'Qtde Integrações'},{entidade:'_Medidas_Integracoes_Dia',medida:'Tempo Médio de Integração em min'}],verificar:false }
+ { nome:'integracoes_origem_destino',janela:'mes',dividirPorDimensao:true,dims:['modo_origem','consorcio_origem','servico_origem','modo_destino','consorcio_destino','servico_destino'].map(c=>({entidade:'fIntegracoesDia',coluna:c})),medidas:[{entidade:'_Medidas_Integracoes_Dia',medida:'Qtde Integrações'},{entidade:'_Medidas_Integracoes_Dia',medida:'Tempo Médio de Integração em min'}],verificar:false }
 ];
 function colunasDe(entidade,lista){return lista.map(c=>({entidade,coluna:c}));}
 const CATALOGOS = [
@@ -123,9 +123,42 @@ async function coletarMesAteDezPartes(exec,def,de,ate,emitir){
  }
  partes.forEach(p=>emitir(p.de,p.ate,p.dec));return partes.length;
 }
+// Cubos em que um único dia já estoura a janela: o período fica inteiro e quem é dividido são os valores das
+// dimensões ("está em" metade / "não está em" metade). As partes não se sobrepõem nem deixam sobra (o "não está em"
+// leva também os vazios), então cada combinação sai em uma parte só e médias continuam corretas.
+// Só emite depois de conferir que a soma da 1ª medida das partes é igual ao total do período.
+const MAX_PARTES=400;
+async function coletarPorDimensoes(exec,def,de,ate,emitir){
+ const base=specIntervalo(def,de,ate),inteira=await exec(base);
+ if(!janelaCheia(inteira)){emitir(de,ate,inteira);return 1;}
+ const medida=def.medidas[0],partes=[];
+ async function dividir(filtros,nivel){
+  for(;nivel<base.dims.length;nivel++){
+   const dim=base.dims[nivel],valores=await exec({dims:[dim],medidas:[medida],filtros});
+   if(janelaCheia(valores))throw new Error('A lista de valores de '+dim.coluna+' não cabe em uma consulta.');
+   const lista=valores.linhas.map(l=>l[0]),texto=lista.filter(v=>v!==null&&v!==undefined);
+   if(lista.length<2||!texto.length)continue;
+   const metade=texto.slice(0,Math.ceil(lista.length/2)).map(String);
+   for(const tipo of ['em','naoEm']){
+    const f=filtros.concat([{tipo,entidade:dim.entidade,coluna:dim.coluna,valores:metade}]),dec=await exec(Object.assign({},base,{filtros:f}));
+    if(!janelaCheia(dec)){partes.push(dec);if(partes.length>MAX_PARTES)throw new Error('Mais de '+MAX_PARTES+' partes em '+def.nome+'.');}
+    else await dividir(f,nivel);
+   }
+   return;
+  }
+  throw new Error('Não há mais dimensões para subdividir '+def.nome+'.');
+ }
+ await dividir(base.filtros,0);
+ const porData=await exec({dims:[DATA],medidas:[medida],filtros:base.filtros});
+ if(janelaCheia(porData))throw new Error('Total de conferência de '+def.nome+' veio incompleto.');
+ const total=somarColunaAgrupada(porData.linhas,1,false,'Total de conferência'),i=base.dims.length;
+ const soma=partes.reduce((s,p)=>s+somarColunaAgrupada(p.linhas.map(l=>[l[i]===null?0:l[i]]),0,true,'Parte de '+def.nome),0);
+ if(soma!==total)throw new Error('A soma das partes ('+soma+') difere do total do período ('+total+') em '+def.nome+'.');
+ partes.forEach(p=>emitir(de,ate,p));return partes.length;
+}
 async function coletarCubo(sessao,def,de,ate){
  const exec=spec=>consulta.executar(sessao,spec),cubo=criarCubo(def.nome,def),janelas=def.janela==='dia7'?janelasDeDias(de,ate,7):mesesEntre(de,ate);
- const tarefas=janelas.map(j=>()=>{const emitir=(d1,d2,dec)=>adicionar(cubo,def.janela==='dia7'?{}:{mes:d1.slice(0,7)},dec,{de:d1,ate:d2});return def.janela==='mes'?coletarMesAteDezPartes(exec,def,j.de,j.ate,emitir):coletarIntervalo(exec,def,j.de,j.ate,emitir);});
+ const tarefas=janelas.map(j=>()=>{const emitir=(d1,d2,dec)=>adicionar(cubo,def.janela==='dia7'?{}:{mes:d1.slice(0,7)},dec,{de:d1,ate:d2});const coleta=def.dividirPorDimensao?coletarPorDimensoes(exec,def,j.de,j.ate,emitir):def.janela==='mes'?coletarMesAteDezPartes(exec,def,j.de,j.ate,emitir):coletarIntervalo(exec,def,j.de,j.ate,emitir);return coleta.catch(e=>{if(e&&typeof e==='object')e.message=j.de+' a '+j.ate+': '+e.message;throw e;});});
  return {cubo,erros:await pool(tarefas,CONCORRENCIA)};
 }
 async function coletarCatalogo(sessao,def){const dec=await consulta.executar(sessao,{dims:def.dims,medidas:def.medidas||[],filtros:[]});if(!dec.completo||dec.linhas.length>=consulta.JANELA-1)throw new Error('Catálogo '+def.nome+' ultrapassou a janela de '+consulta.JANELA+' linhas.');const cubo=criarCubo(def.nome,def);adicionar(cubo,{},dec,null);return cubo;}
@@ -171,6 +204,7 @@ async function main(){
    const r=await coletarCubo(sessao,def,INICIO,ate),info={linhas:r.cubo.linhas,janelas:r.cubo.chunks,errosDeJanela:r.erros.slice(0,10),nErrosDeJanela:r.erros.length,datasForaDoIntervalo:r.cubo.datasForaDoIntervalo};
    if(def.verificar){const soma=somaPorMes(r.cubo),diverg=[];Object.keys(ref.ref).forEach(m=>{if((soma[m]||0)!==ref.ref[m])diverg.push({mes:m,cubo:soma[m]||0,referencia:ref.ref[m]});});info.verificacao={mesesConferidos:Object.keys(ref.ref).length,divergencias:diverg.slice(0,50),nDivergencias:diverg.length};}
    info.bytes=gravarCubo(r.cubo,{janela:def.janela});info.segundos=Math.round((Date.now()-ini)/1000);manifest.cubos[def.nome]=info;console.log('Cubo '+def.nome+': '+info.linhas+' linhas, '+info.nErrosDeJanela+' erro(s), '+info.segundos+'s'+(info.verificacao?', divergências: '+info.verificacao.nDivergencias:''));
+   r.erros.slice(0,10).forEach(m=>console.log('  erro em '+def.nome+', janela '+String(m).slice(0,500)));
   }catch(e){manifest.cubos[def.nome]={erro:String(e.message||e)};console.log('Cubo '+def.nome+' FALHOU: '+e.message);}}
  }
  // Não sinalizar sucesso quando a coleta produziu dados parciais.
@@ -184,4 +218,4 @@ async function main(){
  console.log('Concluído em '+manifest.duracaoSegundos+'s.');
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exit(1);});
-module.exports={mesesEntre,janelasDeDias,coletarIntervalo,coletarMesAteDezPartes,janelaCheia,specIntervalo,criarCubo,adicionar,somaPorMes,addDias,validarDataISO,validarPeriodo,somarColunaAgrupada,especificacaoReferenciaMensal,totalReferenciaMensal,CUBOS,CATALOGOS};
+module.exports={mesesEntre,janelasDeDias,coletarIntervalo,coletarMesAteDezPartes,coletarPorDimensoes,janelaCheia,specIntervalo,criarCubo,adicionar,somaPorMes,addDias,validarDataISO,validarPeriodo,somarColunaAgrupada,especificacaoReferenciaMensal,totalReferenciaMensal,CUBOS,CATALOGOS};
