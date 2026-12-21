@@ -1872,6 +1872,7 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
   var busy = false;
   var reduceMotion = function () { return document.documentElement.classList.contains('no-anim') || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); };
   var COPY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+  var SHARE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"></circle><circle cx="6" cy="12" r="2.6"></circle><circle cx="18" cy="19" r="2.6"></circle><path d="M8.3 10.7l7.4-4.4M8.3 13.3l7.4 4.4"></path></svg>';
   function tr(x) { return typeof T === 'function' ? T(x) : x; }
 
   function messagesEl() { return $('farma-messages'); }
@@ -1949,7 +1950,7 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
     var el = messagesEl();
     var div = document.createElement('div');
     div.className = 'farma-msg is-bot' + (extraClass ? ' ' + extraClass : '');
-    var actions = extraClass === 'is-typing' ? '' : '<div class="farma-actions"><button type="button" class="farma-act" data-farma-copy aria-label="' + esc(tr('Copiar resposta')) + '" title="' + esc(tr('Copiar resposta')) + '">' + COPY_ICON + '</button></div>';
+    var actions = extraClass === 'is-typing' ? '' : '<div class="farma-actions"><button type="button" class="farma-act" data-farma-copy aria-label="' + esc(tr('Copiar resposta')) + '" title="' + esc(tr('Copiar resposta')) + '">' + COPY_ICON + '</button><button type="button" class="farma-act" data-farma-share aria-label="' + esc(tr('Compartilhar resposta')) + '" title="' + esc(tr('Compartilhar resposta')) + '">' + SHARE_ICON + '</button></div>';
     div.innerHTML = '<div class="farma-body"><div class="farma-bubble" data-no-i18n>' + html + '</div>' + actions + '</div>';
     el.appendChild(div);
     syncEmpty();
@@ -2242,7 +2243,7 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
       } else {
         div.className = 'farma-msg is-bot';
         var safe = VZ ? VZ.htmlSeguro(m.h || ('<p>' + esc(m.t || '') + '</p>')) : '<p>' + esc(m.t || '') + '</p>';
-        div.innerHTML = '<div class="farma-body"><div class="farma-bubble" data-no-i18n>' + safe + '</div><div class="farma-actions"><button type="button" class="farma-act" data-farma-copy aria-label="' + esc(tr('Copiar resposta')) + '" title="' + esc(tr('Copiar resposta')) + '">' + COPY_ICON + '</button></div></div>';
+        div.innerHTML = '<div class="farma-body"><div class="farma-bubble" data-no-i18n>' + safe + '</div><div class="farma-actions"><button type="button" class="farma-act" data-farma-copy aria-label="' + esc(tr('Copiar resposta')) + '" title="' + esc(tr('Copiar resposta')) + '">' + COPY_ICON + '</button><button type="button" class="farma-act" data-farma-share aria-label="' + esc(tr('Compartilhar resposta')) + '" title="' + esc(tr('Compartilhar resposta')) + '">' + SHARE_ICON + '</button></div></div>';
       }
       div.style.animation = 'none';
       el.appendChild(div);
@@ -2319,6 +2320,22 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
         var done = function () { cp.classList.add('is-done'); window.setTimeout(function () { cp.classList.remove('is-done'); }, 1500); if (typeof showToast === 'function') showToast({ text: tr('Resposta copiada.') }); };
         if (VZc) VZc.copiarTexto(txt).then(done, function () {});
         else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () {});
+        return;
+      }
+      var share = e.target.closest('[data-farma-share]');
+      if (share) {
+        var bodyShare = share.closest('.farma-body');
+        var bubbleShare = bodyShare && bodyShare.querySelector('.farma-bubble');
+        var CP = window.CartaoPlanejador;
+        if (!bubbleShare || !CP || typeof CP.imagem !== 'function' || typeof CP.compartilharImagem !== 'function') {
+          if (typeof showToast === 'function') showToast({ text: tr('Compartilhamento indisponível neste aparelho.'), mode: 'error' });
+          return;
+        }
+        CP.compartilharImagem(
+          function () { return CP.imagem(bubbleShare); },
+          'Compartilhar resposta',
+          'resposta-farmacia.png'
+        );
         return;
       }
       if (e.target.closest('[data-farma-flux]')) { openFluxViewer(); return; }
