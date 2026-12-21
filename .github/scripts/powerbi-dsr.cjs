@@ -75,10 +75,11 @@ function decodificar(resposta, indice) {
       const dn = esquema[i].DN;
       if (dn) {
         const d = dicts[dn];
-        // O Power BI pode serializar índices DSR como strings decimais (ex.: "76").
-        // Normalize apenas inteiros decimais estritos; nunca converta tokens ou valores arbitrários.
-        const indice = typeof v === 'number' ? v :
-          (typeof v === 'string' && /^(0|[1-9]\d*)$/.test(v) ? Number(v) : NaN);
+        // DSR só usa índices numéricos para consultar ValueDicts. Strings em C
+        // são valores textuais crus (inclusive quando o dicionário atingiu 100 itens).
+        // Não converta strings numéricas: "76" também pode ser um valor textual real.
+        if (typeof v === 'string') return converter(v, esquema[i].T);
+        const indice = v;
         if (!Array.isArray(d) || !Number.isSafeInteger(indice) || indice < 0 || indice >= d.length) {
           const tamanhos = {};
           Object.keys(dicts).forEach(function (k) { tamanhos[k] = Array.isArray(dicts[k]) ? dicts[k].length : null; });
