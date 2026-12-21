@@ -22,7 +22,14 @@ const perguntas=[
  'A linha 46 circula no feriado?',
  'Tem ônibus 46 à noite?',
  'Até quando a linha 46 funciona?',
- 'Me diga o horário de operação da linha 46.'
+ 'Me diga o horário de operação da linha 46.',
+ 'Ql a hr da TIG X GIG',
+ 'QL A HR DA TIG X GIG???',
+ 'ql hr linha XLVI',
+ 'Qual a hr da linha xlvi',
+ 'QUAL O HORARIO DA LINHA 46!!!',
+ 'qual hr da linha 46',
+ 'qual o horario da linha 46 sem ponto final'
 ];
 for(const q of perguntas)assert.ok(L.responder(q),q);
 assert.match(L.responder('A linha 46 roda hoje?').html,/Referência para hoje/);
@@ -32,5 +39,9 @@ assert.match(L.responder('Qual o horário da linha 46?').html,/TRANS CARIOCA|TRA
 assert.equal(L.responder('Quantos passageiros a linha 46 transportou este mês?'),null);
 assert.equal(L.fichasOperacionais.length,26);
 assert.ok(L.responder('Qual o horário do TIG x GIG?'));
+assert.ok(L.responder('Ql a hr da TIG X GIG'));
+assert.ok(L.responder('QL A HR DA TIG X GIG???'));
+assert.ok(L.responder('ql hr linha XLVI'));
+assert.ok(L.responder('Qual a hr da linha xlvi'));
 assert.ok(L.responder('Qual o horário da linha 31?'));
 console.log('fichas BRT: '+perguntas.length+' formulações e verificações adicionais aprovadas.');
