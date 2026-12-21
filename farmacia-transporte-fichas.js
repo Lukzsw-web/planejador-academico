@@ -69,20 +69,20 @@
  }
  function accentFor(c){
   var n=String(c||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-  if(n.indexOf('transcarioca')>=0)return '#f28c28';
-  if(n.indexOf('transbrasil')>=0)return '#d94b43';
-  if(n.indexOf('transoeste')>=0)return '#2878b8';
-  if(n.indexOf('transolimpica')>=0)return '#279b58';
-  return '#f2c94c';
+  if(n.indexOf('transcarioca')>=0)return '#EC6D24';
+  if(n.indexOf('transbrasil')>=0)return '#AE252B';
+  if(n.indexOf('transoeste')>=0)return '#1C8FCD';
+  if(n.indexOf('transolimpica')>=0)return '#17A249';
+  return '#F7AB18';
  }
  function fichaShell(id,corridor,service,directions,note){
-  var accent=accentFor(corridor),darkText=accent==='#f2c94c';
+  var accent=accentFor(corridor),darkText=accent==='#F7AB18';
   return '<article class="ft-ficha-card" style="--ficha-accent:'+accent+';--ficha-number-ink:'+(darkText?'#202020':'#fff')+'" aria-label="Ficha de funcionamento da linha '+esc(id)+'">'+
-   '<header class="ft-ficha-top"><div class="ft-ficha-heading"><span>FUNCIONAMENTO</span></div><span class="ft-ficha-brand">PAINEL BRT</span></header>'+
+   '<header class="ft-ficha-top"><div class="ft-ficha-heading"><span>FUNCIONAMENTO</span></div></header>'+
    '<div class="ft-ficha-corridor">'+esc(corridor)+'</div>'+
    '<div class="ft-ficha-layout"><div class="ft-ficha-number"><strong>'+esc(id)+'</strong><span>'+esc(service||'BRT')+'</span></div>'+
    '<div class="ft-ficha-directions">'+directions+(note?'<p class="ft-ficha-note">'+esc(note)+'</p>':'')+'</div></div>'+
-   '<footer class="ft-ficha-footer">Horários reproduzidos da programação cadastrada. Podem ocorrer ajustes operacionais.</footer></article>';
+   '</article>';
  }
  function card(f){
   var directions=f.direcoes.map(function(d,i){
