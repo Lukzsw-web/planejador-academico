@@ -141,7 +141,7 @@ Deno.serve(async req => {
   try {
     const body = await req.json(); if (!record(body)) return json({ error: "Pedido inválido." }, 400);
     const { url, key } = env(), row = await latest(url, key), p = period(body, row);
-    if (body.tipo === "ranking_estacoes") return json({ ok: true, disponivel: false, codigo: "DADO_NAO_COLETADO", mensagem: "A coleta atual possui catálogo de estações BRT, mas não possui contagem de passageiros por estação. Não é possível gerar um ranking confiável." });
+    if (body.tipo === "ranking_estacoes") { const sistema = String(body.sistema ?? ""); const mensagem = sistema === "metro" ? "A coleta atual não possui dados de passageiros por estação do metrô." : sistema === "brt" ? "A coleta atual possui um catálogo de estações BRT, mas não possui contagem de passageiros por estação. Não é possível gerar um ranking confiável." : "A coleta atual não possui contagem de passageiros por terminal ou estação."; return json({ ok: true, disponivel: false, codigo: "DADO_NAO_COLETADO", mensagem }); }
     const files = await cachedZip(url, key, row);
     let resultado: Record<string, any>;
     if (body.tipo === "resumo_servico") resultado = serviceSummary(cubeFrom(files, "diario_servico"), body, p);
