@@ -20,9 +20,9 @@
   }
   function detectar(raw){
     var n=norm(raw);
-    if(!/(jae|passageir|linha|linhas|servico|onibus|brt|metro|estac|terminal|integrac|parador|expresso|mobi?\\s*rio)/.test(n))return null;
+    if(!/(jae|passageir|linha|linhas|servico|onibus|brt|metro|estac|terminal|integrac|parador|expresso|mobi?\s*rio)/.test(n))return null;
     var p=periodo(raw),modo=/\bbrt\b/.test(n)?'BRT':/\b(metro|metropolitano)\b/.test(n)?'METRO':null;
-    var operadora=/\bmob\s*rio\b/.test(n)?'MobRio':null;
+    var operadora=/\bmobi?\s*rio\b/.test(n)?'MobRio':null;
     if(/\bterminal\b/.test(n)&&/(media|média|passageir|moviment|quant)/.test(n))
       return {tipo:'metricas_terminal',terminal:/\bfundao\b/.test(n)?'Fundão':null,de:p.de,ate:p.ate};
     var comparacao=/(?:linha\s*)?(\d{1,5}[a-z]?)\s*(?:ou|versus|vs\.?)\s*(?:linha\s*)?(\d{1,5}[a-z]?)/i.exec(n);
