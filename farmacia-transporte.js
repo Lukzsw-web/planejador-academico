@@ -55,5 +55,7 @@
     if(q.tipo==='ranking_estacoes')return consultar(q).catch(function(e){return {id:'topic',html:html('Não consegui consultar esse dado: '+esc(e.message)),chips:[]};});
     return consultar(q).catch(function(e){return {id:'topic',html:html('Não consegui consultar os dados do transporte: '+esc(e.message)),chips:[]};});
   }
-  root.FarmaTransporte={detectar:detectar,interceptar:interceptar,periodo:periodo};
-})(window);
+  var api={detectar:detectar,interceptar:interceptar,periodo:periodo};
+  root.FarmaTransporte=api;
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;
+})(typeof window!=='undefined'?window:globalThis);
