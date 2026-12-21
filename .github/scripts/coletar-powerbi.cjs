@@ -99,7 +99,7 @@ function adicionar(cubo,extras,dec,intervalo){
   const valores=lin.slice();let fora=false;
   valores.forEach((v,i)=>{const col=dec.colunas[i];if(col.tipo===7&&v!==null){if(typeof v!=='number'||!Number.isFinite(v))throw new Error('Cubo '+cubo.nome+': data inválida na linha '+nLinha+'.');valores[i]=dsr.dataISO(v);if(intervalo&&(valores[i]<intervalo.de||valores[i]>intervalo.ate))fora=true;}});
   if(fora){cubo.datasForaDoIntervalo++;return;}
-  for(let i=0;i<nMedidas;i++){const col=dsr.chaveDe(dec.colunas[nDims+i].nome),v=valores[nDims+i];if(v!==null&&(typeof v!=='number'||!Number.isFinite(v)))throw new Error('Cubo '+cubo.nome+': medida '+col+' não numérica na linha '+nLinha+'.');if(col==='Qtde Passageiros'&&(typeof v!=='number'||!Number.isFinite(v)||v<0))throw new Error('Cubo '+cubo.nome+': Qtde Passageiros ausente, inválida ou negativa na linha '+nLinha+'.');}
+  for(let i=0;i<nMedidas;i++){const col=dsr.chaveDe(dec.colunas[nDims+i].nome),v=valores[nDims+i];if(col==='Qtde Passageiros'&&(typeof v!=='number'||!Number.isFinite(v)||v<0))throw new Error('Cubo '+cubo.nome+': Qtde Passageiros ausente, inválida ou negativa na linha '+nLinha+'.');if(v!==null&&(typeof v!=='number'||!Number.isFinite(v)))throw new Error('Cubo '+cubo.nome+': medida '+col+' não numérica na linha '+nLinha+'.');}
   const chave=JSON.stringify(Object.keys(extras).map(k=>extras[k]).concat(valores.slice(0,nDims)));
   const medidas=valores.slice(nDims);
   if(cubo.chaves.has(chave)){const anteriores=cubo.chaves.get(chave);if(anteriores.length!==medidas.length||anteriores.some((v,i)=>!Object.is(v,medidas[i])))throw new Error('Cubo '+cubo.nome+': registro duplicado com medidas conflitantes na linha '+nLinha+'.');cubo.duplicatasRemovidas++;return;}
