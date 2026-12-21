@@ -25,3 +25,5 @@ jobs:
         run: node farmacia-transporte-core.test.js
       - name: Testar interpretação de perguntas
         run: node farmacia-transporte.test.js
+      - name: Testar cadastro de linhas e glossário BRT
+        run: node farmacia-transporte-linhas.test.js
