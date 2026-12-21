@@ -49,7 +49,7 @@
       var detalhes=bloco('Tipos de transação',b.transaction)+bloco('Tipos de usuário',b.userType)+bloco('Meios de pagamento',b.paymentMethod)+bloco('Produtos',b.product)+fluxo('Integrações com a linha como origem',integ.asOrigin)+fluxo('Integrações com a linha como destino',integ.asDestination);
       return {id:'topic',html:html('<strong>Linha '+esc(data.service)+'</strong> — '+esc(data.period.de)+' a '+esc(data.period.ate)+'.<br><strong>'+fmt(data.totalPassengers)+' passageiros</strong> no período.<br>Média por dia com operação: '+fmt(data.averagePerOperatingDay)+'.<br>Média por dia corrido: '+fmt(data.averagePerCalendarDay)+'.<br>Dias com registros: '+fmt(data.operatingDays)+' de '+fmt(data.period.diasCalendario)+'.<br>Operadora/consórcio: '+op+'.'+detalhes+'<br><small>Fonte: cubo diário e cubos mensais do Power BI. A média por dia operacional considera apenas dias com registros; fluxos de origem e destino não são somados entre si.</small>'),chips:[]};
     }
-    var rows=(data.ranking||[]).map(function(x,i){return (i+1)+'. **'+esc(x.service)+'** — '+fmt(x.passengers)+' passageiros ('+esc(x.operator||'operadora não identificada')+')';});
+    var rows=(data.ranking||[]).map(function(x,i){return (i+1)+'. <strong>'+esc(x.service)+'</strong> — '+fmt(x.passengers)+' passageiros ('+esc(x.operator||'operadora não identificada')+')';});
     return {id:'topic',html:html('<strong>Linhas com maior movimento</strong> — '+esc(data.period.de)+' a '+esc(data.period.ate)+'.<br>'+rows.join('<br>')+'<br><small>Fonte: cubo diário do Power BI. Ranking por soma de passageiros no período.</small>'),chips:[]};
   }
   function interceptar(raw){
