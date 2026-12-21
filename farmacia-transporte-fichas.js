@@ -75,29 +75,28 @@
   if(n.indexOf('transolimpica')>=0)return '#279b58';
   return '#f2c94c';
  }
- function routeShell(id,corridor,from,to,service,content,note){
-  var accent=accentFor(corridor);
-  return '<article class="ft-ficha-card ft-report ft-route-card" style="--ft-route-accent:'+accent+'" aria-label="Ficha de funcionamento da linha '+esc(id)+'">'+
-   '<header class="ft-route-top"><div class="ft-route-brand"><span class="ft-route-symbol" style="background:'+accent+'"></span><span>'+esc(corridor)+'</span></div><span class="ft-route-system">BRT RIO</span></header>'+
-   '<div class="ft-route-main"><div><div class="ft-eyebrow">FUNCIONAMENTO · BRT</div><div class="ft-report-title ft-ficha-number">'+esc(id)+'</div></div><span class="ft-route-service">'+esc(service||'BRT')+'</span></div>'+
-   '<div class="ft-route-path"><div class="ft-route-point"><span class="ft-route-point-label">SAÍDA</span><strong>'+esc(from)+'</strong></div><span class="ft-route-arrow" aria-hidden="true">→</span><div class="ft-route-point ft-route-point-end"><span class="ft-route-point-label">DESTINO</span><strong>'+esc(to)+'</strong></div></div>'+
-   '<div class="ft-route-schedule"><div class="ft-route-section-title">Horários de operação</div>'+content+'</div>'+
-   (note?'<p class="ft-ficha-note">'+esc(note)+'</p>':'')+
-   '<div class="ft-footnote">Horários conforme a base cadastrada. Podem ocorrer ajustes operacionais; confirme nos canais oficiais do BRT.</div></article>';
+ function fichaShell(id,corridor,service,directions,note){
+  var accent=accentFor(corridor),darkText=accent==='#f2c94c';
+  return '<article class="ft-ficha-card" style="--ficha-accent:'+accent+';--ficha-number-ink:'+(darkText?'#202020':'#fff')+'" aria-label="Ficha de funcionamento da linha '+esc(id)+'">'+
+   '<header class="ft-ficha-top"><div class="ft-ficha-heading"><span>FUNCIONAMENTO</span></div><span class="ft-ficha-brand">PAINEL BRT</span></header>'+
+   '<div class="ft-ficha-corridor">'+esc(corridor)+'</div>'+
+   '<div class="ft-ficha-layout"><div class="ft-ficha-number"><strong>'+esc(id)+'</strong><span>'+esc(service||'BRT')+'</span></div>'+
+   '<div class="ft-ficha-directions">'+directions+(note?'<p class="ft-ficha-note">'+esc(note)+'</p>':'')+'</div></div>'+
+   '<footer class="ft-ficha-footer">Horários reproduzidos da programação cadastrada. Podem ocorrer ajustes operacionais.</footer></article>';
  }
  function card(f){
   var directions=f.direcoes.map(function(d,i){
    var items=d[1].map(function(x){return '<li>'+esc(x)+'</li>';}).join('');
-   return '<section class="ft-ficha-direction ft-route-direction"><div class="ft-route-direction-title">'+esc(d[0])+'</div><ul class="ft-route-hours">'+items+'</ul></section>';
+   return '<section class="ft-ficha-direction" aria-label="Sentido '+(i+1)+'"><h3>'+esc(d[0])+'</h3><ul>'+items+'</ul></section>';
   }).join('');
-  return routeShell(f.id==='TIGxGIG'?'TIG x GIG':f.id,f.corredor,f.origem,f.destino,f.tipo,directions,f.nota||'');
+  return fichaShell(f.id==='TIGxGIG'?'TIG x GIG':f.id,f.corredor,f.tipo,directions,f.nota||'');
  }
  function cardLegacy(l){
   var api=root.FarmaTransporteLinhas||{},c=api.corredores&&api.corredores[l.corredor];
   var corridor=c?c.nome:String(l.corredor||'BRT').toUpperCase();
   var schedule=String(l.horarios||'Horários não cadastrados.').split(' | ');
-  var content='<section class="ft-ficha-direction ft-route-direction"><div class="ft-route-direction-title">Programação cadastrada</div><ul class="ft-route-hours">'+schedule.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></section>';
-  return routeShell(l.id,corridor,l.origem,l.destino,l.servico||'BRT',content,'');
+  var directions='<section class="ft-ficha-direction"><h3>Programação de funcionamento</h3><ul>'+schedule.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></section>';
+  return fichaShell(l.id,corridor,l.servico||'BRT',directions,'');
  }
  function responder(raw){
   var n=norm(raw);
