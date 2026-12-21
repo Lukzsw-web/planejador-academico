@@ -100,7 +100,51 @@ function serviceMatch(r: Record<string, any>, q: string) {
   const n = norm(q);
   return [r.id_servico_jae, r.servico, r.descricao_servico, r.nome_completo_servico].some(v => norm(v) === n);
 }
-function serviceSummary(cube: Record<string, any>, body: Record<string, any>, p: Record<string, any>) {
+function monthlyBreakdown(files: Record<string, Uint8Array>, cubeName: string, body: Record<string, any>, p: Record<string, any>, dimension: string) {
+  const cube = cubeFrom(files, cubeName), map = new Map<string, number>();
+  const from = p.de.slice(0, 7), to = p.ate.slice(0, 7), service = String(body.servico ?? ""), operator = norm(body.operadora).replace(/\\s/g, "");
+  eachRow(cube, r => {
+    if (typeof r.mes !== "string" || r.mes < from || r.mes > to || !serviceMatch(r, service)) return;
+    if (operator) { const op = norm(r.consorcio).replace(/\\s/g, ""); const aliases = operator === "mobrio" ? ["mobrio", "mobirio"] : [operator]; if (!aliases.some(alias => op.includes(alias))) return; }
+    const category = String(r[dimension] ?? "Não informado");
+    const value = Number(r["Qtde Passageiros"]); if (!Number.isFinite(value)) return;
+    map.set(category, (map.get(category) ?? 0) + value);
+  });
+  const total = Array.from(map.values()).reduce((a,b) => a+b, 0);
+  return Array.from(map.entries()).map(([category, passengers]) => ({ category, passengers, share: total ? passengers / total : 0 }))
+    .sort((a,b) => b.passengers-a.passengers).slice(0, 20);
+}
+function integrationSummary(files: Record<string, Uint8Array>, body: Record<string, any>, p: Record<string, any>) {
+  const cube = cubeFrom(files, "integracoes_origem_destino"), service = String(body.servico ?? ""), from = p.de.slice(0, 7), to = p.ate.slice(0, 7);
+  const result = {
+    asOrigin: { total: 0, weightedMinutes: 0, partners: new Map<string, number>() as Map<string, number> },
+    asDestination: { total: 0, weightedMinutes: 0, partners: new Map<string, number>() as Map<string, number> },
+  };
+  eachRow(cube, r => {
+    if (typeof r.mes !== "string" || r.mes < from || r.mes > to) return;
+    const count = Number(r["Qtde Integrações"]), minutes = Number(r["Tempo Médio de Integração em min"]);
+    if (!Number.isFinite(count) || count <= 0) return;
+    if (serviceMatch({ id_servico_jae: r.servico_origem, servico: r.servico_origem }, service)) {
+      result.asOrigin.total += count;
+      if (Number.isFinite(minutes)) result.asOrigin.weightedMinutes += minutes * count;
+      const partner = String(r.servico_destino ?? "Não informado");
+      result.asOrigin.partners.set(partner, (result.asOrigin.partners.get(partner) ?? 0) + count);
+    }
+    if (serviceMatch({ id_servico_jae: r.servico_destino, servico: r.servico_destino }, service)) {
+      result.asDestination.total += count;
+      if (Number.isFinite(minutes)) result.asDestination.weightedMinutes += minutes * count;
+      const partner = String(r.servico_origem ?? "Não informado");
+      result.asDestination.partners.set(partner, (result.asDestination.partners.get(partner) ?? 0) + count);
+    }
+  });
+  const format = (x: typeof result.asOrigin) => ({
+    total: x.total,
+    averageMinutes: x.total ? x.weightedMinutes / x.total : null,
+    partners: Array.from(x.partners.entries()).map(([service, integrations]) => ({ service, integrations })).sort((a,b) => b.integrations-a.integrations).slice(0, 10),
+  });
+  return { asOrigin: format(result.asOrigin), asDestination: format(result.asDestination), note: "Fluxos de origem e destino são apresentados separadamente para evitar dupla contagem." };
+}
+function serviceSummary(cube: Record<string, any>, files: Record<string, Uint8Array>, body: Record<string, any>, p: Record<string, any>) {
   const service = String(body.servico ?? "").trim(), operator = norm(body.operadora);
   if (!service) throw new Error("Informe a linha ou o serviço.");
   let total = 0, rows = 0; const byDay: Record<string, number> = {}, byOperator: Record<string, number> = {};
@@ -117,6 +161,8 @@ function serviceSummary(cube: Record<string, any>, body: Record<string, any>, p:
     found: true, service, period: p, totalPassengers: total, operatingDays: days,
     averagePerOperatingDay: total / days, averagePerCalendarDay: total / p.diasCalendario,
     operators: Object.entries(byOperator).map(([name, value]) => ({ name, passengers: value })).sort((a,b) => b.passengers-a.passengers),
+    breakdowns: { transaction: monthlyBreakdown(files, "mensal_servico_transacao", body, p, "tipo_transacao"), userType: monthlyBreakdown(files, "mensal_servico_usuario", body, p, "tipo_usuario"), paymentMethod: monthlyBreakdown(files, "mensal_servico_pagamento", body, p, "meio_pagamento"), product: monthlyBreakdown(files, "mensal_servico_produto", body, p, "produto") },
+    integrations: integrationSummary(files, body, p),
     rows, denominator: { averagePerOperatingDay: "total ÷ dias com registros", averagePerCalendarDay: "total ÷ dias corridos" },
   };
 }
@@ -144,7 +190,7 @@ Deno.serve(async req => {
     if (body.tipo === "ranking_estacoes") { const sistema = String(body.sistema ?? ""); const mensagem = sistema === "metro" ? "A coleta atual não possui dados de passageiros por estação do metrô." : sistema === "brt" ? "A coleta atual possui um catálogo de estações BRT, mas não possui contagem de passageiros por estação. Não é possível gerar um ranking confiável." : "A coleta atual não possui contagem de passageiros por terminal ou estação."; return json({ ok: true, disponivel: false, codigo: "DADO_NAO_COLETADO", mensagem }); }
     const files = await cachedZip(url, key, row);
     let resultado: Record<string, any>;
-    if (body.tipo === "resumo_servico") resultado = serviceSummary(cubeFrom(files, "diario_servico"), body, p);
+    if (body.tipo === "resumo_servico") resultado = serviceSummary(cubeFrom(files, "diario_servico"), files, body, p);
     else if (body.tipo === "ranking_servicos") resultado = rankServices(cubeFrom(files, "diario_servico"), body, p);
     else return json({ error: "Tipo de consulta não suportado." }, 400);
     return json({ ok: true, collectedAt: row.coletado_em, coverage: { from: row.periodo_inicio, to: row.periodo_fim }, ...resultado });
