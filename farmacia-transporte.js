@@ -102,6 +102,7 @@
     return {id:'topic',html:html('<section class="ft-report"><div class="ft-eyebrow">ANÁLISE DE TRANSPORTE</div><div class="ft-report-title">Linhas com maior movimento</div><div class="ft-period">'+esc(data.period.de)+' a '+esc(data.period.ate)+'</div><div class="ft-ranking">'+rows.join('')+'</div><div class="ft-footnote">Fonte: cubo diário do Power BI. Ranking por soma de passageiros no período.</div></section>'),chips:[]};
   }
   function interceptar(raw){
+    if(root.FarmaTransporteLinhas&&typeof root.FarmaTransporteLinhas.responder==='function'){var local=root.FarmaTransporteLinhas.responder(raw);if(local)return Promise.resolve(local);}
     var q=detectar(raw);if(!q)return null;
     if(q.tipo==='clarificar_estacao'){var brt=String(raw).replace(/estaç(?:ão|ões)|estac(?:ao|oes)/i,'estações do BRT'),metro=String(raw).replace(/estaç(?:ão|ões)|estac(?:ao|oes)/i,'estações do metrô');return Promise.resolve({id:'topic',html:html('Você quer dados das estações do <strong>BRT</strong> ou do <strong>metrô</strong>?'),chips:[{label:'BRT',q:brt},{label:'Metrô',q:metro}]});}
     if(q.tipo==='ranking_estacoes')return consultar(q).catch(function(e){return {id:'topic',html:html('Não consegui consultar esse dado: '+esc(e.message)),chips:[]};});
