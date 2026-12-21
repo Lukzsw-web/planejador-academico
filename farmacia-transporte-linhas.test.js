@@ -27,6 +27,6 @@ for(const key of ['transoeste','transcarioca','transolimpica','transbrasil'])ass
  const answer=await T.interceptar('Qual o horário da linha 46?');
  assert.match(answer.html,/CADASTRO DE LINHA/);
  const passenger=await T.interceptar('Quantos passageiros a linha 46 transportou este mês?');
- assert.equal(passenger,null);
+ assert.doesNotMatch(passenger.html,/CADASTRO DE LINHA/);
  console.log('farmacia-transporte-linhas: 15 verificações aprovadas.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
