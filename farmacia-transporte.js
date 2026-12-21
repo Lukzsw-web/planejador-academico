@@ -35,7 +35,8 @@
       return {tipo:'classificar_servico',servico:linha[1],modo:modo};
     if(/estac/.test(n)){
       if(!/\b(brt|metro|metropolitano)\b/.test(n))return {tipo:'clarificar_estacao'};
-      return {tipo:'ranking_estacoes',sistema:/\b(brt)\b/.test(n)?'brt':'metro',de:p.de,ate:p.ate};
+      if(/\bbrt\b/.test(n))return {tipo:'ranking_terminais',limite:(/\btop\s+(\d{1,2})\b/.exec(n)||[])[1]||10,operadora:operadora,modo:'BRT',de:p.de,ate:p.ate};
+      return {tipo:'ranking_estacoes',sistema:'metro',de:p.de,ate:p.ate};
     }
     var ranking=/\b(top|ranking|rank|mais movimentad|mais passageir|que mais|maiores)\b/.test(n);
     if(linha&&!ranking)return {tipo:'resumo_servico',servico:linha[1],operadora:operadora,modo:modo,categorias:/\b(transac|usuario|pagamento|produto|categor|meio de pagamento)\b/.test(n),integracoes:/\bintegrac/.test(n),de:p.de,ate:p.ate};
