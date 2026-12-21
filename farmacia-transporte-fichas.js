@@ -32,7 +32,17 @@
   {id:'42',corredor:'TRANSCARIOCA',origem:'Manaceia',destino:'Galeão',tipo:'PARADOR',direcoes:[["Manaceia x Galeão",["Diariamente: 24 horas"]],["Galeão x Manaceia",["Diariamente: 24 horas"]]]},
   {id:'46',corredor:'TRANSCARIOCA',origem:'Penha',destino:'Alvorada',tipo:'EXPRESSO',direcoes:[["Penha x Alvorada",["Segunda a sexta: 04h–22h10","Sábado: 04h–22h50","Domingo: 04h–22h45"]],["Alvorada x Penha",["Segunda a sexta: 04h05–23h25","Sábado: 04h05–00h","Domingo: 04h10–00h"]]]}
  ];
- function norm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,"'").replace(/\s+/g,' ').trim();}
+ function norm(s){
+  var n=String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();
+  var abrevs={ql:'qual',hr:'horario',hrs:'horarios',h:'hora',func:'funcionamento',funcion:'funcionamento',q:'que',p:'para', hj:'hoje',amanh:'amanha',sab:'sabado',dom:'domingo',seg:'segunda',ter:'terca',qua:'quarta',qui:'quinta',sex:'sexta',onib:'onibus'};
+  return n.split(' ').map(function(w){return abrevs[w]||w;}).join(' ');
+ }
+ function romanToInt(s){
+  if(!/^[ivxlcdm]+$/i.test(s))return 0;
+  var v={i:1,v:5,x:10,l:50,c:100,d:500,m:1000},sum=0,prev=0;
+  s.toLowerCase().split('').reverse().forEach(function(ch){var n=v[ch];sum+=n<prev?-n:n;prev=Math.max(prev,n);});
+  return sum>0&&sum<=3999?sum:0;
+ }
  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
  function isPassengerQuery(n){return /\b(passageir|transportou|transportad|movimento|moviment|quantos|quantas|carreg|embarque|desembarque|ranking|top\s+\d+|validac|validacao|integrac|receita|arrecad|faturamento)\b/.test(n);}
  function isScheduleQuery(n){return /\b(horari\w*|funcion\w*|roda\w*|circul\w*|opera\w*|passa\w*|primeir\w*|ultim\w*|madrugada|noite|manha|tarde|hoje|amanha|agora|abre|fecha|ate que horas|que horas|qual horario|quais horarios|ficha|grade|tabela|programacao|disponivel|tem onibus|tem brt|esta ativo|esta operando|vai ate)\b/.test(n);}
@@ -42,7 +52,7 @@
   if(!m&&isScheduleQuery(n))m=/\b(?:a|da|do|numero)\s*(\d{1,3})\b/.exec(n);
   if(!m&&/^\s*\d{1,3}\s*$/.test(n))return null;
   if(!m)return null;
-  var id=m[1].toUpperCase().replace(/^ESP0?1$/,'TIGxGIG');
+  var rawId=m[1].toUpperCase();\n  var id=rawId.replace(/^ESP0?1$/,'TIGxGIG');\n  if(/^[IVXLCDM]+$/.test(id))id=String(romanToInt(id));
   return fichas.find(function(x){return x.id===id;})||null;
  }
  function weekdayLabel(d){return ['domingo','segunda a sexta','segunda a sexta','segunda a sexta','segunda a sexta','segunda a sexta','sábado'][d.getDay()];}
