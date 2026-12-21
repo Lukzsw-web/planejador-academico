@@ -18,7 +18,7 @@
   }
   function detectar(raw){
     var n=norm(raw);
-    if(!/(jae|passageir|linha|linhas|servico|onibus|brt|metro|estacao|terminal|integrac)/.test(n))return null;
+    if(!/(jae|passageir|linha|linhas|servico|onibus|brt|metro|estac|terminal|integrac)/.test(n))return null;
     if(/estac|terminal/.test(n)){
       if(!/\b(brt|metro|metropolitano)\b/.test(n))return {tipo:'clarificar_estacao'};
       var ep=periodo(raw);return {tipo:'ranking_estacoes',sistema:/\b(brt)\b/.test(n)?'brt':/\b(metro|metropolitano)\b/.test(n)?'metro':'terminal',de:ep.de,ate:ep.ate};
