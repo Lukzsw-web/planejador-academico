@@ -14,7 +14,7 @@ assert.equal(l46.servico,'Expresso');
 assert.match(l46.horarios,/Penha 04h–22h10/);
 assert.match(L.responder('Qual o horário da linha 46?').html,/ft-ficha-card/);
 assert.match(L.responder('Qual o horário da linha 31?').html,/ft-ficha-card/);
-assert.equal(L.responder('Qual o horário da 73?'),null);
+assert.match(L.responder('Qual o horário da 73?').html,/ft-ficha-card/);
 assert.match(L.responder('E a 46?').html,/ft-ficha-card/);
 assert.match(L.responder('E da 73?').html,/ft-ficha-card/);
 assert.match(L.responder('Horário da linha 31?').html,/ft-ficha-card/);
