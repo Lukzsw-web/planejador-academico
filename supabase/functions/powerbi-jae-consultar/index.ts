@@ -214,26 +214,28 @@ function rankServices(cube: Record<string, any>, catalog: Record<string, any>, b
   return { period: p, ranking, totalServices: map.size, source: "diario_servico + cat_cadastro_servicos" };
 }
 function rankTerminals(cube: Record<string, any>, catalog: Record<string, any>, body: Record<string, any>, p: Record<string, any>) {
-  const stops = catalogEntries(catalog, p, "stops");
-  const map = new Map<string, { name: string; code: string; total: number; days: Set<string> }>();
+  const stops = catalogEntries(catalog, p, "stops"), wantedOperator = norm(body.operadora).replace(/\\s/g, "");
+  const map = new Map<string, { name: string; code: string; operator: string; total: number; days: Set<string> }>();
   eachRow(cube, r => {
-    if (typeof r.Data !== "string" || r.Data < p.de || r.Data > p.ate) return;
-    if (norm(r.modo) !== "brt" || norm(r.consorcio) !== "mobirio") return;
+    if (typeof r.Data !== "string" || r.Data < p.de || r.Data > p.ate || norm(r.modo) !== "brt") return;
+    const operator = String(r.consorcio ?? "").trim(), actualOperator = norm(operator).replace(/\\s/g, "");
+    if (wantedOperator && actualOperator !== wantedOperator) return;
     const id = String(r.id_servico_jae ?? "").trim(), label = stops.get(id);
     if (!label) return;
     const name = String(label.descricao_servico ?? label.descricao_servico_gtfs ?? label.descricao_servico_jae ?? label.servico_jae ?? "").trim();
     const code = String(label.servico_jae ?? label.servico ?? "").trim();
     if (!name) return;
     const value = Number(r["Qtde Passageiros"]); if (!Number.isFinite(value)) return;
-    if (!map.has(id)) map.set(id, { name, code, total: 0, days: new Set<string>() });
-    const item = map.get(id)!; item.total += value; item.days.add(r.Data);
+    const key = [actualOperator, id].join("|");
+    if (!map.has(key)) map.set(key, { name, code, operator, total: 0, days: new Set<string>() });
+    const item = map.get(key)!; item.total += value; item.days.add(r.Data);
   });
-  const ranking = Array.from(map.entries()).map(([id, x]) => ({ id, terminal: x.name, code: x.code, passengers: x.total, operatingDays: x.days.size }))
+  const ranking = Array.from(map.entries()).map(([id, x]) => ({ id, terminal: x.name, code: x.code, operator: x.operator, passengers: x.total, operatingDays: x.days.size }))
     .sort((a,b) => b.passengers-a.passengers).slice(0, Math.max(1, Math.min(20, Number(body.limite) || 10)));
   return { period: p, ranking, totalTerminals: map.size, source: "diario_servico + cat_cadastro_servicos (stops)" };
 }
 function terminalSummary(cube: Record<string, any>, catalog: Record<string, any>, body: Record<string, any>, p: Record<string, any>) {
-  const query = norm(body.terminal);
+  const query = norm(body.terminal), wantedOperator = norm(body.operadora).replace(/\\s/g, "");
   if (!query) throw new Error("Informe o terminal que deseja consultar.");
   const stops = catalogEntries(catalog, p, "stops");
   const candidates: Array<{ id: string; code: string; name: string }> = [];
@@ -245,16 +247,18 @@ function terminalSummary(cube: Record<string, any>, catalog: Record<string, any>
   if (!candidates.length) return { found: false, terminal: body.terminal, period: p, reason: "Não encontrei um terminal/estação correspondente no catálogo de pontos do BRT." };
   candidates.sort((a,b) => Number(norm(b.name).includes(query)) - Number(norm(a.name).includes(query)) || a.name.localeCompare(b.name));
   const selected = candidates[0];
-  let total = 0; const days = new Set<string>();
+  let total = 0; const days = new Set<string>(), operators = new Map<string, number>();
   eachRow(cube, r => {
-    if (typeof r.Data !== "string" || r.Data < p.de || r.Data > p.ate) return;
-    if (norm(r.modo) !== "brt" || norm(r.consorcio) !== "mobirio" || String(r.id_servico_jae ?? "").trim() !== selected.id) return;
+    if (typeof r.Data !== "string" || r.Data < p.de || r.Data > p.ate || norm(r.modo) !== "brt" || String(r.id_servico_jae ?? "").trim() !== selected.id) return;
+    const operator = String(r.consorcio ?? "").trim(), actualOperator = norm(operator).replace(/\\s/g, "");
+    if (wantedOperator && actualOperator !== wantedOperator) return;
     const value = Number(r["Qtde Passageiros"]); if (!Number.isFinite(value)) return;
-    total += value; days.add(r.Data);
+    total += value; days.add(r.Data); operators.set(operator, (operators.get(operator) ?? 0) + value);
   });
   if (!days.size) return { found: false, terminal: selected.name, period: p, reason: "O ponto existe no catálogo, mas não possui registros no período solicitado." };
   return { found: true, terminal: selected.name, code: selected.code, period: p, totalPassengers: total, operatingDays: days.size,
-    averagePerOperatingDay: total / days.size, averagePerCalendarDay: total / p.diasCalendario };
+    averagePerOperatingDay: total / days.size, averagePerCalendarDay: total / p.diasCalendario,
+    operators: Array.from(operators.entries()).map(([name, passengers]) => ({ name, passengers })).sort((a,b) => b.passengers-a.passengers) };
 }
 function compareServices(cube: Record<string, any>, body: Record<string, any>, p: Record<string, any>) {
   const requested = Array.isArray(body.servicos) ? body.servicos.map((x: unknown) => String(x).trim()).filter(Boolean).slice(0, 5) : [];
