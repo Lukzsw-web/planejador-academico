@@ -1,0 +1,11 @@
+'use strict';
+const assert=require('node:assert/strict');
+const T=require('./farmacia-transporte.js');
+const linha=T.detectar('Quantos passageiros a linha 46 da MobRio transportou esse mês?');
+assert.equal(linha.tipo,'resumo_servico');assert.equal(linha.servico,'46');assert.equal(linha.operadora,'MobRio');
+const periodo=T.periodo('Quais são as 5 linhas que mais transportaram entre setembro e novembro de 2026?');
+assert.equal(periodo.de,'2026-09-01');assert.equal(periodo.ate,'2026-11-30');
+assert.equal(T.detectar('Quais são as 5 estações que mais recebem gente?').tipo,'clarificar_estacao');
+assert.equal(T.detectar('Quais são as 5 estações do BRT que mais recebem gente?').tipo,'ranking_estacoes');
+assert.equal(T.detectar('Explique o que é farmacocinética'),null);
+console.log('farmacia-transporte: 7 verificações aprovadas.');

@@ -1,0 +1,27 @@
+name: Testes do módulo de transporte
+on:
+  pull_request:
+    paths:
+      - 'farmacia-transporte*.js'
+      - 'supabase/functions/powerbi-jae-consultar/**'
+      - '.github/workflows/test-transporte.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'farmacia-transporte*.js'
+      - 'supabase/functions/powerbi-jae-consultar/**'
+      - '.github/workflows/test-transporte.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Testar núcleo analítico
+        run: node farmacia-transporte-core.test.js
+      - name: Testar interpretação de perguntas
+        run: node farmacia-transporte.test.js
