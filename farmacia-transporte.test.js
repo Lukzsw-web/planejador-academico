@@ -10,7 +10,7 @@ const perguntaIntegracoes=T.detectar('Quais integrações da linha 46 do BRT ent
 const periodo=T.periodo('Quais são as 5 linhas que mais transportaram entre setembro e novembro de 2026?');
 assert.equal(periodo.de,'2026-09-01');assert.equal(periodo.ate,'2026-11-30');
 assert.equal(T.detectar('Quais são as 5 estações que mais recebem gente?').tipo,'clarificar_estacao');
-assert.equal(T.detectar('Quais são as 5 estações do BRT que mais recebem gente?').tipo,'ranking_estacoes');
+assert.equal(T.detectar('Quais são as 5 estações do BRT que mais recebem gente?').tipo,'ranking_terminais');
 assert.equal(T.detectar('Explique o que é farmacocinética'),null);
 const rankMob=T.detectar('Top 10 linhas da MobiRio');
 assert.equal(rankMob.tipo,'ranking_servicos');assert.equal(rankMob.entidade,'linha');assert.equal(rankMob.limite,'10');assert.equal(rankMob.operadora,'MobRio');
