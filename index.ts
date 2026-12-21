@@ -153,7 +153,10 @@ Deno.serve(async (req) => {
 
   // limite diário por usuário
   const { data: nCid } = await db.rpc("farmacia_ia_contar_cid", { p_dia: dia, p_cid: cid });
-  if (Number(nCid) > MAX_CID_DIA) return json(req, { erro: "limite", retryMs: msAteAmanha() }, 429, { "Retry-After": String(Math.round(msAteAmanha() / 1000)) });
+  if (Number(nCid) > MAX_CID_DIA) {
+    const espera = msAteAmanha();
+    return json(req, { erro: "limite", retryMs: espera }, 429, { "Retry-After": String(Math.round(espera / 1000)) });
+  }
 
   let viuCota = false, viuRitmo = false;
   for (const p of PROVEDORES) {
@@ -172,7 +175,10 @@ Deno.serve(async (req) => {
     if (r.motivo === "cota") { await marcarEsgotado(p, dia); viuCota = true; } else if (r.motivo === "ritmo") viuRitmo = true;
   }
   // ninguém respondeu
-  if (viuCota && !viuRitmo) return json(req, { erro: "cota_diaria", retryMs: msAteAmanha() }, 429, { "Retry-After": String(Math.round(msAteAmanha() / 1000)) });
+  if (viuCota && !viuRitmo) {
+    const espera = msAteAmanha();
+    return json(req, { erro: "cota_diaria", retryMs: espera }, 429, { "Retry-After": String(Math.round(espera / 1000)) });
+  }
   if (viuRitmo) return json(req, { erro: "limite", retryMs: 30000 }, 429, { "Retry-After": "30" });
   return json(req, { erro: "indisponivel" }, 503);
 });

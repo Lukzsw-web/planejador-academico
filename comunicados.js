@@ -83,7 +83,7 @@
   // Dia (AAAA-MM-DD) no horário de Brasília — usado no filtro por data.
   function brDay(isoStr) {
     const t = Date.parse(isoStr); if (Number.isNaN(t)) return '';
-    return new Date(t - 3 * 3600000).toISOString().slice(0, 10);
+    return new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
   }
   function when(c) { return c.status === 'agendado' ? c.publicar_em : (c.publicado_em || c.publicar_em || c.criado_em); }
   function sorted(items) {

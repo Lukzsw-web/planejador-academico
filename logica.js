@@ -86,6 +86,17 @@ function undoCoreqAutoMarks(codigos) {
   applySelectedVisualization(new Set(appState.concludedCodes));
 }
 
+// Pares que a pessoa deixou separados de propósito (uma marcada, a outra não). A restauração respeita essa escolha.
+const COREQ_SPLIT_KEY = 'planejador_coreq_separados_v1';
+
+function getSplitCoreqCodes() {
+  const split = new Set();
+  appState.concludedCodes.forEach(codigo => {
+    getCoreqRelatedCodes(codigo).forEach(rel => { if (!appState.concludedCodes.has(rel)) split.add(rel); });
+  });
+  return Array.from(split);
+}
+
 function synchronizeCorequisites(originCodigo, checked, showAutoToast = false) {
   coreqAutoLote = [];
   const related = getCoreqRelatedCodes(originCodigo);
@@ -122,9 +133,29 @@ function showPrereqWarningToast(originMat, brokenMats) {
   });
 }
 
+// Ao desmarcar, o co-requisito sai junto: avisa quais saíram e oferece voltar tudo como estava.
+function showCoreqRemovedToast(originMat, removedMats, brokenMats, before) {
+  if (!originMat) return;
+  const highlight = mat => `<span class="toast-coreq-name">${escapeHTML(formatName(mat))}</span>`;
+  let html = T(removedMats.length === 1
+    ? '{b} também foi desmarcada, por ser co-requisito de {a}.'
+    : '{b} também foram desmarcadas, por serem co-requisito de {a}.', { a: highlight(originMat), b: removedMats.map(highlight).join(', ') });
+  if (brokenMats.length) {
+    html += ' ' + T('Continuam marcadas, mas sem o pré-requisito: {b}.', { b: brokenMats.map(highlight).join(', ') });
+  }
+  showToast({
+    mode: 'coreq',
+    duration: 8000,
+    html,
+    action: { label: T('Desfazer'), iconHTML: UNDO_ICON_HTML, onClick: () => applyStateSnapshot(before) }
+  });
+}
+
 function handleSubjectCheckboxChange(cb, options = {}) {
   const codigo = cb.value;
   const beforeSet = new Set(appState.concludedCodes);
+  const before = { concluded: beforeSet, planner: new Set(appState.plannerCheckedCodes) };
+  hideToast(); // um balão antigo sobre outra ação deixaria de ser verdade
 
   if (cb.checked) appState.concludedCodes.add(codigo);
   else appState.concludedCodes.delete(codigo);
@@ -141,7 +172,9 @@ function handleSubjectCheckboxChange(cb, options = {}) {
     animateUnlockedCards(unlocked);
   } else {
     const quebradas = getBrokenDependents([codigo, ...related], afterSet);
-    if (quebradas.length) showPrereqWarningToast(getDisciplinaByCode(codigo), quebradas);
+    const removidas = related.filter(code => beforeSet.has(code)).map(getDisciplinaByCode).filter(Boolean);
+    if (removidas.length) showCoreqRemovedToast(getDisciplinaByCode(codigo), removidas, quebradas, before);
+    else if (quebradas.length) showPrereqWarningToast(getDisciplinaByCode(codigo), quebradas);
   }
 
   return related;
@@ -150,6 +183,7 @@ function handleSubjectCheckboxChange(cb, options = {}) {
 let saveStatusTimer = null;
 
 function persistCheckedState(showStatus = true) {
+  saveJSON(COREQ_SPLIT_KEY, getSplitCoreqCodes()); // antes da lista principal, que é a que as outras abas escutam
   const saved = saveJSON(STORAGE_KEYS.checked, getConcludedCodes());
   const el = document.getElementById('save-status');
   if (saved && showStatus && el) {
@@ -175,8 +209,12 @@ function restoreCheckedState() {
     cb.checked = appState.concludedCodes.has(cb.value);
   });
 
-  // Mantém os co-requisitos sincronizados mesmo com uma seleção antiga salva.
-  Array.from(appState.concludedCodes).forEach(codigo => synchronizeCorequisites(codigo, true, false));
+  // Completa o co-requisito em seleções antigas salvas, sem desfazer separações escolhidas pela pessoa.
+  const splitRaw = loadJSON(COREQ_SPLIT_KEY, []);
+  const split = new Set(Array.isArray(splitRaw) ? splitRaw : []);
+  Array.from(appState.concludedCodes).forEach(codigo => {
+    getCoreqRelatedCodes(codigo).forEach(rel => { if (!split.has(rel)) setSubjectChecked(rel, true); });
+  });
   // Normaliza o que está salvo, mas sem acender o aviso "salvo" ao abrir o app.
   persistCheckedState(false);
 }
@@ -595,6 +633,9 @@ function getNextPlanningPeriod() {
   return mandatoryPeriods.length ? mandatoryPeriods[mandatoryPeriods.length - 1] : 1;
 }
 
+// Escolhas do "O que puxar?" que saíram sozinhas por deixarem de ser puxáveis. O aviso fica até a pessoa mexer na seleção.
+const plannerDropped = new Set();
+
 function updatePlannerSummary(availableSubjects = null) {
   const disponiveis = availableSubjects || getPlannerAvailableSubjects();
   const availableCodes = new Set(disponiveis.map(d => d.codigo));
@@ -630,19 +671,31 @@ function updatePlannerSummary(availableSubjects = null) {
   }
 
   try { window.CartaoPlanejador && window.CartaoPlanejador.dados({ selecionadas: selected, creditos: selectedCredits, horas: selectedHours }); } catch (_) { /* o cartão é só visual */ }
-  const warningEl = document.getElementById('planner-limit-warnings');
-  if (warningEl) warningEl.innerHTML = warnings.join('');
-
   // Remove da seleção persistida qualquer código que deixou de estar disponível.
   // Isso evita que uma seleção antiga apareça novamente sem estar visível na aba.
   let changed = false;
   appState.plannerCheckedCodes.forEach(code => {
     if (!availableCodes.has(code)) {
       appState.plannerCheckedCodes.delete(code);
+      plannerDropped.add(code);
       changed = true;
     }
   });
   if (changed) persistPlannerCheckedState();
+
+  // Quem foi marcada como cursada ou voltou para a seleção não precisa de aviso.
+  plannerDropped.forEach(code => {
+    if (appState.concludedCodes.has(code) || appState.plannerCheckedCodes.has(code)) plannerDropped.delete(code);
+  });
+  const dropped = Array.from(plannerDropped).map(getDisciplinaByCode).filter(Boolean);
+  if (dropped.length) {
+    warnings.push(`<div class="planner-limit-warning planner-limit-warning-attention">${T(dropped.length === 1
+      ? '1 seleção saiu porque deixou de ser puxável: {nomes}.'
+      : '{n} seleções saíram porque deixaram de ser puxáveis: {nomes}.', { n: dropped.length, nomes: dropped.map(m => escapeHTML(formatName(m))).join(', ') })}</div>`);
+  }
+
+  const warningEl = document.getElementById('planner-limit-warnings');
+  if (warningEl) warningEl.innerHTML = warnings.join('');
 }
 
 function plannerGroupedCardsHTML(list) {
@@ -796,6 +849,7 @@ function togglePlannerCard(checkbox) {
   card.classList.toggle('line-through', checkbox.checked);
   card.classList.toggle('opacity-50', checkbox.checked);
   persistPlannerCheckedState();
+  plannerDropped.clear();
   updatePlannerSummary();
   if (checkbox.checked) suggestPlannerCoreqs(checkbox.value);
 }

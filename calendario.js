@@ -79,15 +79,34 @@
   /* ===================== eventos do usuário ===================== */
   var eventos = [], porDia = {};
   function valido(e) { return e && typeof e === 'object' && typeof e.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.data) && typeof e.titulo === 'string' && typeof e.texto === 'string'; }
+  // Relê o que está salvo. Precisa rodar antes de QUALQUER alteração (tela ou FarmácIA): gravar sem ter lido apagaria a lista antiga.
+  // Devolve false se não deu para ler; nesse caso nada pode ser gravado por cima.
   function carregar() {
-    try { var j = JSON.parse(win.localStorage.getItem(KEY) || '[]'); eventos = Array.isArray(j) ? j.filter(valido).slice(0, MAX_EV) : []; } catch (_) { eventos = []; }
+    var bruto, j;
+    try { bruto = win.localStorage.getItem(KEY); } catch (_) { return false; }
+    try { j = JSON.parse(bruto || '[]'); if (!Array.isArray(j)) throw new Error('formato'); }
+    catch (_) { // conteúdo corrompido: guarda uma cópia antes de recomeçar do zero
+      try { win.localStorage.setItem(KEY + '_corrompido', bruto); } catch (__) { return false; }
+      j = [];
+    }
+    eventos = j.filter(valido).slice(0, MAX_EV);
     reindexar();
+    return true;
   }
   function gravar() { try { win.localStorage.setItem(KEY, JSON.stringify(eventos)); return true; } catch (_) { return false; } }
   function reindexar() {
     porDia = {};
     eventos.forEach(function (e) { (porDia[e.data] = porDia[e.data] || []).push(e); });
     Object.keys(porDia).forEach(function (k) { porDia[k].sort(function (a, b) { return (a.hora || '99:99').localeCompare(b.hora || '99:99') || (a.upd || 0) - (b.upd || 0); }); });
+  }
+  // Exclui e só confirma se a gravação der certo; se falhar, os eventos continuam na lista.
+  function excluir(ids) {
+    if (!carregar()) return false;
+    var antes = eventos;
+    eventos = eventos.filter(function (e) { return ids.indexOf(e.id) < 0; });
+    if (!gravar()) { eventos = antes; reindexar(); return false; }
+    reindexar();
+    return true;
   }
   function novoId() { return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function tagsDoDia(k) {
@@ -337,10 +356,12 @@
     if (win.Selecao && !lista._selecao) win.Selecao.anexar({
       container: lista, item: '.cal-ev', id: function (el) { return el.getAttribute('data-id'); }, padding: '.cal-ev',
       aoExcluir: function (ids) {
-        var set = {}; ids.forEach(function (i) { set[i] = 1; });
-        if (dia && dia.cur && set[dia.cur]) novoEvento();
-        eventos = eventos.filter(function (e) { return !set[e.id]; }); reindexar(); gravar(); renderResumo(); if (cal) refazerPaginaAtual();
-        toast(ids.length === 1 ? T('Evento excluído.') : T('Eventos excluídos.'));
+        var editando = !!(dia && dia.cur && ids.indexOf(dia.cur) >= 0);
+        if (editando) salvarAgora();
+        var ok = excluir(ids);
+        if (ok && editando) novoEvento();
+        renderResumo(); if (cal) refazerPaginaAtual();
+        toast(!ok ? T('Não foi possível excluir neste aparelho.') : ids.length === 1 ? T('Evento excluído.') : T('Eventos excluídos.'));
       }
     });
   }
@@ -375,8 +396,9 @@
     bDel.addEventListener('click', function () {
       if (!armado) { armado = true; bDel.textContent = T('Confirmar exclusão'); bDel.classList.add('is-danger'); win.setTimeout(function () { armado = false; bDel.textContent = T('Excluir evento'); bDel.classList.remove('is-danger'); }, 3500); return; }
       armado = false; bDel.classList.remove('is-danger'); bDel.textContent = T('Excluir evento');
-      if (dia.cur) { var id = dia.cur; eventos = eventos.filter(function (e) { return e.id !== id; }); reindexar(); gravar(); }
-      novoEvento(); renderResumo(); if (cal) refazerPaginaAtual(); dia.vaiPara(0, true); toast(T('Evento excluído.'));
+      salvarAgora();
+      if (dia.cur && !excluir([dia.cur])) { dia.status.textContent = T('Não foi possível excluir neste aparelho.'); toast(T('Não foi possível excluir neste aparelho.')); return; }
+      dia.cur = null; novoEvento(); renderResumo(); if (cal) refazerPaginaAtual(); dia.vaiPara(0, true); toast(T('Evento excluído.'));
     });
   }
   function vazio() { return !dia.tit.value.trim() && !String(dia.texto || '').trim() && !(win.NotasRich && win.NotasRich.hasImg && win.NotasRich.hasImg(dia.html)); }
@@ -388,6 +410,7 @@
   function salvarAgora() {
     if (!dia) return; clearTimeout(dia.timer); if (!dia.sujo) return; dia.sujo = false;
     if (vazio() && !dia.cur) { dia.status.textContent = ''; return; }
+    if (!carregar()) { dia.sujo = true; dia.status.textContent = T('Não foi possível salvar neste aparelho.'); return; }
     var ev = dia.cur ? eventos.filter(function (e) { return e.id === dia.cur; })[0] : null;
     if (!ev) {
       if (eventos.length >= MAX_EV) { dia.status.textContent = T('Limite de eventos atingido.'); return; }
@@ -422,7 +445,7 @@
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d); if (!m) return null;
     var y = +m[1], mo = +m[2], da = +m[3], t = new Date(y, mo - 1, da);
     if (t.getFullYear() !== y || t.getMonth() !== mo - 1 || t.getDate() !== da || y < MIN_Y || y > MAX_Y) return null;
-    if (eventos.length >= MAX_EV) return null;
+    if (!carregar() || eventos.length >= MAX_EV) return null;
     var titulo = String(o.titulo || '').replace(/\s+/g, ' ').trim().slice(0, MAX_TITULO); if (!titulo) return null;
     var texto = String(o.texto || '').slice(0, MAX_TEXTO);
     var ev = { id: novoId(), data: d, titulo: titulo, hora: /^\d{2}:\d{2}$/.test(o.hora || '') ? o.hora : '', html: '', texto: texto, upd: Date.now() };
@@ -432,10 +455,9 @@
     return ev.id;
   }
   function removerEvento(id) {
-    var i = -1; eventos.forEach(function (e, k) { if (e.id === id) i = k; }); if (i < 0) return false;
-    eventos.splice(i, 1); reindexar(); gravar();
+    if (!carregar() || !eventos.some(function (e) { return e.id === id; }) || !excluir([id])) return false;
     try { renderResumo(); if (cal) refazerPaginaAtual(); } catch (_) { /* idem */ }
     return true;
   }
-  win.Calendario = { adicionarEvento: adicionarEvento, removerEvento: removerEvento, abrir: abrir, fechar: fechar, feriadosDoAno: feriadosDoAno, pascoa: pascoa, aberto: function () { return !!cal; }, _eventos: function () { return eventos.slice(); } };
+  win.Calendario = { adicionarEvento: adicionarEvento, removerEvento: removerEvento, abrir: abrir, fechar: fechar, feriadosDoAno: feriadosDoAno, pascoa: pascoa, aberto: function () { return !!cal; }, _eventos: function () { carregar(); return eventos.slice(); } };
 })();

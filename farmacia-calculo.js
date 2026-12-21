@@ -1196,7 +1196,6 @@
       var iguais = /\b(mesmo peso|pesos iguais|peso igual|todas (?:valem|tem) o mesmo)\b/.test(n);
       var notas = listaNumeros(antes.replace(/\bfalt\w*\s+\d+/g, " ").replace(/\b\d+\s+(?:prova|avaliac)\w*/g, " "));
       if (pares.length) {
-        var wr = /\bpeso\s*(?:da|de)\s*(?:ultima|proxima|prova|avaliacao)\s*(?:que falta|restante|final)?\s*(?:e|eh|=|de)?\s*(" + NUMRE + ")/.exec(n);
         var wRest = new RegExp("\\bpeso\\s*(?:da|de|das)\\s*(?:ultima|proxima|prova|avaliacao|avaliacoes|restantes?)[^0-9]{0,20}(" + NUMRE + ")").exec(n);
         if (!wRest) return pedir("Qual é o peso total da(s) avaliação(ões) que falta(m)? (ex.: \"peso da última prova 3\")");
         var W = pares.reduce(function (a, p2) { return a + p2[1]; }, 0), S = pares.reduce(function (a, p2) { return a + p2[0] * p2[1]; }, 0), wr2 = lerNumero(wRest[1]);

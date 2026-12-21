@@ -1,0 +1,63 @@
+name: Testes offline da FarmacIA
+
+on:
+  push:
+    branches:
+      - main
+      - maintenance/**
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-farmacia-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes-node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verificar sintaxe dos arquivos alterados
+        run: |
+          node --check sw.js
+          node --check nucleo.js
+          node --check logica.js
+          node --check calendario.js
+          node --check farmacia.js
+          node --check offline-shell.test.js
+          node --check powerbi-coleta.test.js
+          node --check .github/scripts/powerbi-dsr.cjs
+          node --check .github/scripts/powerbi-consulta.cjs
+          node --check .github/scripts/coletar-powerbi.cjs
+          node --check .github/scripts/enviar-powerbi-backup.cjs
+
+      - name: Executar testes determinísticos
+        shell: bash
+        run: |
+          set -euo pipefail
+          for teste in \
+            curriculo.test.js \
+            farmacia-calculo.test.js \
+            farmacia-elementos.test.js \
+            farmacia-interpretacao.test.js \
+            farmacia-problemas.test.js \
+            farmacia-quimica.test.js \
+            offline-shell.test.js \
+            powerbi-coleta.test.js
+          do
+            echo "::group::$teste"
+            node "$teste"
+            echo "::endgroup::"
+          done
