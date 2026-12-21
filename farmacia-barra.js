@@ -23,16 +23,17 @@
   var form, box, input, bar, send, plus, chip, chipNome, anexosEl, sheet, lista;
   var estado = { opcao: null, anexos: [] };
   var ocupado = false;   // a FarmacIA está pensando: o envio vira "Parar"
+  var focoUsuario = false; // só expande por foco depois de interação direta no campo
   var seq = 0;
 
   /* ---------- aparência: recolhida × expandida ---------- */
   function sync() {
     if (!input) return;
     var texto = input.value.trim().length > 0, temAnexo = estado.anexos.length > 0;
-    var foco = box.contains(doc.activeElement);
-    var folha = !!sheet && !sheet.hidden, editor = !!(win.EditorImagem && win.EditorImagem.aberto());
-    // Recolhida só quando não há foco, texto, anexo, resposta em andamento nem janela aberta.
-    var expandida = foco || texto || temAnexo || ocupado || folha || editor;
+    var foco = focoUsuario && box.contains(doc.activeElement);
+    var editor = !!(win.EditorImagem && win.EditorImagem.aberto());
+    // A folha de opções não expande a barra; só a interação com o campo faz isso.
+    var expandida = foco || texto || temAnexo || ocupado || editor;
     box.classList.toggle('is-expandida', expandida);
     plus.hidden = !expandida;
     send.hidden = false;
@@ -233,6 +234,7 @@
     input.addEventListener('scroll', degrade, { passive: true });
     if (win.visualViewport) win.visualViewport.addEventListener('resize', sync);
     input.addEventListener('input', sync);
+    input.addEventListener('pointerdown', function () { focoUsuario = true; });
     input.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
         e.preventDefault();
@@ -246,7 +248,7 @@
     bar.addEventListener('pointerdown', function (e) { if (e.target.closest && e.target.closest('button')) e.preventDefault(); });
     anexosEl.addEventListener('pointerdown', function (e) { if (e.target.closest && e.target.closest('button')) e.preventDefault(); });
     box.addEventListener('focusin', sync);
-    box.addEventListener('focusout', function () { win.setTimeout(sync, 150); });
+    box.addEventListener('focusout', function () { win.setTimeout(function () { if (!box.contains(doc.activeElement)) focoUsuario = false; sync(); }, 150); });
     doc.addEventListener('farma:ocupado', function (e) { ocupado = !!(e.detail && e.detail.ocupado); sync(); });
     ocupado = !!(win.FarmacIA && win.FarmacIA.ocupado && win.FarmacIA.ocupado());
 
