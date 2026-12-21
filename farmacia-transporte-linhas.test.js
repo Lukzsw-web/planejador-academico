@@ -15,6 +15,9 @@ assert.match(L.responder('Qual o horário da linha 46?').html,/Terminal Alvorada
 assert.match(L.responder('Qual o horário da linha 46?').html,/Transcarioca/);
 assert.match(L.responder('O que é um serviço expresso no BRT?').html,/estações selecionadas/);
 assert.match(L.responder('O que é conexão BRT?').html,/serviço complementar/);
+assert.match(L.responder('Quais são os tipos de serviço do BRT?').html,/Semidireto/);
+assert.match(L.responder('O que é semidireto?').html,/uma parada intermediária/);
+assert.doesNotMatch(L.responder('O que é semidireto?').html,/liga os terminais sem paradas intermediárias/);
 assert.equal(L.responder('Quantos passageiros a linha 46 transportou este mês?'),null);
 const p=L.linhas.find(x=>x.id==='67');
 assert.equal(p.corredor,'conexao');
