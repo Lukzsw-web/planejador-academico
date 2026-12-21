@@ -43,6 +43,14 @@ assert.match(L.responder('Qual o horário da linha 46?').html,/Alvorada x Penha/
 assert.match(L.responder('Qual o horário da linha 46?').html,/TRANS CARIOCA|TRANSCARIOCA/);
 assert.equal(L.responder('Quantos passageiros a linha 46 transportou este mês?'),null);
 assert.equal(L.fichasOperacionais.length,26);
+assert.match(L.responder('horário 46').html,/ft-ficha-card/);
+assert.match(L.responder('horário 46').html,/Penha x Alvorada/);
+assert.match(L.responder('horário 46').html,/Alvorada x Penha/);
+const linha73=L.responder('horário 73');
+assert.match(linha73.html,/Terminal Margaridas x Terminal Gentileza/);
+assert.match(linha73.html,/Terminal Gentileza x Terminal Margaridas/);
+assert.match(linha73.html,/Margaridas 05h–09h e 16h–19h/);
+assert.match(linha73.html,/Gentileza 05h30–09h e 16h–19h30/);
 assert.ok(L.responder('Qual o horário do TIG x GIG?'));
 assert.ok(L.responder('Ql a hr da TIG X GIG'));
 assert.ok(L.responder('QL A HR DA TIG X GIG???'));
@@ -56,7 +64,7 @@ for(const id of ['14','16','18','19','31','41','43','61','73','91','95','ESP01']
  assert.match(r.html,/ft-ficha-number/);
  assert.match(r.html,/ft-ficha-direction/);
 }
-assert.match(L.responder('Qual o horário da linha 31?').html,/--ficha-accent:#f28c28/);
-assert.match(L.responder('Qual o horário da linha 91?').html,/--ficha-accent:#f2c94c/);
-assert.match(L.responder('Qual o horário da linha 95?').html,/--ficha-accent:#f2c94c/);
+assert.match(L.responder('Qual o horário da linha 31?').html,/--ficha-accent:#EC6D24/);
+assert.match(L.responder('Qual o horário da linha 91?').html,/--ficha-accent:#F7AB18/);
+assert.match(L.responder('Qual o horário da linha 95?').html,/--ficha-accent:#F7AB18/);
 console.log('fichas BRT: '+perguntas.length+' formulações e verificações adicionais aprovadas.');
