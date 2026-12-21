@@ -225,7 +225,8 @@
 
     expandir = mk('button', 'farma-expandir'); expandir.type = 'button'; expandir.id = 'farma-expandir'; expandir.hidden = false;
     expandir.innerHTML = ICO_EXPANDIR; expandir.setAttribute('aria-label', T('Abrir em tela cheia')); expandir.title = T('Abrir em tela cheia');
-    bar.insertBefore(expandir, send);
+    var linhaCampo = input.closest('.farma-composer-line');
+    if (linhaCampo) linhaCampo.appendChild(expandir); else bar.insertBefore(expandir, send);
     expandir.addEventListener('click', abrirTela);
     input.addEventListener('scroll', degrade, { passive: true });
     if (win.visualViewport) win.visualViewport.addEventListener('resize', sync);
