@@ -45,3 +45,22 @@
 #modal-farmacia .farma-expandir{flex:0 0 38px;width:38px;height:38px;display:grid;place-items:center;margin:0 0 0 .25rem;padding:0;border:0;border-radius:10px;background:transparent;color:var(--fa-ink);cursor:pointer}
 #modal-farmacia .farma-expandir[hidden]{display:none}
 #modal-farmacia .farma-expandir svg{width:19px;height:19px}
+
+/* Estações da linha: trilho na cor do corredor, terminais em destaque. Recolhível para listas longas. */
+#modal-farmacia .ft-ficha-stops{margin-top:12px;background:var(--ficha-cream);border:1px solid color-mix(in srgb,var(--ficha-accent) 22%,transparent);border-radius:7px;padding:0 clamp(10px,2.6vw,18px) 12px}
+#modal-farmacia .ft-ficha-stops summary,#modal-farmacia .ft-ficha-stops>h3{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin:0;font-size:clamp(13px,2.7vw,17px);font-weight:850;cursor:pointer;list-style:none}
+#modal-farmacia .ft-ficha-stops summary::-webkit-details-marker{display:none}
+#modal-farmacia .ft-ficha-stops summary b{min-width:26px;padding:2px 8px;border-radius:99px;background:var(--ficha-accent);color:var(--ficha-number-ink);font-size:12px;text-align:center}
+#modal-farmacia .ft-ficha-stops summary:focus-visible{outline:2px solid var(--ficha-accent);outline-offset:2px;border-radius:6px}
+#modal-farmacia .ft-ficha-stops summary:after{content:"";width:8px;height:8px;margin-left:2px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s}
+#modal-farmacia .ft-ficha-stops[open] summary:after{transform:rotate(-135deg)}
+#modal-farmacia .ft-ficha-stops-dir{margin:0 0 8px;font-size:12px;font-weight:700;opacity:.75}
+#modal-farmacia .ft-ficha-stops ol{list-style:none;margin:0;padding:0 0 0 22px;position:relative;font-size:clamp(12px,2.4vw,15px);line-height:1.35}
+#modal-farmacia .ft-ficha-stops ol:before{content:"";position:absolute;left:6px;top:10px;bottom:10px;width:4px;border-radius:2px;background:var(--ficha-accent)}
+#modal-farmacia .ft-ficha-stops li{position:relative;padding:5px 0}
+#modal-farmacia .ft-ficha-stops li:before{content:"";position:absolute;left:-20px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--ficha-cream);border:2px solid var(--ficha-accent);box-sizing:content-box;left:-21px}
+#modal-farmacia .ft-ficha-stops li.is-end{font-weight:800}
+#modal-farmacia .ft-ficha-stops li.is-end:before{width:10px;height:10px;margin-top:-5px;left:-22px;background:var(--ficha-ink);border-color:var(--ficha-ink)}
+#modal-farmacia .ft-ficha-stops-note,#modal-farmacia .ft-ficha-stops.is-empty p{margin:10px 0 0;font-size:11.5px;line-height:1.45;opacity:.8}
+#modal-farmacia .ft-ficha-stops.is-empty{padding-bottom:12px}
+#modal-farmacia .ft-ficha-stops.is-empty>h3{cursor:default;min-height:40px}

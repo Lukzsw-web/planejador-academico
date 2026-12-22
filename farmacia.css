@@ -1667,3 +1667,17 @@ html #modal-farmacia .farma-composer-box.is-expandida .farma-input {
 }
 #modal-farmacia .farma-composer-bar .farma-plus { order: 0; }
 #modal-farmacia .farma-composer-bar .farma-opcao { order: 0; }
+
+/* Barra recolhida (ao abrir a aba): uma única linha, como no Claude — cálice, divisória, campo e o envio à direita.
+   Ao tocar no campo (ou ao haver texto/anexo) a classe .is-expandida cresce a barra e mostra a faixa de ações. */
+#modal-farmacia .farma-composer-box { position: relative; }
+#modal-farmacia .farma-composer-box:not(.is-expandida) .farma-composer-line { padding-right: 56px; }
+#modal-farmacia .farma-composer-box:not(.is-expandida) .farma-composer-bar {
+  position: absolute; top: 0; right: 0; bottom: 0; min-height: 0; height: auto; width: auto; padding: 0 .6rem 0 0; justify-content: flex-end;
+}
+#modal-farmacia .farma-composer-box:not(.is-expandida) .farma-expandir,
+#modal-farmacia .farma-composer-box:not(.is-expandida) .farma-plus,
+#modal-farmacia .farma-composer-box:not(.is-expandida) .farma-opcao { display: none !important; }
+#modal-farmacia .farma-composer-box:not(.is-expandida) .farma-composer-bar .farma-send { flex-basis: 38px; width: 38px; height: 38px; margin: 0 !important; }
+html #modal-farmacia .farma-composer-box:not(.is-expandida) .farma-input { height: 52px; min-height: 52px; padding: 14px 0; }
+#modal-farmacia .farma-composer-box:not(.is-expandida) .farma-composer-line { min-height: 52px; }

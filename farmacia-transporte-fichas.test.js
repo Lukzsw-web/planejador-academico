@@ -47,10 +47,12 @@ assert.match(L.responder('horário 46').html,/ft-ficha-card/);
 assert.match(L.responder('horário 46').html,/Penha x Alvorada/);
 assert.match(L.responder('horário 46').html,/Alvorada x Penha/);
 const linha73=L.responder('horário 73');
-assert.match(linha73.html,/Terminal Margaridas x Terminal Gentileza/);
-assert.match(linha73.html,/Terminal Gentileza x Terminal Margaridas/);
-assert.match(linha73.html,/Margaridas 05h–09h e 16h–19h/);
-assert.match(linha73.html,/Gentileza 05h30–09h e 16h–19h30/);
+// A 73 segue o mesmo modelo textual da 46: nomes curtos e "Segunda a sexta: ...".
+assert.match(linha73.html,/Gentileza x Margaridas/);
+assert.match(linha73.html,/Margaridas x Gentileza/);
+assert.match(linha73.html,/Segunda a sexta: 05h–09h e 16h–19h</);
+assert.match(linha73.html,/Segunda a sexta: 05h30–09h e 16h–19h30/);
+assert.doesNotMatch(linha73.html,/Terminal Margaridas x Terminal Gentileza/);
 assert.ok(L.responder('Qual o horário do TIG x GIG?'));
 assert.ok(L.responder('Ql a hr da TIG X GIG'));
 assert.ok(L.responder('QL A HR DA TIG X GIG???'));
@@ -67,4 +69,33 @@ for(const id of ['14','16','18','19','31','41','43','61','73','91','95','ESP01']
 assert.match(L.responder('Qual o horário da linha 31?').html,/--ficha-accent:#EC6D24/);
 assert.match(L.responder('Qual o horário da linha 91?').html,/--ficha-accent:#F7AB18/);
 assert.match(L.responder('Qual o horário da linha 95?').html,/--ficha-accent:#F7AB18/);
+// Todas as linhas com ficha usam o mesmo modelo (cabeçalho, corredor, número, dois sentidos, estações).
+const todas=L.fichasOperacionais.concat(L.fichasComplementares);
+assert.equal(todas.length,37);
+for(const f of todas){
+ const r=L.responderFichaPDF('Qual o horário da linha '+(f.id==='TIGxGIG'?'TIG x GIG':f.id)+'?');
+ assert.ok(r,f.id);
+ assert.match(r.html,/ft-ficha-corridor/,f.id);
+ assert.equal((r.html.match(/class="ft-ficha-direction"/g)||[]).length,2,f.id);
+ assert.match(r.html,/ft-ficha-stops/,f.id);
+ assert.doesNotMatch(r.html,/Dias úteis/,f.id);
+}
+// Estações: a linha 43 sai do Fundão, para em Santa Luzia, Penha 1, Vicente de Carvalho...
+const p43=L.paradasPorLinha['43'].p;
+assert.deepEqual(p43.slice(0,4),['Terminal Fundão (Aroldo Melodia)','Santa Luzia','Penha 1','Vicente de Carvalho']);
+const h43=L.responder('Qual o horário da linha 43?').html;
+assert.match(h43,/<li class="is-end">Terminal Fundão \(Aroldo Melodia\)<\/li><li>Santa Luzia<\/li><li>Penha 1<\/li><li>Vicente de Carvalho<\/li>/);
+// Linhas sem lista confirmada não inventam estações.
+for(const id of ['17','22','28','31','50','51','52','54','68','91','95']){
+ assert.equal(L.paradasPorLinha[id],undefined,id);
+ assert.match(L.responder('Qual o horário da linha '+id+'?').html,/ainda não confirmada/,id);
+}
+// Listas estimadas ficam identificadas como tal.
+assert.match(L.responder('Qual o horário da linha 12?').html,/Lista estimada/);
+assert.doesNotMatch(L.responder('Qual o horário da linha 10?').html,/Lista estimada/);
+// Nenhuma lista tem estação repetida em sequência nem nome vazio.
+for(const [id,d] of Object.entries(L.paradasPorLinha)){
+ assert.ok(d.p.length>=2,id);
+ d.p.forEach((s,i)=>{assert.ok(s&&s.trim(),id);if(i)assert.notEqual(s,d.p[i-1],id);});
+}
 console.log('fichas BRT: '+perguntas.length+' formulações e verificações adicionais aprovadas.');
