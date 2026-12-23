@@ -114,26 +114,26 @@
  function lista(s){return s.split('|');}
  var TRONCO_SARACURUNA=lista('Central do Brasil|São Cristóvão|Maracanã|Triagem|Manguinhos|Bonsucesso|Ramos|Olaria|Penha|Penha Circular|Brás de Pina|Cordovil|Parada de Lucas|Vigário Geral|Duque de Caxias|Corte Oito|Gramacho|Campos Elíseos|Jardim Primavera|Saracuruna');
  var trens=[
-  {id:'deodoro',nome:'Ramal Deodoro',cor:'#C8102E',p:lista('Central do Brasil|Praça da Bandeira|São Cristóvão|Maracanã|Mangueira/Jamelão|São Francisco Xavier|Riachuelo|Sampaio|Engenho Novo|Méier|Engenho de Dentro|Piedade|Quintino|Cascadura|Madureira|Oswaldo Cruz|Prefeito Bento Ribeiro|Marechal Hermes|Deodoro'),nota:'Mangueira/Jamelão: somente saída, através da estação Maracanã.'},
-  {id:'santa-cruz',nome:'Ramal Santa Cruz',cor:'#6A9E1F',p:lista('Central do Brasil|São Cristóvão|Maracanã|Engenho de Dentro|Madureira|Deodoro|Vila Militar|Magalhães Bastos|Realengo|Mocidade/Padre Miguel|Guilherme da Silveira|Bangu|Senador Camará|Santíssimo|Augusto Vasconcelos|Campo Grande|Benjamim do Monte|Inhoaíba|Cosmos|Paciência|Tancredo Neves|Santa Cruz')},
-  {id:'japeri',nome:'Ramal Japeri',cor:'#1F7FC4',p:lista('Central do Brasil|São Cristóvão|Maracanã|Silva Freire|Engenho de Dentro|Madureira|Deodoro|Ricardo de Albuquerque|Anchieta|Olinda|Nilópolis|Edson Passos|Mesquita|Presidente Juscelino|Nova Iguaçu|Comendador Soares|Austin|Queimados|Engenheiro Pedreira|Japeri'),nota:'Silva Freire: dias úteis, das 10h às 15h.'},
-  {id:'paracambi',nome:'Extensão Paracambi',cor:'#7CC4F2',escuro:true,p:lista('Japeri|Lages|Paracambi')},
-  {id:'belford-roxo',nome:'Ramal Belford Roxo',cor:'#4B1A7E',p:lista('Central do Brasil|São Cristóvão|Maracanã|Triagem|Jacarezinho|Del Castilho|Pilares|Tomás Coelho|Cavalcanti|Mercadão de Madureira|Rocha Miranda|Honório Gurgel|Barros Filho|Costa Barros|Pavuna/São João de Meriti|Vila Rosali|Agostinho Porto|Coelho da Rocha|Belford Roxo')},
-  {id:'saracuruna',nome:'Ramal Saracuruna',cor:'#D9751A',p:TRONCO_SARACURUNA},
-  {id:'vila-inhomirim',nome:'Extensão Vila Inhomirim',cor:'#B5A21A',escuro:true,p:lista('Saracuruna|Morabi|Imbariê|Manoel Belo|Parada Angélica|Piabetá|Fragoso|Vila Inhomirim')},
-  {id:'guapimirim',nome:'Extensão Guapimirim',cor:'#F5C918',escuro:true,p:lista('Saracuruna|Parque Estrela|Santa Dalila|Suruí|Santa Guilhermina|Iriri|Magé|Jardim Nova Marília|Jororó|Citrolândia|Parada Ideal|Jardim Guapimirim|Parada Modelo|Parada Bananal|Guapimirim')}
+  {id:'deodoro',corNome:'Vermelha',nome:'Ramal Deodoro',cor:'#C8102E',p:lista('Central do Brasil|Praça da Bandeira|São Cristóvão|Maracanã|Mangueira/Jamelão|São Francisco Xavier|Riachuelo|Sampaio|Engenho Novo|Méier|Engenho de Dentro|Piedade|Quintino|Cascadura|Madureira|Oswaldo Cruz|Prefeito Bento Ribeiro|Marechal Hermes|Deodoro'),nota:'Mangueira/Jamelão: somente saída, através da estação Maracanã.'},
+  {id:'santa-cruz',corNome:'Verde',nome:'Ramal Santa Cruz',cor:'#6A9E1F',p:lista('Central do Brasil|São Cristóvão|Maracanã|Engenho de Dentro|Madureira|Deodoro|Vila Militar|Magalhães Bastos|Realengo|Mocidade/Padre Miguel|Guilherme da Silveira|Bangu|Senador Camará|Santíssimo|Augusto Vasconcelos|Campo Grande|Benjamim do Monte|Inhoaíba|Cosmos|Paciência|Tancredo Neves|Santa Cruz')},
+  {id:'japeri',corNome:'Azul',nome:'Ramal Japeri',cor:'#1F7FC4',p:lista('Central do Brasil|São Cristóvão|Maracanã|Silva Freire|Engenho de Dentro|Madureira|Deodoro|Ricardo de Albuquerque|Anchieta|Olinda|Nilópolis|Edson Passos|Mesquita|Presidente Juscelino|Nova Iguaçu|Comendador Soares|Austin|Queimados|Engenheiro Pedreira|Japeri'),nota:'Silva Freire: dias úteis, das 10h às 15h.'},
+  {id:'paracambi',corNome:'Azul-clara',nome:'Extensão Paracambi',cor:'#7CC4F2',escuro:true,p:lista('Japeri|Lages|Paracambi')},
+  {id:'belford-roxo',corNome:'Roxa',nome:'Ramal Belford Roxo',cor:'#4B1A7E',p:lista('Central do Brasil|São Cristóvão|Maracanã|Triagem|Jacarezinho|Del Castilho|Pilares|Tomás Coelho|Cavalcanti|Mercadão de Madureira|Rocha Miranda|Honório Gurgel|Barros Filho|Costa Barros|Pavuna/São João de Meriti|Vila Rosali|Agostinho Porto|Coelho da Rocha|Belford Roxo')},
+  {id:'saracuruna',corNome:'Laranja',nome:'Ramal Saracuruna',cor:'#D9751A',p:TRONCO_SARACURUNA,terminais:['Gramacho']},
+  {id:'vila-inhomirim',corNome:'Dourada',nome:'Extensão Vila Inhomirim',cor:'#B5A21A',escuro:true,p:lista('Saracuruna|Morabi|Imbariê|Manoel Belo|Parada Angélica|Piabetá|Fragoso|Vila Inhomirim')},
+  {id:'guapimirim',corNome:'Amarela',nome:'Extensão Guapimirim',cor:'#F5C918',escuro:true,p:lista('Saracuruna|Parque Estrela|Santa Dalila|Suruí|Santa Guilhermina|Iriri|Magé|Jardim Nova Marília|Jororó|Citrolândia|Parada Ideal|Jardim Guapimirim|Parada Modelo|Parada Bananal|Guapimirim')}
  ];
  var TRONCO_METRO='Central|Presidente Vargas|Uruguaiana|Carioca|Cinelândia|Glória|Catete|Largo do Machado|Flamengo|Botafogo';
  var metros=[
-  {id:'1',nome:'Linha 1',cor:'#EB5900',p:lista('Uruguai|Saens Peña|São Francisco Xavier|Afonso Pena|Estácio|Praça Onze|'+TRONCO_METRO+'|Cardeal Arcoverde|Siqueira Campos|Cantagalo|General Osório')},
-  {id:'2',nome:'Linha 2',cor:'#30A64F',p:lista('Pavuna|Engenheiro Rubens Paiva|Acari / Fazenda Botafogo|Coelho Neto|Colégio|Irajá|Vicente de Carvalho|Thomaz Coelho|Engenho da Rainha|Inhaúma|Del Castilho|Maria da Graça|Triagem|Maracanã|São Cristóvão|Cidade Nova|'+TRONCO_METRO)},
-  {id:'4',nome:'Linha 4',cor:'#F2E300',escuro:true,p:lista('General Osório|Nossa Senhora da Paz|Jardim de Alah|Antero de Quental|São Conrado|Jardim Oceânico')}
+  {id:'1',corNome:'Laranja',nome:'Linha 1',cor:'#EB5900',p:lista('Uruguai|Saens Peña|São Francisco Xavier|Afonso Pena|Estácio|Praça Onze|'+TRONCO_METRO+'|Cardeal Arcoverde|Siqueira Campos|Cantagalo|General Osório')},
+  {id:'2',corNome:'Verde',nome:'Linha 2',cor:'#30A64F',p:lista('Pavuna|Engenheiro Rubens Paiva|Acari / Fazenda Botafogo|Coelho Neto|Colégio|Irajá|Vicente de Carvalho|Thomaz Coelho|Engenho da Rainha|Inhaúma|Del Castilho|Maria da Graça|Triagem|Maracanã|São Cristóvão|Cidade Nova|'+TRONCO_METRO)},
+  {id:'4',corNome:'Amarela',nome:'Linha 4',cor:'#F2E300',escuro:true,p:lista('General Osório|Nossa Senhora da Paz|Jardim de Alah|Antero de Quental|São Conrado|Jardim Oceânico')}
  ];
  var vlts=[
-  {id:'1',nome:'Linha 1',cor:'#005CB9',p:lista('Terminal Intermodal Gentileza|Rodoviária|Equador|Pereira Reis|Gamboa|Providência|Harmonia|Parada dos Navios / Valongo|Parada dos Museus|São Bento|Candelária|Sete de Setembro|Carioca|Cinelândia|Antônio Carlos - MAM|Santos Dumont')},
-  {id:'2',nome:'Linha 2',cor:'#76BC21',escuro:true,p:lista('Praça XV|Colombo|Tiradentes|Saara|Cristiano Ottoni / Pequena África|Central|Gamboa|Santo Cristo|Cordeiro da Graça|Rodoviária|Praia Formosa')},
-  {id:'3',nome:'Linha 3',cor:'#F6BE00',escuro:true,p:lista('Santos Dumont|Antônio Carlos - MAM|Cinelândia|Carioca|Sete de Setembro|Candelária|Santa Rita / Pretos Novos|Camerino / Rosas Negras|Cristiano Ottoni / Pequena África|Central')},
-  {id:'4',nome:'Linha 4',cor:'#FA7832',escuro:true,p:lista('Praça XV|Colombo|Tiradentes|Saara|Cristiano Ottoni / Pequena África|Central|Vila Olímpica|Pereira Reis|Equador|Rodoviária|Terminal Intermodal Gentileza')}
+  {id:'1',corNome:'Azul',nome:'Linha 1',cor:'#005CB9',p:lista('Terminal Intermodal Gentileza|Rodoviária|Equador|Pereira Reis|Gamboa|Providência|Harmonia|Parada dos Navios / Valongo|Parada dos Museus|São Bento|Candelária|Sete de Setembro|Carioca|Cinelândia|Antônio Carlos - MAM|Santos Dumont')},
+  {id:'2',corNome:'Verde',nome:'Linha 2',cor:'#76BC21',escuro:true,p:lista('Praça XV|Colombo|Tiradentes|Saara|Cristiano Ottoni / Pequena África|Central|Gamboa|Santo Cristo|Cordeiro da Graça|Rodoviária|Praia Formosa')},
+  {id:'3',corNome:'Amarela',nome:'Linha 3',cor:'#F6BE00',escuro:true,p:lista('Santos Dumont|Antônio Carlos - MAM|Cinelândia|Carioca|Sete de Setembro|Candelária|Santa Rita / Pretos Novos|Camerino / Rosas Negras|Cristiano Ottoni / Pequena África|Central')},
+  {id:'4',corNome:'Laranja',nome:'Linha 4',cor:'#FA7832',escuro:true,p:lista('Praça XV|Colombo|Tiradentes|Saara|Cristiano Ottoni / Pequena África|Central|Vila Olímpica|Pereira Reis|Equador|Rodoviária|Terminal Intermodal Gentileza')}
  ];
  var MODAIS={trem:{rotulo:'Trem',operadora:'Trens RJ',linhas:trens},metro:{rotulo:'Metrô',operadora:'MetrôRio',linhas:metros},vlt:{rotulo:'VLT',operadora:'Motiva',linhas:vlts},brt:{rotulo:'BRT',operadora:'Mobi Rio',linhas:[]}};
  // Cada ponto de integração lista o nome da estação em cada modal. Nome igual não basta (Irajá, Vigário Geral e
@@ -195,28 +195,53 @@
   var nome=esc(MODAIS[modo].rotulo+' · '+l.nome),dentro;
   if(modo==='trem')dentro=iconeTrem(l.cor);
   else if(modo==='metro')dentro='<img src="'+ICONES_METRO[l.id]+'" alt="">';
-  else dentro='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 0L24 12L12 24L0 12Z" fill="'+l.cor+'"/><text x="12" y="16.2" text-anchor="middle" font-size="12" font-weight="800" fill="'+(l.id==='3'?'#1a1a1a':'#fff')+'">'+l.id+'</text></svg>';
+  else dentro='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="1" y="1" width="22" height="22" fill="'+l.cor+'"/><text x="12" y="16.2" text-anchor="middle" font-size="12" font-weight="800" fill="'+(l.id==='3'?'#1a1a1a':'#fff')+'">'+l.id+'</text></svg>';
   return '<span class="ft-int-icone" role="img" aria-label="'+nome+'" title="'+nome+'">'+dentro+'</span>';
  }
- // Uma linha do trajeto: bolinha centrada no trilho, nome e integrações.
- function trajetoHtml(modo,linhaId,estacoes){
-  var usados={};
+ function nomeNaLegenda(modo,l){
+  if(!l)return MODAIS[modo].rotulo;
+  if(modo==='trem')return l.nome;
+  return l.nome+(modo==='metro'?' do metrô':' do VLT');
+ }
+ // Uma linha do trajeto: bolinha centrada no trilho, nome e integrações. A legenda nomeia cada ícone usado.
+ function trajetoHtml(modo,linhaId,estacoes,terminais){
+  var usados=[];
   var itens=estacoes.map(function(s,i){
    var ints=integracoesDe(modo,linhaId,s);
-   ints.forEach(function(x){usados[x.modo]=true;});
-   return '<li'+(i===0||i===estacoes.length-1?' class="is-end"':'')+'><span class="ft-parada">'+esc(s)+'</span>'+
+   ints.forEach(function(x){if(!usados.some(function(u){return u.modo===x.modo&&u.linha===x.linha;}))usados.push(x);});
+   var cheia=i===0||i===estacoes.length-1||(terminais||[]).indexOf(s)>=0;
+   return '<li'+(cheia?' class="is-end"':'')+'><span class="ft-parada">'+esc(s)+'</span>'+
     (ints.length?'<span class="ft-int"><span class="ft-sr">Integração: </span>'+ints.map(function(x){return icone(x.modo,x.linha);}).join('')+'</span>':'')+'</li>';
   }).join('');
-  var legenda=['trem','metro','vlt','brt'].filter(function(m){return usados[m];}).map(function(m){return MODAIS[m].rotulo+' ('+MODAIS[m].operadora+')';});
-  return {ol:'<ol>'+itens+'</ol>',legenda:legenda.length?'<p class="ft-ficha-stops-note">Integrações: '+esc(legenda.join(' · '))+'.</p>':''};
+  var ordem=['trem','metro','vlt','brt'];
+  usados.sort(function(a,b){
+   return ordem.indexOf(a.modo)-ordem.indexOf(b.modo)||MODAIS[a.modo].linhas.indexOf(a.linha)-MODAIS[b.modo].linhas.indexOf(b.linha);
+  });
+  var legenda=usados.map(function(x){
+   return '<div class="ft-legenda-item">'+(x.linha?icone(x.modo,x.linha):'<span class="ft-int-texto" aria-hidden="true">'+MODAIS[x.modo].rotulo+'</span>')+'<span>'+esc(nomeNaLegenda(x.modo,x.linha))+'</span></div>';
+  }).join('');
+  return {ol:'<ol>'+itens+'</ol>',legenda:legenda?'<div class="ft-legenda"><h4>Legenda das integrações</h4>'+legenda+'</div>':''};
  }
+ // Sanfona de estações, igual para todos os modais.
+ function sanfonaHtml(rotulo,estacoes,t,notas){
+  return '<details class="ft-ficha-stops"'+(estacoes.length<=14?' open':'')+'><summary><span>'+rotulo+'</span><b>'+estacoes.length+'</b></summary>'+
+   '<p class="ft-ficha-stops-dir">'+esc(estacoes[0])+' → '+esc(estacoes[estacoes.length-1])+'</p>'+t.ol+t.legenda+
+   (notas?'<p class="ft-ficha-stops-note">'+esc(notas)+'</p>':'')+'</details>';
+ }
+ // Mesma ficha do BRT: faixa com o nome da linha pela cor, bloco do número (ou do ramal) e os dois sentidos.
  function cartaoTrilho(modo,l){
-  var m=MODAIS[modo],t=trajetoHtml(modo,l.id,l.p),ini=l.p[0],fim=l.p[l.p.length-1];
-  return '<article class="ft-ficha-card ft-trilho" style="--ficha-accent:'+l.cor+';--ficha-number-ink:'+(l.escuro?'#1a1a1a':'#fff')+'" aria-label="'+esc(m.rotulo+', '+l.nome)+'">'+
-   '<header class="ft-trilho-top">'+icone(modo,l)+'<div><h3>'+esc(modo==='trem'?l.nome:m.rotulo+' · '+l.nome)+'</h3><p>'+esc(ini)+' ↔ '+esc(fim)+'</p></div></header>'+
-   '<p class="ft-trilho-op"><span>'+esc(modo==='trem'?'Trem · ':'')+'Operação: <b>'+m.operadora+'</b></span><span>'+l.p.length+' '+(modo==='vlt'?'paradas':'estações')+'</span></p>'+
-   '<div class="ft-ficha-stops">'+t.ol+t.legenda+
-   '<p class="ft-ficha-stops-note">'+(l.nota?esc(l.nota)+' ':'')+'Horários não cadastrados; consulte a operadora.</p></div></article>';
+  var m=MODAIS[modo],ini=l.p[0],fim=l.p[l.p.length-1],tinta=l.escuro?'#1a1a1a':'#fff';
+  var tipo=modo!=='trem'?'Linha':/^Extensão /.test(l.nome)?'Extensão':'Ramal';
+  var destaque=modo==='trem'?l.nome.replace(/^(Ramal|Extensão) /,''):'0'+l.id;
+  var sentidos=[ini+' x '+fim,fim+' x '+ini].map(function(x,i){
+   return '<section class="ft-ficha-direction" aria-label="Sentido '+(i+1)+'"><h3>'+esc(x)+'</h3><ul><li>Horários não cadastrados</li></ul></section>';
+  }).join('');
+  var sanfona=sanfonaHtml('Estações em que para',l.p,trajetoHtml(modo,l.id,l.p,l.terminais),l.nota||'');
+  return '<article class="ft-ficha-card ft-trilho" style="--ficha-accent:'+l.cor+';--ficha-number-ink:'+tinta+';--ficha-orange:'+l.cor+'" aria-label="'+esc(m.rotulo+', '+l.nome)+'">'+
+   '<header class="ft-ficha-top"><div class="ft-ficha-heading"><span>FUNCIONAMENTO</span></div></header>'+
+   '<div class="ft-ficha-corridor">Linha '+esc(l.corNome)+'</div>'+
+   '<div class="ft-ficha-layout"><div class="ft-ficha-number"><span>'+tipo+'</span><strong'+(modo==='trem'?' class="is-nome"':'')+'>'+esc(destaque)+'</strong><span>'+esc(m.operadora)+'</span></div>'+
+   '<div class="ft-ficha-directions">'+sentidos+'</div></div>'+sanfona+'</article>';
  }
  var NOMES_TREM=[['paracambi',/\bparacambi\b/],['vila-inhomirim',/\b(vila )?i(n?h)?omirim\b/],['guapimirim',/\bguapimirim\b/],['deodoro',/\bdeodoro\b/],['santa-cruz',/\bsanta cruz\b/],['japeri',/\bjaperi\b/],['belford-roxo',/\bbelford rox[oa]\b/],['saracuruna',/\bsaracuruna\b/]];
  function chipsDe(modo){return MODAIS[modo].linhas.map(function(l){return {label:l.nome,q:modo==='trem'?l.nome:l.nome+' do '+(modo==='metro'?'metrô':'VLT')};});}
@@ -245,14 +270,11 @@
  function stopsHtml(f){
   var d=paradas[f.id],conexao=/CONEX/.test(f.corredor),rotulo=conexao?'Pontos de parada':'Estações em que para';
   if(!d||!d.p||!d.p.length)return '<section class="ft-ficha-stops is-empty" aria-label="'+rotulo+'"><h3>'+rotulo+'</h3><p>Lista de paradas ainda não confirmada em fonte consultada; consulte o site oficial do BRT.</p></section>';
-  var t=trajetoHtml('brt',f.id,d.p);
   var rodape=[];
   if(d.n==='e')rodape.push('Lista estimada a partir do corredor e do tipo de serviço; não confirmada em fonte específica da linha.');
   if(d.t)rodape.push(d.t);
   if(d.i===1)rodape.push('No sentido contrário, a mesma sequência invertida.');else if(!d.i)rodape.push('Sentido contrário: não consultado separadamente; em geral segue a ordem inversa.');
-  return '<details class="ft-ficha-stops"'+(d.p.length<=14?' open':'')+'><summary><span>'+rotulo+'</span><b>'+d.p.length+'</b></summary>'+
-   '<p class="ft-ficha-stops-dir">'+esc(d.p[0])+' → '+esc(d.p[d.p.length-1])+'</p>'+t.ol+t.legenda+
-   '<p class="ft-ficha-stops-note">'+esc(rodape.join(' '))+'</p></details>';
+  return sanfonaHtml(rotulo,d.p,trajetoHtml('brt',f.id,d.p),rodape.join(' '));
  }
  function card(f){
   var directions=f.direcoes.map(function(d,i){

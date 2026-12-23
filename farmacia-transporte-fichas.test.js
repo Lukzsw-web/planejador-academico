@@ -108,7 +108,10 @@ for(const [modo,q] of [['trem',l=>'quais as estações do '+(l.nome.startsWith('
   assert.ok(r,q(l));
   assert.match(r.html,new RegExp('aria-label="'+M[modo].rotulo+', '+l.nome+'"'),q(l));
   assert.equal((r.html.match(/class="ft-parada"/g)||[]).length,l.p.length,q(l));
-  assert.equal((r.html.match(/<li class="is-end">/g)||[]).length,2,q(l));
+  assert.equal((r.html.match(/<li class="is-end">/g)||[]).length,l.id==='saracuruna'?3:2,q(l));
+  // mesmo molde da ficha do BRT
+  for(const c of ['ft-ficha-top','ft-ficha-corridor','ft-ficha-number','ft-ficha-directions','<details class="ft-ficha-stops"'])assert.ok(r.html.includes(c),l.nome+' '+c);
+  assert.ok(r.html.includes('>Linha '+l.corNome+'<'),l.nome);
   assert.equal(new Set(l.p).size,l.p.length,'estação repetida em '+l.nome);
  }
 }
@@ -139,5 +142,12 @@ for(const l of M.vlt.linhas){
   assert.equal(obtido,s==='Vila Olímpica'?'12':q[i],l.nome+' '+s);
  });
 }
+const sara=L.responder('ramal saracuruna').html;
+assert.match(sara,/<li class="is-end"><span class="ft-parada">Gramacho</);
+assert.match(sara,/<span>Ramal<\/span><strong class="is-nome">Saracuruna<\/strong><span>Trens RJ<\/span>/);
+const m2=L.responder('linha 2 do metrô').html;
+assert.match(m2,/<span>Linha<\/span><strong>02<\/strong><span>MetrôRio<\/span>/);
+for(const nome of ['Ramal Saracuruna','Ramal Deodoro','BRT'])assert.ok(m2.includes('<span>'+nome+'</span></div>'),'legenda '+nome);
+assert.ok(L.responder('horário da linha 46').html.includes('<span>Linha 2 do metrô</span></div>'));
 console.log('trens, metrô, VLT e integrações: aprovados.');
 console.log('fichas BRT: '+perguntas.length+' formulações e verificações adicionais aprovadas.');
