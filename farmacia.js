@@ -2055,6 +2055,11 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
           var acao = (!viaIA && !awaiting && !tema && !veioDeImagem && window.FarmaAcoes) ? window.FarmaAcoes.tentar(q) : null;
           if (acao) { finishNota(R(acao.html, acao.chips || [])); return; }
         } catch (errAc) { console.warn('FarmacIA comandos:', errAc); }
+        // Trens, metrô e VLT (farmacia-transporte-fichas.js): antes da conversa, que senão tomaria "extensão Guapimirim" por extensão universitária.
+        try {
+          var trilho = (!viaIA && !awaiting && !tema && !veioDeImagem && window.FarmaTransporteLinhas && window.FarmaTransporteLinhas.responderTrilho) ? window.FarmaTransporteLinhas.responderTrilho(q) : null;
+          if (trilho) { finishNota(R(trilho.html, trilho.chips || [])); return; }
+        } catch (errT) { console.warn('FarmacIA trilhos:', errT); }
         // Camada central de interpretação (farmacia-interpretacao.js): normaliza, entende conversa/gíria/pedido de ajuda e reescreve
         // frases com ruído ("n entendi oq é X") para a forma que os classificadores entendem. O texto original continua no balão.
         try {

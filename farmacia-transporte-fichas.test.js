@@ -84,7 +84,8 @@ for(const f of todas){
 const p43=L.paradasPorLinha['43'].p;
 assert.deepEqual(p43.slice(0,4),['Terminal Fundão (Aroldo Melodia)','Santa Luzia','Penha 1','Vicente de Carvalho']);
 const h43=L.responder('Qual o horário da linha 43?').html;
-assert.match(h43,/<li class="is-end">Terminal Fundão \(Aroldo Melodia\)<\/li><li>Santa Luzia<\/li><li>Penha 1<\/li><li>Vicente de Carvalho<\/li>/);
+assert.deepEqual([...h43.matchAll(/class="ft-parada">([^<]+)</g)].slice(0,4).map(m=>m[1]),['Terminal Fundão (Aroldo Melodia)','Santa Luzia','Penha 1','Vicente de Carvalho']);
+assert.match(h43,/<li class="is-end"><span class="ft-parada">Terminal Fundão/);
 // Linhas sem lista confirmada não inventam estações.
 for(const id of ['17','22','28','31','50','51','52','54','68','91','95']){
  assert.equal(L.paradasPorLinha[id],undefined,id);
@@ -98,4 +99,45 @@ for(const [id,d] of Object.entries(L.paradasPorLinha)){
  assert.ok(d.p.length>=2,id);
  d.p.forEach((s,i)=>{assert.ok(s&&s.trim(),id);if(i)assert.notEqual(s,d.p[i-1],id);});
 }
+// Trens, metrô e VLT.
+const M=L.trilhos;
+assert.deepEqual([M.trem.linhas.length,M.metro.linhas.length,M.vlt.linhas.length],[8,3,4]);
+for(const [modo,q] of [['trem',l=>'quais as estações do '+(l.nome.startsWith('Ramal')?l.nome:'trem '+l.nome)],['metro',l=>l.nome+' do metrô'],['vlt',l=>l.nome+' do VLT']]){
+ for(const l of M[modo].linhas){
+  const r=L.responder(q(l));
+  assert.ok(r,q(l));
+  assert.match(r.html,new RegExp('aria-label="'+M[modo].rotulo+', '+l.nome+'"'),q(l));
+  assert.equal((r.html.match(/class="ft-parada"/g)||[]).length,l.p.length,q(l));
+  assert.equal((r.html.match(/<li class="is-end">/g)||[]).length,2,q(l));
+  assert.equal(new Set(l.p).size,l.p.length,'estação repetida em '+l.nome);
+ }
+}
+// Toda estação citada numa integração existe no modal indicado.
+const nomesBrt=new Set(Object.values(L.paradasPorLinha).flatMap(d=>d.p).concat('Del Castilho'));
+for(const h of L.integracoes)for(const m of ['trem','metro','vlt','brt'])for(const n of h[m]||[])
+ assert.ok(m==='brt'?nomesBrt.has(n):M[m].linhas.some(l=>l.p.includes(n)),m+': '+n);
+const chave=(modo,id,s)=>L.integracoesDe(modo,id,s).map(x=>x.modo+(x.linha?':'+x.linha.id:''));
+assert.deepEqual(chave('metro','2','Pavuna'),['trem:belford-roxo']);
+assert.deepEqual(chave('metro','4','General Osório'),['metro:1']);
+assert.deepEqual(chave('vlt','1','Sete de Setembro'),['vlt:2','vlt:3','vlt:4']);
+assert.deepEqual(chave('brt','46','Vicente de Carvalho'),['metro:2']);
+assert.deepEqual(chave('brt','60','Irajá'),[]);
+// Passageiros continuam no Power BI; BRT continua no BRT.
+assert.equal(L.responderTrilho('Quantos passageiros o VLT linha 1 transportou?'),null);
+assert.equal(L.responderTrilho('Qual o horário do BRT para Santa Cruz?'),null);
+assert.equal(L.responderTrilho('Qual o horário da linha 46?'),null);
+assert.equal(L.responder('metrô').chips.length,3);
+assert.equal(L.responderTrilho('quanto é 1 metro 3 em centímetros'),null);
+assert.equal(L.responderTrilho('hoje o metrô linha 1 estava tão cheio que eu quase perdi a prova de farmacologia'),null);
+// Quadros de linha das imagens do VLT: para cada parada, as outras linhas indicadas.
+const quadros={1:'4 24 24 24 24 - - - - - 3 234 3 3 3 3',2:'4 134 4 4 34 34 14 14 14 14 -',3:'1 1 1 1 124 1 - - 24 24',4:'2 123 2 2 23 23 2 12 12 12 1'};
+for(const l of M.vlt.linhas){
+ const q=quadros[l.id].split(' ');assert.equal(q.length,l.p.length,l.nome);
+ l.p.forEach((s,i)=>{
+  const obtido=L.integracoesDe('vlt',l.id,s).filter(x=>x.modo==='vlt').map(x=>x.linha.id).join('')||'-';
+  // Única divergência: Vila Olímpica mostra só a linha 2, mas Gamboa (linhas 1 e 2) é a mesma parada.
+  assert.equal(obtido,s==='Vila Olímpica'?'12':q[i],l.nome+' '+s);
+ });
+}
+console.log('trens, metrô, VLT e integrações: aprovados.');
 console.log('fichas BRT: '+perguntas.length+' formulações e verificações adicionais aprovadas.');
