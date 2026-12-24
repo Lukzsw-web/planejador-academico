@@ -48,12 +48,23 @@
   {id:'91',corredor:'CONEXÃO BRT',origem:'Del Castilho',destino:'Bananal',tipo:'CONEXÃO BRT',direcoes:[["Del Castilho x Bananal",["Diariamente: 04h–23h"]],["Bananal x Del Castilho",["Diariamente: 04h–23h"]]]},
   {id:'95',corredor:'CONEXÃO BRT',origem:'Del Castilho',destino:'Aeroporto',tipo:'CONEXÃO BRT',direcoes:[["Del Castilho x Aeroporto",["Diariamente: 04h–23h"]],["Aeroporto x Del Castilho",["Diariamente: 04h–23h"]]]}
  ];
- var todas=fichas.concat(complementares);
+ // A 28 foi desativada (substituída pela 828): continua no arquivo como registro, mas não é mais oferecida.
+ var todas=fichas.concat(complementares).filter(function(f){return f.id!=='28';});
  function achar(id){return todas.find(function(x){return x.id===id;})||null;}
  // Estações/pontos em que cada linha para, na ordem do percurso (n: c=confirmado em fonte, e=estimado;
  // i=1 sentido contrário é a mesma sequência invertida; t=observação). Pesquisa de 21/12/2026 em Moovit,
  // Diário do Transporte, Wikipedia e Super Rádio Tupi; sem fonte oficial acessível. Linhas ausentes: sem lista confirmada.
  var paradas={"10":{"p":["Terminal Santa Cruz","General Olímpio","Gastão Rangel","Cajueiros","Terminal Curral Falso","Santa Veridiana","Vendas de Varanda","Terminal Pingo d'Água","Magarça","Terminal Mato Alto","Recreio Shopping","Gláucio Gil","Salvador Allende","Terminal Alvorada"],"n":"c","i":1},"11":{"p":["Terminal Santa Cruz","General Olímpio","Gastão Rangel","Cajueiros","Terminal Curral Falso","Santa Veridiana","Vendas de Varanda","Terminal Pingo d'Água","Magarça","Terminal Mato Alto","Embrapa","Ctex","Ilha de Guaratiba","Pontal","Dom Bosco","Notre Dame","Recanto das Garças","Recreio Shopping","Guiomar Novaes","Gilka Machado","Nova Barra","Benvindo de Novaes","Gláucio Gil","Guignard","Gelson Fonseca","Salvador Allende","Pontões / Barra Sul","Pedra de Itaúna","Interlagos","Golfe Olímpico","Riomar","Santa Mônica Jardins","Américas Park","Novo Leblon","Bosque da Barra","Terminal Alvorada"],"n":"e","t":"Operação noturna: o trajeto noturno pode ter paradas adicionais.","i":0},"12":{"p":["Terminal Pingo d'Água","Magarça","Terminal Mato Alto","Recreio Shopping","Gláucio Gil","Salvador Allende","Terminal Alvorada"],"n":"e","i":0},"13":{"p":["Terminal Mato Alto","Ilha de Guaratiba","Recreio Shopping","Gláucio Gil","Salvador Allende","Terminal Alvorada"],"n":"e","i":0},"14":{"p":["Santa Eugênia","31 de Outubro","Cesarinho","Três Pontes","Vila Paciência","Cesarão III","Cesarão II","Cesarão I","Curral Falso","Recreio Shopping","Gláucio Gil","Salvador Allende","Terminal Recreio"],"n":"e","i":0},"15":{"p":["Terminal Curral Falso","Santa Veridiana","Vendas de Varanda","Pingo d'Água","Magarça","Terminal Mato Alto","Recreio Shopping","Gláucio Gil","Salvador Allende","Terminal Alvorada"],"n":"c","i":0},"16":{"p":["Magarça","Terminal Mato Alto","Recreio Shopping","Gláucio Gil","Salvador Allende","Terminal Alvorada"],"n":"c","i":0},"18":{"p":["Pontal","Notre Dame","Recreio Shopping","Gilka Machado","Nova Barra","Gláucio Gil","Salvador Allende","Pedra de Itaúna","Américas Park","Novo Leblon","Barra Shopping","Parque das Rosas","Bosque Marapendi","Terminal Jardim Oceânico"],"n":"c","i":0},"19":{"p":["Terminal Pingo d'Água","Magarça","Terminal Mato Alto","Recreio Shopping","Gláucio Gil","Salvador Allende"],"n":"e","t":"Mato Alto pode não fazer parte do itinerário; confirme no site oficial.","i":0},"20":{"p":["Terminal Santa Cruz","General Olímpio","Gastão Rangel","Cajueiros","Terminal Curral Falso","Santa Veridiana","Vendas de Varanda","Pingo d'Água","Magarça","Recreio Shopping","Gláucio Gil","Salvador Allende"],"n":"c","t":"Fonte lista 12 paradas; a Wikipedia indica 13 (provavelmente Mato Alto). Confirme no site oficial.","i":0},"25":{"p":["Terminal Mato Alto","Embrapa","Ctex","Ilha de Guaratiba","Pontal","Dom Bosco","Notre Dame","Recanto das Garças","Recreio Shopping","Guiomar Novaes","Gilka Machado","Nova Barra","Benvindo de Novaes","Gláucio Gil","Guignard","Gelson Fonseca","Salvador Allende","Pontões / Barra Sul","Pedra de Itaúna","Interlagos","Golfe Olímpico","Riomar","Santa Mônica Jardins","Américas Park","Novo Leblon","Bosque da Barra","Terminal Alvorada"],"n":"c","i":0},"53":{"p":["Terminal Sulacap","Marechal Fontenelle","Morro do Outeiro","Terminal Centro Olímpico","Rio 2","Via Parque","Terminal Alvorada"],"n":"c","i":1},"67":{"p":["Terminal Campo Grande","Ítalo Del Cima","Rochinha Almir Dutton","Senador Vasconcelos","Joaquim Magalhães","Jardim Oriental","Nova Esperança","Nossa Senhora de Fátima","Ivan Pessoa","Torre","Coqueiros","Vila Kennedy","Quafá","Catiri","Vigilante Fortunato","Mocidade","Jardim Água Branca","Batan","Marechal Alencastro","Terminal Deodoro"],"n":"c","t":"Pontos de ônibus convencionais (via Estrada do Lameirão); o sentido contrário pode usar outros pontos.","i":0},"35":{"p":["Terminal Paulo da Portela","Campinho","Pinto Teles","Capitão Menezes","Praça Seca","IPASE","Tanque","Aracy Cabral","Taquara","André Rocha","Merck","Divina Providência","Recanto das Palmeiras","Vila Sapê","Arroio Pavuna","Praça do Bandolim","Curicica","Pedro Correia","Rio 2","Rede Sarah","Centro Metropolitano","Via Parque","Aeroporto de Jacarepaguá","Lourenço Jorge","Terminal Alvorada"],"n":"c","t":"Lista diurna. Das 22h às 4h a linha também para em Madureira (Manaceia), Mercadão, Asa Branca e Morro do Outeiro, e deixa de passar por Pedro Correia; a lista exata da noite não foi confirmada.","i":1},"40":{"p":["Terminal Paulo da Portela","Praça Seca","Tanque","Taquara","Santa Efigênia","Curicica","Rio 2","Via Parque","Terminal Alvorada"],"n":"c","i":1},"41":{"p":["Terminal Paulo da Portela","Campinho","Praça Seca","Tanque","Taquara","Santa Efigênia","Curicica","Asa Branca","Morro do Outeiro","Terminal Recreio"],"n":"c","i":1},"42":{"p":["Madureira (Manaceia)","Mercadão","Otaviano","Vila Queiroz","Vaz Lobo","Marambaia","Vicente de Carvalho","Vila Kosmos","Pedro Taques","Praça do Carmo","Guaporé","Pastor José Santos","Penha 2","Ibiapina","Olaria","Cardoso de Moraes","Santa Luzia","Maré","Terminal Fundão (Aroldo Melodia)","Galeão I / Galeão II"],"n":"c","t":"Sentido Galeão: usa Penha 1 no lugar de Penha 2. A lista é de uma única fonte (Wikipedia) e algumas estações constam como fora de uso. De madrugada a linha faz menos paradas.","i":2},"43":{"p":["Terminal Fundão (Aroldo Melodia)","Santa Luzia","Penha 1","Vicente de Carvalho","Mercadão","Madureira (Manaceia)","Campinho","Praça Seca","Tanque","Taquara","Santa Efigênia"],"n":"c","t":"Fundão → Santa Efigênia embarca em Penha 1; no sentido contrário a parada é Penha 2. Fonte: Super Rádio Tupi (2023) e Wikipedia.","i":2},"46":{"p":["Penha 1","Vicente de Carvalho","Mercadão","Madureira (Manaceia)","Campinho","Praça Seca","Tanque","Taquara","Santa Efigênia","Rio 2","Terminal Alvorada"],"n":"c","t":"Penha → Alvorada embarca em Penha 1; Alvorada → Penha termina em Penha 2. Fonte: Wikipedia (lista por linha).","i":2},"60":{"p":["Terminal Deodoro","Guadalupe","Jardim Guadalupe","Fazenda Botafogo","Irajá","Vigário Geral","Cidade Alta","Mercado São Sebastião","Lobo Júnior","Marinha Mercante","Piscinão de Ramos","Rubens Vaz","Baixa do Sapateiro","Hospital de Bonsucesso","Fiocruz","Benfica","Vasco da Gama","INTO","Terminal Gentileza"],"n":"c","i":1},"61":{"p":["Terminal Deodoro","Guadalupe","Jardim Guadalupe","Fazenda Botafogo","Ceasa - Irajá","Fiocruz","Terminal Gentileza"],"n":"c","t":"Em dias de jogo no Vasco, também pode parar em Vasco da Gama.","i":1},"70":{"p":["Terminal Margaridas","Vigário Geral - Praça Dois","Cidade Alta","Mercado São Sebastião","Lobo Júnior","Marinha Mercante","Piscinão de Ramos","Rubens Vaz","Baixa do Sapateiro","Hospital de Bonsucesso","Fiocruz","Benfica","Vasco da Gama","INTO","Terminal Gentileza"],"n":"c","t":"Versão noturna para em menos pontos.","i":1},"73":{"p":["Terminal Margaridas","Vigário Geral - Praça Dois","Mercado São Sebastião","Rubens Vaz","Fiocruz","Terminal Gentileza"],"n":"c","t":"Em dias de jogo no Vasco, também pode parar em Vasco da Gama.","i":1},"80":{"p":["Penha","Ibiapina","Olaria","Cardoso de Moraes","Santa Luzia","Baixa do Sapateiro","Hospital de Bonsucesso","Fiocruz","Benfica","Vasco da Gama","INTO","Terminal Gentileza"],"n":"c","i":1},"90":{"p":["Terminal Fundão","Maré","Baixa do Sapateiro","Hospital de Bonsucesso","Fiocruz","Benfica","Vasco da Gama","INTO","Terminal Gentileza"],"n":"c","i":1},"TIGxGIG":{"p":["Galeão (Terminal 2)","Terminal Gentileza"],"n":"c","i":1}};
+ paradas["17"]={"p": ["Terminal Santa Cruz", "General Olímpio", "Gastão Rangel", "Cajueiros", "Terminal Curral Falso", "Cesarão I", "Cesarão II", "Cesarão III", "Vila Paciência", "Três Pontes", "Cesarinho", "31 de Outubro", "Santa Eugênia", "Júlia Miguel", "Parque São Paulo", "Cosmos", "Icurana", "Vilar Carioca", "Inhoaíba (Parque Oeste)", "Ana Gonzaga", "São Jorge", "Pina Rangel", "Parque Esperança", "Cândido Magalhães", "Terminal Campo Grande"], "n": "c", "t": "Trajeto transcrito da captura do Moovit enviada em 24/12/2026.", "i": 0};
+ paradas["22"]={"p": ["Terminal Alvorada", "Barra Shopping", "Parque das Rosas", "Ricardo Marinho", "Riviera", "Afrânio Costa (Teatro Nathalia Timberg)", "Paulo Malta Rezende", "Bosque Marapendi", "Terminal Jardim Oceânico"], "n": "c", "t": "Trajeto transcrito da captura do Moovit enviada em 24/12/2026.", "i": 0};
+ paradas["50"]={"p": ["Terminal Centro Olímpico", "Parque Olímpico", "Rio 2", "Rede Sarah", "Centro Metropolitano", "Via Parque", "Aeroporto de Jacarepaguá", "Lourenço Jorge", "Terminal Alvorada", "Barra Shopping", "Parque das Rosas", "Ricardo Marinho", "Riviera", "Afrânio Costa (Teatro Nathalia Timberg)", "Paulo Malta Rezende", "Bosque Marapendi", "Terminal Jardim Oceânico"], "n": "c", "t": "Trajeto transcrito da captura do Moovit enviada em 24/12/2026.", "i": 0};
+ paradas["51"]={"p": ["Terminal Deodoro", "Vila Militar", "São José de Magalhães Bastos", "Padre João Chribbin (Marechal Mallet)", "Marechal Fontenelle", "Boiúna", "Outeiro Santo", "Colônia (Museu Bispo do Rosário)", "Ventura", "Leila Diniz", "Asa Branca", "Minha Praia", "Morro do Outeiro", "Riocentro", "Olof Palme", "Ilha Pura", "Tapebuias", "Catedral do Recreio", "Terminal Recreio"], "n": "c", "t": "Trajeto transcrito da captura do Moovit enviada em 24/12/2026.", "i": 0};
+ paradas["52"]={"p": ["Terminal Deodoro", "Vila Militar", "São José de Magalhães Bastos", "Padre João Chribbin (Marechal Mallet)", "Marechal Fontenelle", "Boiúna", "Outeiro Santo", "Colônia (Museu Bispo do Rosário)", "Ventura", "Leila Diniz", "Asa Branca", "Minha Praia", "Morro do Outeiro", "Terminal Centro Olímpico", "Parque Olímpico", "Rio 2", "Rede Sarah", "Centro Metropolitano", "Via Parque", "Aeroporto de Jacarepaguá", "Lourenço Jorge", "Terminal Alvorada"], "n": "c", "t": "Trajeto transcrito da captura do Moovit enviada em 24/12/2026.", "i": 0};
+ paradas["54"]={"p": ["Anil - Jardim Clarice", "Estr. de Jacarepaguá | Jardim Clarice", "Estr. de Jacarepaguá | Academia Água Viva", "Estr. de Jacarepaguá | Mirante da Barra / Em. Octávio Frias de Oliveira", "Estr. de Jacarepaguá | Ambev / Parkjacarepaguá", "Estr. de Jacarepaguá | Largo do Anil", "Estr. de Jacarepaguá | Praça Geysa Boscoli (Praça do Anil)", "Estr. de Jacarepaguá | Colégio Alfa Cem | Legacy School", "Estr. de Jacarepaguá | Intellectus Freguesia", "Estr. de Jacarepaguá | Mundial Freguesia", "Unicenter", "Droga Raia", "Rua Tirol, 664", "Rua Tirol, 912", "Estrada do Bananal, 400", "Rua Geminiano Góis, 758", "Rua Geminiano Góis | Pallas Residence", "Acesso 1a Linha Amarela", "18º Batalhão de Polícia Militar", "Condomínio Rainbow Park", "Estrada do Pau-Ferro, 255", "Estrada do Pau-Ferro, 121", "Estrada do Pau-Ferro | Supermercado Princesa", "Av. Geremário Dantas | Largo do Pechincha", "Avenida Geremário Dantas, 526-532", "Rua Lopo Saraiva | Camim", "Estrada do Tindiba | Posto Shell Pechincha", "Estrada do Tindiba, 1040", "Rua Marechal José Beviláqua | Colégio Nacional Júnior", "Rua Apiacás, 334 | Unisuam", "Terminal Taquara (Linhas Externas)", "Estr. Rodrigues Caldas | Shopping Taquara Plaza", "Estr. Rodrigues Caldas | Rua Pedra Branca", "Estrada Rodrigues Caldas, 700-798", "Estrada Rodrigues Caldas, 1040-1098", "Estrada Mapuá | Condomínio Vivendas do Mapuá", "Estrada Mapuá | Residencial Ville Roma", "Estrada Mapuá | Paróquia São José", "Estrada do Guerenguê | Mills", "Associação Vitória em Cristo - Curicica", "Estrada do Guerenguê, 2008-2072", "Estrada do Guerenguê | Rua do Verde", "Estrada do Guerenguê | Largo da Preguiça", "Rua Iperó | Rua Campinas do Sul", "Bar do Lopes / Hortifrúti / Trio G", "Praça Delfos (Praça B)", "Estrada dos Bandeirantes | Praça do Bandolim", "Estrada dos Bandeirantes | Colégio Queen", "Estrada dos Bandeirantes | BRT Curicica", "Estrada dos Bandeirantes | Supermercado Mundial - Curicica", "Estrada dos Bandeirantes | Garagem Útil - Curicica", "Estrada dos Bandeirantes, 7590", "Supermercados Unidos - Camorim", "Estr. dos Bandeirantes | GlaxoSmithKline", "Shopping Map Band", "Riocentro", "Rua Abrahão Jabour | Riocentro - Portão H / Pavilhão 3", "Rua Abrahão Jabour | Espigão", "Avenida Salvador Allende | Riocentro / Lagune / Parque dos Atletas", "Terminal Centro Olímpico"], "n": "c", "t": "Trajeto transcrito da captura do Moovit enviada em 24/12/2026.", "i": 0};
+ paradas["31"]={"p": ["Terminal Alvorada", "Madureira (Manaceia)", "Vicente de Carvalho"], "n": "c", "t": "Trajeto transcrito da captura do Moovit enviada em 23/12/2026.", "i": 0};
+ paradas["68"]={"p": ["Terminal Bangu - Buraco do Faim", "Praça das Juras", "IAPI Padre Miguel", "Perebebui", "Albert Schweitzer", "Marechal Modestino", "Fundação Leão XIII | Conjunto Fumacê", "Jardim Monte Alegre", "Magalhães Bastos", "Vila Militar", "Nazaré", "Terminal Deodoro"], "n": "c", "t": "Trajeto transcrito da captura do Moovit enviada em 23/12/2026.", "i": 0};
+ paradas["91"]={"p": ["Del Castilho – Nova América", "Saída 5 da Linha Amarela", "Saída 7 - Linha Amarela (sentido Av. Brasil)", "Rua Dona Isabel, 106", "Avenida Nova York, 98", "Avenida Teixeira de Castro, 58 | Guanabara / Bonsucesso F.C.", "Avenida Teixeira de Castro, 122", "Avenida Teixeira de Castro, 102", "Avenida Teixeira de Castro, 304", "Terminal Fundão (Aroldo Melodia) - Plataforma Externa A, sentido Ilha", "Av. Brigadeiro Trompowski - Entrada da Ilha", "Estrada do Galeão - Base Aérea", "Estrada do Galeão | Prefeitura Aeronáutica/Peixaria", "Estrada do Galeão - Direng", "Estrada do Galeão, 4591", "Estrada do Galeão, 4015-4089", "Estrada do Galeão, 3361-3589", "Estrada do Galeão | Casa Show (Ilha)", "Rua Luís Belart, 110-192", "Rua Cambaúba, 529-653", "Rua Cambaúba, 740", "Rua Gaspar Magalhães, 551", "Rua Cambaúba, 1258", "Rua Cambaúba, 1554", "Rua Uçá, 107", "Praça Jerusalém", "Praia da Bica, 8", "Praia da Bica, 435", "Praia da Bica, 572", "Praia da Bica, 788", "Rua Ipiru, 291", "Estrada da Bica, 380-398", "Estrada da Bica, 575", "Estrada do Rio Jequiá, 1674", "Estrada do Rio Jequiá, 582", "Estrada do Rio Jequiá, 1216", "Estrada do Rio Jequiá, 551-729", "Estrada do Rio Jequiá, 148", "Estrada do Rio Jequiá, 34a", "Estrada do Rio Jequiá, 2-160", "Terminal da Ribeira", "Rua Fernandes da Fonseca, 80-100", "Praça do Zumbi", "Praia do Zumbi, 122", "Praia das Pitangueiras, 2-92", "Praia das Pitangueiras, 280-368", "Praia das Pitangueiras, 32-102", "Praia da Bandeira, 211", "Rua Capitão Barbosa, 257", "Rua Capitão Barbosa, 534-614", "Rua Mareante, 1-53", "Praça Poeta Manuel Bandeira (Estação das Barcas)", "Avenida Paranapuã, 1861", "Avenida Paranapuã, 1609", "Avenida Paranapuã, 1371b", "Avenida Paranapuã, 937 | Conselho Tutelar", "Avenida Paranapuã, 811-851", "Avenida Paranapuã, 471", "Avenida Paranapuã, 251", "Praça Calcutá", "Rua Comendador Bastos, 99-129", "Rua Comendador Bastos, 330", "Rua Comendador Bastos, 580-676", "Bananal"], "n": "c", "t": "Trajeto transcrito da captura do Moovit enviada em 23/12/2026.", "i": 0};
+ paradas["95"]={"p": ["Aeroporto do Galeão (Área de Apoio)", "Rua D (Área de Apoio)", "Rua A (Área de Apoio)", "Rua I (Área de Apoio)", "Galeão - Terminal 1 | Portão E", "Galeão - Terminal 2 (Desembarque)", "Base Aérea do Galeão", "Estrada do Galeão - Base Aérea", "Av. Brigadeiro Trompowski - Saída da Ilha", "Av. Brigadeiro Trompowski - 2ª Força Aérea", "Terminal Fundão (Aroldo Melodia) - Plataforma Externa B, sentido Av. Brasil / Linha Vermelha", "Hospital do Fundão", "Saída da Ilha", "Avenida Brasil | Passarela BRT - Rubens Vaz", "Rua Teixeira Ribeiro, 258", "Avenida Teixeira de Castro, 304", "Rua Barreiros, 277", "Rua Barreiros, 450", "Rua João Romariz, 179", "Rua Cardoso de Morais, 533", "Rua Cardoso de Morais, 487", "Rua Cardoso de Morais, 337", "Rua Cardoso de Morais, 193 | Largo de Bonsucesso", "Rua Cardoso de Morais, 125", "Rua Cardoso de Morais, 71", "Bonsucesso (ponto final)", "Saída 7 - Linha Amarela (sentido Barra)", "Passarela do Metrô Nova América / Del Castilho", "Del Castilho – Nova América"], "n": "c", "t": "Trajeto transcrito da captura do Moovit enviada em 23/12/2026.", "i": 0};
  function norm(s){
   var n=String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();
   var abrevs={ql:'qual',hr:'horario',hrs:'horarios',h:'hora',func:'funcionamento',funcion:'funcionamento',q:'que',p:'para', hj:'hoje',amanh:'amanha',sab:'sabado',dom:'domingo',seg:'segunda',ter:'terca',qua:'quarta',qui:'quinta',sex:'sexta',onib:'onibus'};
@@ -68,8 +79,9 @@
  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
  function isPassengerQuery(n){return /\b(passageir|transportou|transportad|movimento|moviment|quantos|quantas|carreg|embarque|desembarque|ranking|top\s+\d+|validac|validacao|integrac|receita|arrecad|faturamento)\b/.test(n);}
  function isScheduleQuery(n){return /\b(horari\w*|funcion\w*|roda\w*|circul\w*|opera\w*|passa\w*|primeir\w*|ultim\w*|madrugada|noite|manha|tarde|hoje|amanha|agora|abre|fecha|ate que horas|que horas|qual horario|quais horarios|ficha|grade|tabela|programacao|disponivel|tem onibus|tem brt|esta ativo|esta operando|vai ate)\b/.test(n);}
- function getRoute(n){
-  if(/\b(tig\s*(?:x|\/|para)\s*gig|gentileza\s*(?:x|para)\s*galeao|galeao\s*(?:x|para)\s*gentileza)\b/.test(n))return achar('TIGxGIG');
+ function getRoute(n){var id=lineIdFrom(n);return id?achar(id):null;}
+ function lineIdFrom(n){
+  if(/\b(tig\s*(?:x|\/|para)\s*gig|gentileza\s*(?:x|para)\s*galeao|galeao\s*(?:x|para)\s*gentileza)\b/.test(n))return 'TIGxGIG';
   var m=/\b(?:linha|linhas|servico|onibus|brt|numero)\s*(?:de numero\s*)?(esp0?1|\d{1,3}|[ivxlcdm]{1,8})\b/.exec(n);
   if(!m&&isScheduleQuery(n))m=/\b(?:horarios?|funcionamento|partidas?)\s+(?:(?:da|do|de)\s+)?(?:linha\s*)?(\d{1,3}|[ivxlcdm]{1,8})\b/.exec(n);
   if(!m&&isScheduleQuery(n))m=/\b(?:a|da|do|numero)\s*(\d{1,3}|[ivxlcdm]{1,8})\b/.exec(n);
@@ -82,7 +94,7 @@
   var rawId=m[1].toUpperCase();
   var id=rawId.replace(/^ESP0?1$/,'TIGxGIG');
   if(/^[IVXLCDM]+$/.test(id))id=String(romanToInt(id));
-  return achar(id);
+  return id;
  }
  function weekdayLabel(d){return ['domingo','segunda a sexta','segunda a sexta','segunda a sexta','segunda a sexta','segunda a sexta','sábado'][d.getDay()];}
  function todayNote(n){
@@ -100,7 +112,7 @@
  }
  function fichaShell(id,corridor,service,directions,note,stops){
   var accent=accentFor(corridor),darkText=accent==='#F7AB18';
-  return '<article class="ft-ficha-card" style="--ficha-accent:'+accent+';--ficha-number-ink:'+(darkText?'#202020':'#fff')+'" aria-label="Ficha de funcionamento da linha '+esc(id)+'">'+
+  return '<article class="ft-ficha-card" data-ft-cor="'+accent.slice(1)+'" style="--ficha-accent:'+accent+';--ficha-number-ink:'+(darkText?'#202020':'#fff')+'" aria-label="Ficha de funcionamento da linha '+esc(id)+'">'+
    '<header class="ft-ficha-top"><div class="ft-ficha-heading"><span>FUNCIONAMENTO</span></div></header>'+
    '<div class="ft-ficha-corridor">'+esc(corridor)+'</div>'+
    '<div class="ft-ficha-layout"><div class="ft-ficha-number"><strong>'+esc(id)+'</strong><span>'+esc(service||'BRT')+'</span></div>'+
@@ -109,7 +121,7 @@
  }
  // ---------- Trens, metrô, VLT e integrações ----------
  // Estações transcritas dos mapas enviados em 23/12/2026 (mapa de ramais de trem, linhas 1, 2 e 4 do metrô e linhas 1 a 4 do VLT).
- // Horários desses modais não são cadastrados: o cartão diz isso em vez de inventar.
+ // Horários informados em 23/12/2026 (ver HORARIOS abaixo).
  var ICONES_METRO={'1':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAMAAABiM0N1AAAAwFBMVEXrWQAAAAD9/Pzudy7pTQD3VwP/AAD0rYLsWwLtWgH0YgrrWwPsWgH/PwDpWwT/fwDtbyHwhkfvZQ3tWwH3xKa/PwDxk1nynGn0qXv65tmqVQDvYQb//wDeWhj52MP////aSCTMZgDyYAb/f3/1sIb40bkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAArUbYcAAAAQHRSTlP+AP///wgB/3LO/1CvBDMC//8RjP8E/////wMnAQv/AQcFUgL//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACXWdmwAAArxJREFUeNrtmNmWoyAQhgsVwhbtQHeWSXqZ6Zn3f8Up0URUUEJyN/Nf5JyIfhbI8lcBCYltGf4axbWAXkJzZW5Nc0EIQ/HnzDXMpHmNTZQlgVoM5QIkBCRBcBNEzUCIMRYWZam7bRGE4RgOq8KopkGNQT8IUQISJJS7OQZ6I9RCouw73h4BbUktZCoIRI0PBEFbouAuKZ8EHofDneIeCR7gjEjwCMcnwfV7KciSun476OdPDZmq+/nkQKwxIhckTMNuIEq0zAVJ3a07cBxvgCqn2GOhVuVI4DrmXd7tUbvY6/ehVtc5aAOyQ8fKwqkMhlOeQq3StiEBYYx6VxdA1a4owq2UMQS9EZsEqg5FDGQRAoz4I7QA+l1EQWAIg2a8NqKg12IBxEkD7CISQPKjWAKJC4PJ4giDrp8rBsKFAoTLVZDsAaddBCQ5gnRCRH86jpSxiDQBCgkgeXKcKv5NKagUUHv5hEPwEgUp4Emg6vDRDmUcxEEngXrFQRrEc0CzjTEXBP9B/zJIPG9CPm2J8OeAONTPAdVpG9s6iKZttasgnbb5r7a6zT94HMmqdzAjD1NdN/8qcBw1JHRAvg5yr5c7p33XenB/vJ4IPGknNr0spjrg66tjMdex8q07jF1NJgh9TWtr+KMg3tqasNGagjYB0OYGMs5ojUOSx81EbrDLzVylH1BnRhsx9a2eIpeHeSF+9mYUrWS27+/mEB0Mu8037HYw7JgSN/kpREOHFII0hOaCDD7spVnZw1RfKwBAHkrY1DTxy0iNJ+kxkAdIKpQcu7T/3vHZxgoIND0BlJrGCgiuBMPT8+txxWZcZMFFU+sUjK5xiS7Wj2hKvaat1dC1QhQG9cUXUYK/T8MJ19jwXRcV7aBW34F61kKxjio7i0vYXya9WNehWtbnGeuHXQFRaKwenj9bCg2XD/8CeqIhYPccu9IAAAAASUVORK5CYII=','2':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAMAAABiM0N1AAAAwFBMVEUvpk4AAAD8/PxQtGozsVQvp0+LzJzT69lVqlUvpk8A/wAvpU4xpk8vpU4/vz8wp08vpk4/fz+q2bYA/39ErmBywoea06ktm0tkvHoAf38AfwAgn0FCrV644MIwlzfb7uDd8OI2sU1qv4CRz6K338Ednj8fn0EniU5//38AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACuqWNjAAAAQHRSTlP+AP///9D//wNuAU0RLwSxkQT/Av///xD/AgL///8H//8L//////8NAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA2eXcoAAAAvxJREFUeNqtmNuWqyAMhpMqrQgU1N1qT9M57cP7P+FGrBYRK+r8F12zFL9JIsQkgD6l+1T/ckEVIWBEiKKMd7eGAh8m0T+CShhIUqFvJWkYSGM4JRDHQ5C+RmhplkyCaowCD6SDgeIeFAy8KukrTIOifOBfH1QgMjKBMSjCzOIxUIZvCgKl/urlI6A9ihBzWqOEfsAL2iODWWI2CSwOhZmiFgksTjwXFFN8c0FLOIa074OSufF5ximxQQUKWCjx2E/Q7GdOloIIb/Y4NI6peCkoVo1zsCZAdpg0KD2VoY5FVRVFA+c+TqkBZfabr3a1jj7K521j9J5H7h7IalCacuvqV7PYY8xu85Tzj3iaalDWi/TWLNwNOIdNT99OvDOEFG2DxkAOx7WpxBScszEC2rqgTeScFDgjCbAImggdq+pw85hE8AzO4RgDXfXVHC76r9+5WXJ3Dgo4p34MpKP01b4/r2+AMgwEzwc9IInAAcJAT72bNYf+VgL2MyAGdD6oca3qp2+Qs0GeYOvyAshc0OXoO45kPujhWe6CYC7o5gvRUFOg1rEdrAQdN75QzwflD84WVoGubZbMYRUo8ubHkff2AtRlydyLCQZtRzJ/C1KBoM4ef5xV6KHt4vN58ddcIMJAu4n9IwITWzW1Dz8CU+1jIx4uIyWJDE3+d3P59qIEDPscXR+O/RkjcYQC5RB0v/5q1UuKtnr5EQv9yWbx5Lc52gxl7e9Yl+66rOGwFqTrGlPW0HgdyFRadaFVrrWoNIVW36QFoLb0Q/yXWCkgcuW/ar01khRdeby47m9KmuSnC3bdQhRkISkmhdVC4An5Uou4frjXZok1AbIav2xZP8K6VhsWt8ZOewy4gsR8zfHMtr8ebAh/u17HqZThAwRZ9kYR4ExqaHjP35/Y9Ics5zOKEKNiKTA9v5wfZQHzGjOrSaYGUbqtfGNkfIRUz7S4bl/DRmPI5NhoTDIMG421KM7UoFIlygz+ktCpX73WLBaMKlkPEAmRkjLxvDPUf+bHIh/tUny6AAAAAElFTkSuQmCC','4':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAMAAABiM0N1AAAAwFBMVEXy5AAAAAD+/vz//wDz6C3+8gD485Xw2QD04wDw1wD160zzugDvyQD24QD797L38HX27mf8+tby1ACqqgDx3gDw2wDw3gD14gC/vwD04gDuzgD31ADw3wDXpgDopgDXnADXsAD34AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAY/bLPAAAAQHRSTlP+AP8C////cNFK/wsUcv////8rA6yPyI8EsS4T8Q0LDQ1DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAhPMBIwAAAnFJREFUeNqtmOuaoyAMhj88W7RV67TTw8zu3v9NLgergKig5EcfnxLfJikJISA2iWnMPl9l/SgwSPGoy9e4NBfYMFy1qx9AmmIU/vyou8/6NoirVXWhQRRYUVdW1AzEMXdYICMM90qorYLYT9F6DSNR9e/MKJjmlMUGRqCKkpDrMuib/L3DUe4/TH0BFJOnizkfo55aoKBySnhJqZKgcHJ4Sq6QoHBSX1CqkHCAo5GwMz6zOEnQlXTYKd2wnwQovtJiL6h4XeMJRL7SvaD0i4yg3QFSwwSeqKpjJyFezlU8gWH880kkJFl5MTtLSbQ9AGZQpWhtg05RZOpwk8ByWI30NqidgVi8vwlYJYOPRVk0twgViWHkxhYoiSwgHiUGuvlY1NpAuDEQecIDNDmm63Qs2HrWr4MUxzQd5htI7wESjrXtHNQTULi7dhFrzRyEd4XSHSTXWlhADGMUxjXQWSydYAk2cvTOoEasnGEDpT1uzq7JFVhBDPN2BX0cs4OWdkqykPRnLIJcLRodO2iRdKw5DFIcO+aa9u0Bi2TSX3AUpDkGa4rAaUPKN7PmImWwKGOPyYRxSJFTtCiXKUVyHAE1Y2VzKSMOIIah7yCgyqXUboN4qfUq/toJcDKKf2fTWt1rrfU4sh+Q2SRLhcA8IO1Hti2ey6DhyKY4CgLlR3Zsa2tWQe28rYmXGi0/i2SjZTT9mSnzYA8LMFo/oxnd0WnToRkN1h6Ha9iPXSGocoUIdqkJd80Kd/ELdxUNdzkOd10PN0DgI40/7iMNujzSCDdkEWOf39xh7POzMfYJN4gKOBoLN6zTxof9ND7s639r48P/Ua0eH75GA5IAAAAASUVORK5CYII='};
  function lista(s){return s.split('|');}
  var TRONCO_SARACURUNA=lista('Central do Brasil|São Cristóvão|Maracanã|Triagem|Manguinhos|Bonsucesso|Ramos|Olaria|Penha|Penha Circular|Brás de Pina|Cordovil|Parada de Lucas|Vigário Geral|Duque de Caxias|Corte Oito|Gramacho|Campos Elíseos|Jardim Primavera|Saracuruna');
@@ -135,6 +147,42 @@
   {id:'3',corNome:'Amarela',nome:'Linha 3',cor:'#F6BE00',escuro:true,p:lista('Santos Dumont|Antônio Carlos - MAM|Cinelândia|Carioca|Sete de Setembro|Candelária|Santa Rita / Pretos Novos|Camerino / Rosas Negras|Cristiano Ottoni / Pequena África|Central')},
   {id:'4',corNome:'Laranja',nome:'Linha 4',cor:'#FA7832',escuro:true,p:lista('Praça XV|Colombo|Tiradentes|Saara|Cristiano Ottoni / Pequena África|Central|Vila Olímpica|Pereira Reis|Equador|Rodoviária|Terminal Intermodal Gentileza')}
  ];
+ // ---------- Horários de trem, metrô e VLT (informados em 23/12/2026) ----------
+ function dias(util,sab,dom,rotuloSab){return [['Seg–sex',util],[rotuloSab||'Sábado',sab],['Domingo',dom]];}
+ // Trens: horário da estação terminal de cada ramal.
+ var H_TREM={'santa-cruz':['Santa Cruz','03h30–22h00','04h00–22h15','04h40–19h45'],japeri:['Japeri','03h15–21h50','04h00–20h20','04h15–20h30'],
+  'belford-roxo':['Belford Roxo','04h15–21h20','05h40–19h00','05h45–16h35'],saracuruna:['Saracuruna','03h50–21h50','04h15–20h35','04h50–19h15'],
+  paracambi:['Paracambi','03h15–21h35','04h15–20h00','04h45–20h05'],'vila-inhomirim':['Vila Inhomirim','04h30–20h15','04h45–17h15','04h45–18h15'],
+  guapimirim:['Guapimirim','03h40–16h45','04h00–17h00','04h40–17h40']};
+ trens.forEach(function(l){var h=H_TREM[l.id];if(h){l.terminalHorario=h[0];l.horario=dias(h[1],h[2],h[3],'Sáb e feriados');}});
+ var DEODORO=trens[0];
+ DEODORO.horario=[['Deodoro → Central','05h05–14h52'],['Central → Deodoro','04h23–19h36']];
+ DEODORO.intervalo='Os horários são da operação com trens de quatro carros; fora deles, o atendimento é feito pelos paradores de Santa Cruz e Japeri.';
+ metros.forEach(function(l){
+  l.horario=[['Seg–sáb','05h00–00h00'],['Dom e feriados','07h00–23h00']];
+  if(l.id==='2')l.trechoHorario=['Pavuna','Botafogo'];
+  else {l.trechoHorario=['Uruguai','Jardim Oceânico'];l.intervalo='Os horários informados tratam as linhas 1 e 4 como uma operação só, de Uruguai a Jardim Oceânico.';}
+ });
+ var HV={'1':[[['Seg–sex','05h00–23h02'],['Sábado','05h02–23h12'],['Domingo','05h02–23h12'],['Feriados','05h00–23h00']],'Intervalo: 8 min em dias úteis; 15 min nos fins de semana.'],
+  '2':[[['Seg–sex','06h33–22h33','Praia Formosa'],['Sábado','06h28–22h28'],['Domingo','06h28–22h28'],['Feriados','05h00–23h00']],'Intervalo informado: 56 min.'],
+  '3':[[['Todos os dias e feriados','05h00–23h00']],'Intervalo: até 8 min em operação normal.'],
+  '4':[[['Seg–sex','05h05–23h10'],['Sábado','05h08–22h56'],['Domingo','05h10–23h00'],['Feriados','05h00–23h00']],'Intervalo: 8 min em dias úteis; 15 min aos sábados; 17 min aos domingos.']};
+ vlts.forEach(function(l){l.horario=HV[l.id][0];l.intervalo=HV[l.id][1];});
+ // ---------- Horário próprio de cada estação (informado em 24/12/2026) ----------
+ // Trem: abertura e fechamento em [úteis, sábados/feriados, domingos] (fichas do site da TrensRJ).
+ var EST_TREM={"Central do Brasil":["03h50–22h50","04h55–21h20","05h45–20h30"],"Praça da Bandeira":["03h55–22h55","05h35–21h55","05h50–22h00"],"São Cristóvão":["04h00–23h25","05h00–21h50","05h50–22h00"],"Maracanã":["04h00–23h25","05h00–21h50","05h50–22h00"],"Deodoro":["04h30–23h25","05h00–22h00","05h20–21h25"],"Marechal Hermes":["04h25–23h25","05h00–22h00","05h20–21h30"],"Prefeito Bento Ribeiro":["04h20–23h25","05h05–21h55","05h20–21h30"],"Oswaldo Cruz":["04h20–23h20","05h15–21h55","05h40–21h05"],"Madureira":["04h20–23h20","05h10–21h50","05h30–21h35"],"Cascadura":["04h20–23h20","05h10–21h50","05h30–21h40"],"Quintino":["04h15–23h15","05h10–21h50","05h35–21h40"],"Piedade":["04h15–23h15","05h15–21h45","05h35–21h40"],"Engenho de Dentro":["04h15–23h10","05h15–21h45","05h35–21h45"],"Engenho Novo":["04h10–23h15","05h20–21h40","05h40–21h50"],"Méier":["04h10–23h15","05h15–21h40","05h40–21h45"],"Riachuelo":["04h05–23h20","05h20–21h45","05h45–21h55"],"Sampaio":["04h05–23h15","05h20–21h45","05h45–21h50"],"Santa Cruz":["03h30–22h00","04h00–22h15","04h40–19h45"],"Paciência":["03h45–00h00","04h20–22h35","04h45–21h45"],"Tancredo Neves":["03h45–00h00","04h15–22h35","04h45–21h45"],"Cosmos":["03h45–23h50","04h20–22h30","04h45–21h40"],"Inhoaíba":["04h00–23h50","04h30–22h30","04h45–21h35"],"Campo Grande":["04h00–23h40","04h30–22h20","05h00–21h30"],"Augusto Vasconcelos":["04h00–23h40","04h40–22h20","05h00–21h30"],"Santíssimo":["04h00–23h40","04h40–22h15","05h00–21h25"],"Bangu":["04h15–23h30","04h45–22h10","05h15–21h15"],"Senador Camará":["04h15–23h30","04h40–22h10","05h15–21h20"],"Realengo":["04h15–23h20","04h50–22h05","05h15–21h10"],"Vila Militar":["04h30–23h20","05h00–21h55","05h30–21h10"],"Guilherme da Silveira":["04h15–23h30","04h45–22h05","05h15–21h15"],"Mocidade/Padre Miguel":["04h00–23h30","05h00–22h00","05h30–21h00"],"Benjamim do Monte":["04h00–23h50","04h30–22h25","05h00–21h35"],"Magalhães Bastos":["04h30–23h20","04h50–22h00","05h30–21h10"],"Japeri":["03h15–21h50","04h00–20h20","04h15–20h30"],"Engenheiro Pedreira":["03h45–00h20","04h00–22h50","04h30–22h00"],"Queimados":["04h00–00h10","04h15–22h45","04h30–21h50"],"Nova Iguaçu":["04h15–23h55","04h30–22h25","04h45–21h35"],"Comendador Soares":["04h00–00h00","04h30–22h30","04h45–21h40"],"Mesquita":["04h15–23h50","04h30–22h20","05h00–21h30"],"Nilópolis":["04h15–23h45","04h45–22h15","05h00–21h25"],"Edson Passos":["04h15–23h45","04h30–22h20","05h00–21h25"],"Presidente Juscelino":["04h15–23h50","04h30–22h25","05h00–21h30"],"Anchieta":["04h30–23h40","04h45–22h10","05h00–21h20"],"Olinda":["04h30–23h40","04h45–22h10","05h15–21h20"],"Austin":["04h00–00h05","04h15–22h35","04h45–21h45"],"Belford Roxo":["04h15–21h20","05h40–19h00","05h45–16h35"],"Agostinho Porto":["04h40–21h50","06h10–19h50","06h00–18h00"],"Vila Rosali":["04h45–22h00","06h15–19h50","06h00–18h00"],"Pavuna/São João de Meriti":["04h40–22h00","06h15–19h45","06h00–17h55"],"Coelho da Rocha":["04h35–22h00","06h00–19h50","06h00–18h00"],"Barros Filho":["04h45–22h00","06h15–19h40","06h00–17h50"],"Costa Barros":["04h45–21h50","06h15–19h40","06h00–17h55"],"Honório Gurgel":["04h50–21h50","06h15–19h40","06h15–17h45"],"Rocha Miranda":["05h00–21h50","06h10–19h40","06h15–17h45"],"Cavalcanti":["05h00–21h50","06h00–19h40","06h15–17h40"],"Mercadão de Madureira":["05h00–21h50","06h10–19h45","06h15–17h40"],"Pilares":["04h45–22h00","06h00–19h40","06h30–17h35"],"Del Castilho":["04h45–22h00","06h00–19h45","06h30–17h30"],"Jacarezinho":["04h40–21h50","05h50–19h40","06h30–17h25"],"Tomás Coelho":["04h45–22h00","06h00–19h40","06h15–17h35"],"Saracuruna":["03h50–21h50","04h15–20h35","04h50–19h15"],"Gramacho":["04h10–22h10","04h30–21h05","05h10–21h00"],"Duque de Caxias":["04h15–23h05","04h40–21h00","05h20–20h50"],"Jardim Primavera":["03h55–23h30","04h15–21h20","05h00–21h15"],"Campos Elíseos":["04h00–23h25","04h25–21h15","05h05–21h10"],"Corte 8":["04h15–23h15","04h35–21h15","05h20–21h00"],"Cordovil":["04h30–23h00","04h50–21h10","05h30–20h40"],"Parada de Lucas":["04h30–23h00","04h45–21h05","05h30–20h45"],"Vigário Geral":["04h25–23h05","",""],"Brás de Pina":["04h30–22h55","04h50–21h10","05h30–20h40"],"Penha Circular":["04h30–22h55","04h50–21h15","05h35–20h40"],"Penha":["04h30–22h50","04h55–21h15","05h35–20h35"],"Olaria":["04h40–22h50","04h55–21h15","05h35–20h35"],"Ramos":["04h45–22h45","05h00–21h15","05h30–20h30"],"Bonsucesso":["04h45–22h45","05h05–21h20","05h40–20h30"],"Manguinhos":["04h40–22h45","05h05–21h25","05h45–20h25"],"Triagem":["04h40–22h45","05h05–21h25","05h45–20h25"],"Vila Inhomirim":["04h30–20h15","04h45–17h15","04h45–18h15"],"Piabetá":["05h00–21h00","05h17–17h55","05h17–18h28"],"Fragoso":["04h30–22h15","04h45–19h15","04h45–20h30"],"Imbariê":["05h00–21h00","05h20–18h20","05h20–18h30"],"Manoel Belo":["05h00–21h00","05h00–18h00","05h00–18h10"],"Morabi":["05h00–21h10","05h20–18h20","05h30–18h30"],"Parada Angélica":["05h00–21h00","05h00–18h00","05h00–18h10"],"Guapimirim":["03h40–16h45","04h00–17h00","04h40–17h40"],"Magé":["04h00–23h59","",""],"Citrolândia":["04h00–23h59","",""],"Jardim Guapimirim":["04h00–23h59","",""],"Jardim Nova Marília":["04h00–23h59","",""],"Parada Bananal":["03h50–19h30","04h00–21h30","04h50–21h30"],"Parada Modelo":["03h50–19h40","04h00–21h20","04h55–21h30"],"Parada Ideal":["04h00–20h00","04h10–21h10","05h00–21h15"],"Parque Estrela":["05h00–20h15","05h20–20h00","06h00–20h15"],"Jororó":["04h10–20h05","04h30–21h00","05h10–21h00"],"Iriri":["04h40–20h30","04h45–20h35","03h30–20h40"],"Paracambi":["03h15–21h35","04h15–20h00","04h45–20h05"],"Lages":["03h15–21h30","04h30–20h00","05h00–20h05"]};
+ var EST_BRT_24=["Terminal Santa Cruz","Terminal Curral Falso","Santa Veridiana","Terminal Pingo d'Água","Terminal Magarça","Terminal Mato Alto","Ilha de Guaratiba","Pontal","Recreio Shopping","Guiomar Novaes","Gláucio Gil","Salvador Allende","Terminal Recreio","Terminal Jardim Oceânico","Vicente de Carvalho","Praça do Carmo","Mercadão","Praça Seca","Ipase","Tanque","Taquara","Merck","Vila Sapê","Praça do Bandolim","Curicica","Via Parque","Lourenço Jorge","Terminal Fundão","Terminal Deodoro","Vila Militar","Marechal Fontenelle","Boíuna","Colônia","Leila Diniz","Asa Branca","Morro do Outeiro","Riocentro","Ilha Pura","Tapebuias","Terminal Centro Olímpico","Terminal Margaridas","Irajá","Jardim Guadalupe","Fazenda Botafogo","Guadalupe","Mercado São Sebastião","Lobo Júnior","Piscinão de Ramos","Rubens Vaz","Baixa do Sapateiro","Fiocruz","Vasco da Gama"];
+ var EST_BRT_04=["General Olímpio","Gastão Rangel","Cajueiros","Vendas de Varanda","Embrapa","CTEX","Dom Bosco","Notre Dame","Recanto das Garças","Gilka Machado","Nova Barra","Bemvindo de Novaes","Guignard","Gelson Fonseca","Pontões","Pedra de Itaúna","Interlagos","Golf Olímpico","Rio Mar","Santa Mônica Jardins","Américas Park","Novo Leblon","Bosque da Barra","Aerotown","Barra Shopping","Parque das Rosas","Ricardo Marinho","Riviera","Afrânio Costa","Paulo Malta Rezende","Bosque Marapendi","Marambaia","Vaz Lobo","Vila Queiroz","Otaviano","Campinho","Pinto Teles","Capitão Menezes","Aracy Cabral","André Rocha","Santa Efigênia","Divina Providência","Recanto das Palmeiras","Arroio Pavuna","Pedro Taques","Vila Kosmos","Guaporé","Penha","Ibiapina","Cardoso de Moraes","Santa Luzia","Maré","Pedro Corrêa","Rio 2","Rede Sarah","Centro Metropolitano","Aeroporto de Jacarepaguá","Pe. João Cribbin","Terminal Sulacap","Outeiro Santo","Ventura","Minha Praia","Olof Palme","Catedral do Recreio","Vigário Geral","Cidade Alta","Marinha Mercante","Hospital de Bonsucesso","Benfica","Caju","INTO","Terminal Gentileza"];
+ // Último trem saindo da Central para o destino: [úteis, sábados/feriados, domingos].
+ var ULTIMO={japeri:['23h01','21h29','20h38'],'santa-cruz':['22h46','21h14','20h18'],'belford-roxo':['21h21','19h09','17h20'],saracuruna:['22h38','20h29','20h21']};
+ var DIAS=['Seg–sex','Sáb e feriados','Domingo'];
+ var chavesBrt=null;
+ function horarioBrt(nome){
+  if(!chavesBrt){chavesBrt={};EST_BRT_04.forEach(function(n){chavesBrt[brtKey(n)]='04h–00h';});EST_BRT_24.forEach(function(n){chavesBrt[brtKey(n)]='24h';});}
+  var k=brtKey(nome);
+  if(chavesBrt[k])return chavesBrt[k];
+  return /^penha [12]$/.test(k)?chavesBrt.penha:null;
+ }
  var MODAIS={trem:{rotulo:'Trem',operadora:'Trens RJ',linhas:trens},metro:{rotulo:'Metrô',operadora:'MetrôRio',linhas:metros},vlt:{rotulo:'VLT',operadora:'Motiva',linhas:vlts},brt:{rotulo:'BRT',operadora:'Mobi Rio',linhas:[]}};
  // Cada ponto de integração lista o nome da estação em cada modal. Nome igual não basta (Irajá, Vigário Geral e
  // Fazenda Botafogo do BRT ficam longe das estações homônimas), por isso a relação é explícita.
@@ -164,63 +212,153 @@
   {trem:['Deodoro'],brt:['Terminal Deodoro']},
   {trem:['Madureira'],brt:['Madureira (Manaceia)']},
   {trem:['Mercadão de Madureira'],brt:['Mercadão']},
-  {trem:['Penha'],brt:['Penha','Penha 1','Penha 2']},
+  {trem:['Penha'],brt:['Penha','Penha 1','Penha 2'],linhas:['42','43','46','80']},
   {trem:['Olaria'],brt:['Olaria']},
-  {trem:['Paciência'],tambem:['brt']},{trem:['Cosmos'],tambem:['brt']},{trem:['Inhoaíba'],tambem:['brt']},
-  {trem:['Magalhães Bastos'],tambem:['brt']},{trem:['Vila Militar'],tambem:['brt']},
-  {trem:['Penha Circular'],tambem:['brt']},{trem:['Ramos'],tambem:['brt']}
+  // Sem estação homônima cadastrada: só o corredor que atende o local.
+  {trem:['Paciência'],corredor:['transoeste']},{trem:['Cosmos'],brt:['Cosmos']},{trem:['Inhoaíba'],brt:['Inhoaíba (Parque Oeste)']},
+  {trem:['Magalhães Bastos'],brt:['Magalhães Bastos'],corredor:['transolimpica']},{trem:['Vila Militar'],brt:['Vila Militar'],corredor:['transolimpica']},
+  {trem:['Ramos'],linhas:['42','80']}
  ];
- function hubDe(modo,estacao){return integracoes.find(function(h){return h[modo]&&h[modo].indexOf(estacao)>=0;})||null;}
+ // ---------- BRT: corredores e linhas por estação ----------
+ var CORREDORES={transoeste:{nome:'TransOeste',de:'da TransOeste',cor:'#1C8FCD'},transcarioca:{nome:'Transcarioca',de:'da Transcarioca',cor:'#EC6D24'},
+  transolimpica:{nome:'TransOlímpica',de:'da TransOlímpica',cor:'#17A249'},transbrasil:{nome:'TransBrasil',de:'da TransBrasil',cor:'#AE252B'},
+  conexao:{nome:'Conexão BRT',de:'da Conexão BRT',cor:'#F7AB18'}};
+ var ORDEM_CORREDORES=['transoeste','transcarioca','transolimpica','transbrasil','conexao'];
+ function chaveCorredor(nome){var n=norm(nome);return /conex/.test(n)?'conexao':ORDEM_CORREDORES.find(function(k){return n.replace(/ /g,'').indexOf(k)>=0;})||null;}
+ // Mesma estação escrita de formas diferentes nas listas e no cadastro.
+ function brtKey(nome){
+  var n=norm(nome);
+  if(/aroldo melodia|^terminal fundao/.test(n))return 'fundao';
+  if(/^galeao|^aeroporto internacional/.test(n))return 'galeao';
+  if(/rubens vaz/.test(n))return 'rubens vaz';
+  if(/del castilho/.test(n))return 'del castilho';
+  if(/manaceia/.test(n))return 'manaceia';
+  var apelidos=[[/alvorada/,'alvorada'],[/curral falso/,'curral falso'],[/^terminal deodoro/,'deodoro'],[/c?h?ribbin/,'joao cribbin'],[/magalhaes bastos/,'magalhaes bastos'],
+   [/^barra ?shopping/,'barra shopping'],[/^boiuna/,'boiuna'],[/^colonia\b/,'colonia'],[/^afranio costa/,'afranio costa'],[/^inhoaiba/,'inhoaiba'],[/^terminal do recreio$/,'recreio'],
+   [/^terminal taquara/,'taquara'],[/brt curicica/,'curicica']];
+  for(var i=0;i<apelidos.length;i++)if(apelidos[i][0].test(n))return apelidos[i][1];
+  return n.replace(/\bterminal\b/g,'').replace(/ buraco do faim$/,'').trim();
+ }
+ function catalogo(){return (root.FarmaTransporteLinhas||{}).linhas||[];}
+ // Linha do cadastro que ainda não tem ficha própria, no mesmo formato das fichas.
+ function fichaDe(id){
+  var f=achar(id);if(f)return f;
+  var l=catalogo().find(function(x){return x.id===id;});return l?fichaDoCadastro(l):null;
+ }
+ function idsBrt(){
+  var ids=todas.map(function(f){return f.id;});
+  catalogo().forEach(function(l){var id=l.id==='ESP01'?'TIGxGIG':l.id;if(ids.indexOf(id)<0&&id!=='28')ids.push(id);});
+  return ids.sort(function(a,b){return (parseInt(a,10)||999)-(parseInt(b,10)||999);});
+ }
+ // Sem trajeto cadastrado, a linha só aparece nos pontos finais (que o cadastro confirma).
+ function linhasBrtEm(nomes){
+  var chaves=nomes.map(brtKey);
+  return idsBrt().filter(function(id){
+   var d=paradas[id],l=catalogo().find(function(x){return x.id===id;});
+   var pontos=d&&d.p?d.p:(l?[l.origem,l.destino]:[]);
+   return pontos.some(function(p){return chaves.indexOf(brtKey(p))>=0;});
+  });
+ }
+ // Onde o usuário informou quais linhas atendem a estação, vale essa lista.
+ function linhasNaEstacao(modo,estacao){var h=hubDe(modo,estacao);return h&&h.linhas?h.linhas:linhasBrtEm(nomesEm(modo,estacao,'brt'));}
+ function corredorDaLinha(id){var f=fichaDe(id);return f?chaveCorredor(f.corredor):null;}
+ function hubDe(modo,estacao){
+  var k=modo==='brt'?brtKey(estacao):null;
+  return integracoes.find(function(h){return h[modo]&&h[modo].some(function(n){return modo==='brt'?brtKey(n)===k:n===estacao;});})||null;
+ }
+ // Nomes da estação em cada modal.
+ function nomesEm(modo,estacao,m){
+  var h=hubDe(modo,estacao),nomes=h&&h[m]?h[m].slice():[];
+  if(m===modo&&nomes.indexOf(estacao)<0)nomes.push(estacao);
+  return nomes;
+ }
  function integracoesDe(modo,linhaId,estacao){
   var h=hubDe(modo,estacao),out=[];
-  ['trem','metro','vlt','brt'].forEach(function(m){
-   var nomes=h&&h[m]?h[m].slice():[];
-   if(m===modo&&nomes.indexOf(estacao)<0)nomes.push(estacao);
-   // Trens, metrô e VLT: outras linhas que param na mesma estação.
-   var achou=false;
+  ['trem','metro','vlt'].forEach(function(m){
+   var nomes=nomesEm(modo,estacao,m),achou=false;
    MODAIS[m].linhas.forEach(function(l){
     if(m===modo&&l.id===linhaId)return;
     if(nomes.some(function(n){return l.p.indexOf(n)>=0;})){out.push({modo:m,linha:l});achou=true;}
    });
-   if(!achou&&m!==modo&&((m==='brt'&&h&&h.brt)||(h&&h.tambem&&h.tambem.indexOf(m)>=0)))out.push({modo:m,linha:null});
+   if(!achou&&m!==modo&&h&&h.tambem&&h.tambem.indexOf(m)>=0)out.push({modo:m,linha:null});
   });
+  var proprio=modo==='brt'?corredorDaLinha(linhaId):null;
+  var chaves=linhasNaEstacao(modo,estacao).map(corredorDaLinha).concat(h&&h.corredor||[]);
+  var achados=ORDEM_CORREDORES.filter(function(k){return k!==proprio&&chaves.indexOf(k)>=0;});
+  achados.forEach(function(k){out.push({modo:'brt',linha:null,corredor:k});});
+  if(modo!=='brt'&&!achados.length&&h&&(h.brt||(h.tambem&&h.tambem.indexOf('brt')>=0)))out.push({modo:'brt',linha:null,corredor:null});
   return out;
  }
- // Traçado do ícone enviado no PDF dos ramais (cor de cada página).
- function iconeTrem(cor){
-  return '<svg viewBox="120 120 570 570" aria-hidden="true" focusable="false"><circle cx="405" cy="405" r="285" fill="'+cor+'"/><path fill="#fff" fill-rule="evenodd" d="M309 199H479C509 199 533 223 533 253V472C532 494 515 513 492 516L555 612H517L506 596H306L294 612H255L319 516C296 514 278 495 277 472V253C275 230 288 208 309 199ZM342 544L327 565H484L471 544Z"/><g fill="'+cor+'"><rect x="369" y="211" width="73" height="35" rx="7"/><rect x="309" y="258" width="193" height="93" rx="30"/><circle cx="332" cy="460" r="25.5"/><circle cx="476" cy="460" r="25.5"/></g></svg>';
+ // ---------- Ícones ----------
+ // Entram por CSS (uma regra por ícone): a ficha não repete imagens em cada estação e cabe no histórico.
+ var LOGOS={"transoeste": "data:image/png;base64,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", "transcarioca": "data:image/png;base64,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", "transolimpica": "data:image/png;base64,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", "transbrasil": "data:image/png;base64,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"};
+ var BRANCO_TREM='M309 199H479C509 199 533 223 533 253V472C532 494 515 513 492 516L555 612H517L506 596H306L294 612H255L319 516C296 514 278 495 277 472V253C275 230 288 208 309 199ZM342 544L327 565H484L471 544Z'+
+  // janelas e faróis: vazados, deixam aparecer a cor do ramal que está atrás
+  'M376 211H435Q442 211 442 218V239Q442 246 435 246H376Q369 246 369 239V218Q369 211 376 211ZM339 258H472Q502 258 502 288V321Q502 351 472 351H339Q309 351 309 321V288Q309 258 339 258Z'+
+  'M306.5 460a25.5 25.5 0 1 0 51 0a25.5 25.5 0 1 0-51 0ZM450.5 460a25.5 25.5 0 1 0 51 0a25.5 25.5 0 1 0-51 0Z';
+ // Um ramal: círculo cheio. Dois: metades. Três: metade + dois quartos. Quatro: quartos. Mais: fatias iguais.
+ function fundoTrem(cores){
+  var n=cores.length;
+  if(n===1)return '<circle cx="405" cy="405" r="285" fill="'+cores[0]+'"/>';
+  var faixas=n===2?[[180,360],[0,180]]:n===3?[[180,360],[0,90],[90,180]]:n===4?[[270,360],[0,90],[180,270],[90,180]]:cores.map(function(_,i){return [i*360/n,(i+1)*360/n];});
+  function pt(g){var a=g*Math.PI/180;return (405+285*Math.sin(a)).toFixed(1)+' '+(405-285*Math.cos(a)).toFixed(1);}
+  return faixas.map(function(f,i){return '<path fill="'+cores[i]+'" d="M405 405L'+pt(f[0])+'A285 285 0 '+(f[1]-f[0]>180?1:0)+' 1 '+pt(f[1])+'Z"/>';}).join('');
  }
- function icone(modo,l){
-  if(!l)return '<span class="ft-int-texto">'+MODAIS[modo].rotulo+'</span>';
-  var nome=esc(MODAIS[modo].rotulo+' · '+l.nome),dentro;
-  if(modo==='trem')dentro=iconeTrem(l.cor);
-  else if(modo==='metro')dentro='<img src="'+ICONES_METRO[l.id]+'" alt="">';
-  else dentro='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="1" y="1" width="22" height="22" fill="'+l.cor+'"/><text x="12" y="16.2" text-anchor="middle" font-size="12" font-weight="800" fill="'+(l.id==='3'?'#1a1a1a':'#fff')+'">'+l.id+'</text></svg>';
-  return '<span class="ft-int-icone" role="img" aria-label="'+nome+'" title="'+nome+'">'+dentro+'</span>';
+ function svgTrem(cores){return '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="120 120 570 570">'+fundoTrem(cores)+'<path fill="#fff" fill-rule="evenodd" d="'+BRANCO_TREM+'"/></svg>';}
+ function svgVlt(l){return '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" fill="'+l.cor+'"/><text x="12" y="16.2" text-anchor="middle" font-family="Arial" font-size="12" font-weight="800" fill="'+(l.id==='3'?'#1a1a1a':'#fff')+'">'+l.id+'</text></svg>';}
+ var regras={};
+ function regra(classe,url){
+  if(regras[classe])return;
+  regras[classe]='#modal-farmacia .'+classe+'{background-image:url("'+url+'")}';
+  var doc=root.document;if(!doc||!doc.head)return;
+  var folha=doc.getElementById('ft-icones');
+  if(!folha){folha=doc.createElement('style');folha.id='ft-icones';doc.head.appendChild(folha);}
+  folha.appendChild(doc.createTextNode(regras[classe]));
  }
- function nomeNaLegenda(modo,l){
-  if(!l)return MODAIS[modo].rotulo;
-  if(modo==='trem')return l.nome;
-  return l.nome+(modo==='metro'?' do metrô':' do VLT');
+ function uri(svg){return 'data:image/svg+xml,'+encodeURIComponent(svg);}
+ function listaE(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a[a.length-1];}
+ function nomeTrens(ls){
+  if(ls.length===1)return ls[0].nome;
+  return ls.every(function(l){return /^Ramal /.test(l.nome);})?'Ramais '+listaE(ls.map(function(l){return l.nome.slice(6);})):listaE(ls.map(function(l){return l.nome;}));
  }
- // Uma linha do trajeto: bolinha centrada no trilho, nome e integrações. A legenda nomeia cada ícone usado.
+ function span(classe,nome){return '<span class="ft-int-icone '+classe+'" role="img" aria-label="'+esc(nome)+'" title="'+esc(nome)+'"></span>';}
+ function nomeNaLegenda(x){
+  if(x.modo==='brt')return x.corredor?'Integração com as linhas '+CORREDORES[x.corredor].de:'BRT';
+  if(x.trens)return nomeTrens(x.trens);
+  if(!x.linha)return MODAIS[x.modo].rotulo;
+  return x.linha.nome+(x.modo==='metro'?' do metrô':' do VLT');
+ }
+ function icone(x){
+  var k=x.corredor,l=x.linha;
+  if(x.modo==='brt'&&k&&LOGOS[k]){regra('ft-logo-'+k,LOGOS[k]);return span('ft-logo ft-logo-'+k,CORREDORES[k].nome);}
+  if(x.modo==='brt'&&k)return '<span class="ft-int-texto is-conexao">Conexão</span>';
+  if(x.trens){var c='ft-trem-'+x.trens.map(function(t){return t.id;}).join('_');regra(c,uri(svgTrem(x.trens.map(function(t){return t.cor;}))));return span(c,'Trem · '+nomeTrens(x.trens));}
+  if(!l)return '<span class="ft-int-texto">'+MODAIS[x.modo].rotulo+'</span>';
+  var classe='ft-'+x.modo+'-'+l.id;
+  regra(classe,x.modo==='metro'?ICONES_METRO[l.id]:x.modo==='vlt'?uri(svgVlt(l)):uri(svgTrem([l.cor])));
+  return span(classe,MODAIS[x.modo].rotulo+' · '+l.nome);
+ }
+ // Ramais de trem da mesma estação viram um único ícone dividido.
+ function agrupar(ints){
+  var t=ints.filter(function(x){return x.modo==='trem'&&x.linha;}).map(function(x){return x.linha;});
+  if(!t.length)return ints;
+  return [{modo:'trem',trens:t}].concat(ints.filter(function(x){return !(x.modo==='trem'&&x.linha);}));
+ }
+ function chaveInt(x){return x.modo+':'+(x.corredor||'')+':'+(x.trens?x.trens.map(function(t){return t.id;}).join():x.linha?x.linha.id:'');}
+ // Uma linha do trajeto: bolinha centrada no trilho, nome (toque abre o balão) e integrações.
  function trajetoHtml(modo,linhaId,estacoes,terminais){
   var usados=[];
   var itens=estacoes.map(function(s,i){
-   var ints=integracoesDe(modo,linhaId,s);
-   ints.forEach(function(x){if(!usados.some(function(u){return u.modo===x.modo&&u.linha===x.linha;}))usados.push(x);});
+   var ints=agrupar(integracoesDe(modo,linhaId,s));
+   ints.forEach(function(x){if(!usados.some(function(u){return chaveInt(u)===chaveInt(x);}))usados.push(x);});
    var cheia=i===0||i===estacoes.length-1||(terminais||[]).indexOf(s)>=0;
-   return '<li'+(cheia?' class="is-end"':'')+'><span class="ft-parada">'+esc(s)+'</span>'+
-    (ints.length?'<span class="ft-int"><span class="ft-sr">Integração: </span>'+ints.map(function(x){return icone(x.modo,x.linha);}).join('')+'</span>':'')+'</li>';
+   return '<li'+(cheia?' class="is-end"':'')+'><button type="button" data-ft-estacao="'+esc(s)+'" data-ft-modo="'+modo+'" aria-expanded="false" class="ft-parada">'+esc(s)+'</button>'+
+    (ints.length?'<span class="ft-int"><span class="ft-sr">Integração: </span>'+ints.map(icone).join('')+'</span>':'')+'</li>';
   }).join('');
   var ordem=['trem','metro','vlt','brt'];
-  usados.sort(function(a,b){
-   return ordem.indexOf(a.modo)-ordem.indexOf(b.modo)||MODAIS[a.modo].linhas.indexOf(a.linha)-MODAIS[b.modo].linhas.indexOf(b.linha);
-  });
-  var legenda=usados.map(function(x){
-   return '<div class="ft-legenda-item">'+(x.linha?icone(x.modo,x.linha):'<span class="ft-int-texto" aria-hidden="true">'+MODAIS[x.modo].rotulo+'</span>')+'<span>'+esc(nomeNaLegenda(x.modo,x.linha))+'</span></div>';
-  }).join('');
-  return {ol:'<ol>'+itens+'</ol>',legenda:legenda?'<div class="ft-legenda"><h4>Legenda das integrações</h4>'+legenda+'</div>':''};
+  usados.sort(function(a,b){return ordem.indexOf(a.modo)-ordem.indexOf(b.modo)||ORDEM_CORREDORES.indexOf(a.corredor)-ORDEM_CORREDORES.indexOf(b.corredor)||chaveInt(a).localeCompare(chaveInt(b));});
+  var legenda=usados.map(function(x){return '<div class="ft-legenda-item">'+icone(x)+'<span>'+esc(nomeNaLegenda(x))+'</span></div>';}).join('');
+  return {ol:'<ol data-ft-linha="'+esc(linhaId)+'">'+itens+'</ol>',legenda:legenda?'<div class="ft-legenda"><h4>Legenda das integrações</h4>'+legenda+'</div>':''};
  }
  // Sanfona de estações, igual para todos os modais.
  function sanfonaHtml(rotulo,estacoes,t,notas){
@@ -233,17 +371,34 @@
   var m=MODAIS[modo],ini=l.p[0],fim=l.p[l.p.length-1],tinta=l.escuro?'#1a1a1a':'#fff';
   var tipo=modo!=='trem'?'Linha':/^Extensão /.test(l.nome)?'Extensão':'Ramal';
   var destaque=modo==='trem'?l.nome.replace(/^(Ramal|Extensão) /,''):'0'+l.id;
-  var sentidos=[ini+' x '+fim,fim+' x '+ini].map(function(x,i){
-   return '<section class="ft-ficha-direction" aria-label="Sentido '+(i+1)+'"><h3>'+esc(x)+'</h3><ul><li>Horários não cadastrados</li></ul></section>';
+  var trecho=l.trechoHorario||[ini,fim];
+  var sentidos=[trecho,[trecho[1],trecho[0]]].map(function(t){
+   var d=horarioDoSentido(l,t[0],t[1]);
+   return '<section class="ft-ficha-direction" aria-label="'+esc(t[0]+' para '+t[1])+'"><h3>'+esc(t[0]+' x '+t[1])+'</h3>'+(d.r?'<p class="ft-ficha-ref">'+esc(d.r)+'</p>':'')+'<ul>'+d.itens+'</ul></section>';
   }).join('');
+  var avisos=[l.intervalo||''].filter(Boolean)
+   .map(function(a){return '<p class="ft-ficha-sub">'+esc(a)+'</p>';}).join('');
   var sanfona=sanfonaHtml('Estações em que para',l.p,trajetoHtml(modo,l.id,l.p,l.terminais),l.nota||'');
-  return '<article class="ft-ficha-card ft-trilho" style="--ficha-accent:'+l.cor+';--ficha-number-ink:'+tinta+';--ficha-orange:'+l.cor+'" aria-label="'+esc(m.rotulo+', '+l.nome)+'">'+
+  return '<article class="ft-ficha-card ft-trilho" data-ft-cor="'+l.cor.slice(1)+'" style="--ficha-accent:'+l.cor+';--ficha-number-ink:'+tinta+';--ficha-orange:'+l.cor+'" aria-label="'+esc(m.rotulo+', '+l.nome)+'">'+
    '<header class="ft-ficha-top"><div class="ft-ficha-heading"><span>FUNCIONAMENTO</span></div></header>'+
    '<div class="ft-ficha-corridor">Linha '+esc(l.corNome)+'</div>'+
    '<div class="ft-ficha-layout"><div class="ft-ficha-number"><span>'+tipo+'</span><strong'+(modo==='trem'?' class="is-nome"':'')+'>'+esc(destaque)+'</strong><span>'+esc(m.operadora)+'</span></div>'+
-   '<div class="ft-ficha-directions">'+sentidos+'</div></div>'+sanfona+'</article>';
+   '<div class="ft-ficha-directions">'+sentidos+'</div></div>'+avisos+sanfona+'</article>';
  }
- var NOMES_TREM=[['paracambi',/\bparacambi\b/],['vila-inhomirim',/\b(vila )?i(n?h)?omirim\b/],['guapimirim',/\bguapimirim\b/],['deodoro',/\bdeodoro\b/],['santa-cruz',/\bsanta cruz\b/],['japeri',/\bjaperi\b/],['belford-roxo',/\bbelford rox[oa]\b/],['saracuruna',/\bsaracuruna\b/]];
+ // Itens de um sentido. Só entra o que foi informado para aquela saída.
+function horarioDoSentido(l,de,para){
+  function item(r,v){return '<li>'+(r?'<b>'+esc(r)+':</b> ':'')+esc(v)+'</li>';}
+  function porDia(h){return DIAS.map(function(d,i){return item(d,h[i]||'não informado');}).join('');}
+  if(l===DEODORO){
+   var x=l.horario[de==='Deodoro'?0:1];return {r:'',itens:item('',x[1])};
+  }
+  if(MODAIS.trem.linhas.indexOf(l)>=0){
+   if(de==='Central do Brasil'&&ULTIMO[l.id])return {r:'Último trem',itens:porDia(ULTIMO[l.id])};
+   return EST_TREM[de]?{r:'Estação '+de+' aberta',itens:porDia(EST_TREM[de])}:{r:'',itens:item('','Horário não informado.')};
+  }
+  return {r:'',itens:l.horario.map(function(h){return item(h[0],h[2]&&h[2]!==para?'não informado':h[1]);}).join('')};
+ }
+  var NOMES_TREM=[['paracambi',/\bparacambi\b/],['vila-inhomirim',/\b(vila )?i(n?h)?omirim\b/],['guapimirim',/\bguapimirim\b/],['deodoro',/\bdeodoro\b/],['santa-cruz',/\bsanta cruz\b/],['japeri',/\bjaperi\b/],['belford-roxo',/\bbelford rox[oa]\b/],['saracuruna',/\bsaracuruna\b/]];
  function chipsDe(modo){return MODAIS[modo].linhas.map(function(l){return {label:l.nome,q:modo==='trem'?l.nome:l.nome+' do '+(modo==='metro'?'metrô':'VLT')};});}
  function responderTrilho(raw){
   var n=norm(raw);
@@ -287,7 +442,8 @@
   var n=norm(s).replace(/\bterminal\b/g,'').trim(),p=/\(([^)]+)\)/.exec(n);
   return p?p[1].trim():n;
  }
- function cardFromCatalog(l){
+ function cardFromCatalog(l){return card(fichaDoCadastro(l));}
+ function fichaDoCadastro(l){
   var api=root.FarmaTransporteLinhas||{},c=api.corredores&&api.corredores[l.corredor];
   var corredor=c?c.nome:String(l.corredor||'BRT').toUpperCase();
   var origem=stopKey(l.origem),destino=stopKey(l.destino),sentidos=[[],[]];
@@ -299,15 +455,152 @@
     else {sentidos[0].push(item);sentidos[1].push(item);}
    });
   });
-  return card({id:l.id,corredor:corredor,tipo:l.servico,direcoes:[
+  return {id:l.id,corredor:corredor,tipo:l.servico,direcoes:[
    [l.origem+' x '+l.destino,sentidos[0].length?sentidos[0]:['Horários não cadastrados.']],
    [l.destino+' x '+l.origem,sentidos[1].length?sentidos[1]:['Horários não cadastrados.']]
-  ]});
+  ]};
+ }
+ // ---------- Tabela do corredor (modelo do cartaz "Funcionamento") ----------
+ function curto(h){return String(h).replace(/\.$/,'').replace(/^Diariamente[:,] 24 horas.*$/,'24h').replace(/^Segunda a sexta/,'Seg–sex').replace(/^Sábado e domingo/,'Sáb e dom').replace(/^Sábado/,'Sáb').replace(/^Domingo/,'Dom').replace(/^Diariamente[:,] /,'Todos os dias: ');}
+ function caixa(f){
+  var tig=f.id==='TIGxGIG',nome=tig?'TIG x GIG':f.id;
+  return '<button type="button" class="ft-caixa" data-farma-ask="'+esc(tig?'Qual o horário da linha TIG x GIG?':'Qual o horário da linha '+f.id+'?')+'" data-farma-label="'+esc('Linha '+nome)+'">'+
+   '<span class="ft-caixa-num"><strong'+(tig?' class="is-longo"':'')+'>'+esc(nome)+'</strong><small>'+esc(f.tipo.replace(/ — Conexão BRT$/i,'').replace(/^CONEXÃO BRT$/,'Conexão'))+'</small></span>'+
+   '<span class="ft-caixa-dirs">'+f.direcoes.map(function(d){return '<span class="ft-caixa-dir"><b>'+esc(d[0])+'</b>'+d[1].map(function(h){return '<span class="ft-caixa-h">'+esc(curto(h))+'</span>';}).join('')+'</span>';}).join('')+'</span></button>';
+ }
+ function tabelaCorredor(k){
+  var c=CORREDORES[k],linhas=idsBrt().filter(function(id){return corredorDaLinha(id)===k;}).map(fichaDe);
+  return '<article class="ft-ficha-card ft-quadro" data-ft-cor="'+c.cor.slice(1)+'" style="--ficha-accent:'+c.cor+';--ficha-number-ink:'+(k==='conexao'?'#202020':'#fff')+'" aria-label="'+esc('Linhas '+c.de)+'">'+
+   '<header class="ft-ficha-top"><div class="ft-ficha-heading"><span>FUNCIONAMENTO</span></div></header>'+
+   '<div class="ft-ficha-corridor">'+esc(c.nome)+'</div><div class="ft-caixas">'+linhas.map(caixa).join('')+'</div>'+
+   '<p class="ft-ficha-stops-note">Toque em uma linha para abrir a ficha completa.</p></article>';
+ }
+ var PALAVRAS_QUADRO=/\b(quais|qual|sao|me|mostr\w*|manda\w*|passa|ver|quero|queria|gostaria|de|saber|sobre|as|os|a|o|do|da|dos|das|no|na|em|linhas?|brt|corredor(es)?|tabela|quadro|horarios?|funcionamento|todas|lista\w*|por favor|que|tem|onibus|e|trans ?(brasil|carioca|oeste|olimpic[ao])|conex(ao|oes)( brt)?)\b/g;
+ function responderCorredor(raw){
+  var n=norm(raw),re=/\btrans ?(brasil|carioca|oeste|olimpic[ao])\b|\bconex(?:ao|oes) brt\b|\blinhas? (?:da|de) conex(?:ao|oes)\b/g,ks=[],m;
+  while((m=re.exec(n))){var k=chaveCorredor(m[0]);if(k&&ks.indexOf(k)<0)ks.push(k);}
+  // Só pedidos sobre o corredor em si: perguntas com outro assunto seguem para o restante da conversa.
+  if(/\b(o que|significa\w*|explique|defina|diferenca|como funciona)\b/.test(n))return null;
+  if(!ks.length||n.replace(PALAVRAS_QUADRO,'').replace(/\s+/g,''))return null;
+  return {id:'topic',html:ks.map(tabelaCorredor).join(''),chips:[]};
+ }
+ // ---------- Linha 28 ----------
+ function aviso28(){
+  return '<article class="ft-ficha-card ft-quadro" data-ft-cor="F7AB18" style="--ficha-accent:#F7AB18;--ficha-number-ink:#202020" aria-label="Linha 28 desativada">'+
+   '<div class="ft-ficha-corridor">Linha 28 desativada</div>'+
+   '<p class="ft-troca" role="img" aria-label="A linha 28 foi substituída pela 828"><s>28</s><span aria-hidden="true">→</span><strong>828</strong></p>'+
+   '<p class="ft-troca-texto">A linha <strong>28</strong>, que fazia Pingo d’Água ↔ Curral Falso, foi desativada. No lugar dela entrou a <strong>828</strong>, com o mesmo trajeto, agora alongado até <strong>Santa Cruz</strong>.</p>'+
+   '<p class="ft-ficha-stops-note">Os horários da 828 ainda não estão cadastrados aqui.</p></article>';
+ }
+ function responder28(raw){
+  var n=norm(raw);
+  if(isPassengerQuery(n))return null;
+  if(!/\b(linha|servico|onibus|brt) (?:numero )?8?28\b/.test(n)&&!(/\b8?28\b/.test(n)&&/\b(linha|onibus|brt|pingo d|curral falso|conexao)\b/.test(n))&&!/^(?:a )?828$/.test(n))return null;
+  if(n.split(' ').length>14)return null;
+  return {id:'topic',html:aviso28(),chips:[]};
+ }
+ function responderCedo(raw){return responderCorredor(raw)||responder28(raw)||responderTrilho(raw);}
+ // ---------- Balão da estação ----------
+ function horarioTexto(h){return h.map(function(x){return '<span><b>'+esc(x[0])+':</b> '+esc(x[1])+(x[2]?' (sentido '+esc(x[2])+')':'')+'</span>';}).join('');}
+ var RELOGIO='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7v5.5l3.5 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+ // Selo e frase do cartão: horário da própria estação; sem ele, o da linha que está sendo vista (e isso é dito).
+ function cabecalho(modo,estacao,linhaId){
+  var h,l,f;
+  if(modo==='trem'){
+   if(estacao==='Mangueira/Jamelão')return {v:'',r:'',frase:'Somente desembarque.'};
+   h=EST_TREM[estacao];
+   if(h)return {v:h[0],r:'seg–sex',frase:h[1]||h[2]?'Sáb e feriados: '+(h[1]||'não informado')+' · Domingo: '+(h[2]||'não informado'):'Fim de semana não informado.'};
+  }
+  if(modo==='brt'){
+   h=horarioBrt(estacao);
+   if(h)return {v:h,r:'estação',frase:'Funcionamento da estação'};
+   f=linhaId&&fichaDe(linhaId);h=f&&curto(f.direcoes[0][1][0]||'');
+   if(h&&/\dh/.test(h)){var i=h.indexOf(': ');return {v:i<0?h:h.slice(i+2),r:'linha '+linhaId,frase:'Estação sem horário cadastrado. O selo é o da linha.'};}
+  }else{
+   l=MODAIS[modo].linhas.find(function(x){return x.id===linhaId;});
+   if(l)return {v:l.horario[0][1],r:l.horario[0][0].toLowerCase(),frase:'Estação sem horário cadastrado. O selo é o da linha.'};
+  }
+  return {v:'',r:'',frase:'Horário da estação não cadastrado.'};
+ }
+ function balaoHtml(modo,estacao,linhaId){
+  var h=hubDe(modo,estacao),blocos=[],outros=[];
+  ['trem','metro','vlt','brt'].forEach(function(m){
+   var nomes=nomesEm(modo,estacao,m),itens='',total=0;
+   nomes.forEach(function(x){if(x!==estacao&&outros.indexOf(x)<0)outros.push(x);});
+   if(m==='brt'){
+    var ids=linhasNaEstacao(modo,estacao);total=ids.length;
+    itens=ids.map(function(id){
+     var f=fichaDe(id),c=CORREDORES[chaveCorredor(f.corredor)],tig=id==='TIGxGIG',d=f.direcoes;
+     var horas=d.map(function(x){return '<span><b>'+esc(x[0])+':</b> '+esc(x[1].map(curto).join(' · '))+'</span>';}).join('');
+     return '<div class="ft-balao-linha"><button type="button" class="ft-balao-num" style="background:'+c.cor+';color:'+(c.cor==='#F7AB18'?'#202020':'#fff')+'" data-farma-ask="'+esc('Qual o horário da linha '+(tig?'TIG x GIG':id)+'?')+'" data-farma-label="'+esc('Linha '+(tig?'TIG x GIG':id))+'" aria-label="'+esc('Abrir a ficha da linha '+(tig?'TIG x GIG':id))+'">'+esc(tig?'TIG':id)+'</button><div><strong>'+esc(c.nome)+'</strong>'+horas+'</div></div>';
+    }).join('');
+    var soCorredor=((h&&h.corredor)||[]).filter(function(k){return !ids.some(function(id){return corredorDaLinha(id)===k;});});
+    itens+=soCorredor.map(function(k){return '<div class="ft-balao-linha">'+icone({modo:'brt',corredor:k})+'<div><strong>Corredor '+esc(CORREDORES[k].nome)+'</strong><span>Integração indicada; as linhas deste ponto ainda não estão cadastradas.</span></div></div>';}).join('');
+    if(!itens&&h&&h.tambem&&h.tambem.indexOf('brt')>=0)itens='<div class="ft-balao-linha"><div><strong>BRT</strong><span>Integração indicada; linhas e horários não cadastrados.</span></div></div>';
+   }else{
+    var ls=MODAIS[m].linhas.filter(function(l){return nomes.some(function(x){return l.p.indexOf(x)>=0;});});total=ls.length;
+    itens=ls.map(function(l){
+     var u=m==='trem'&&ULTIMO[l.id];
+     var rot=u?'<span class="ft-balao-ref">Último trem saindo da Central</span>':l.terminalHorario&&l!==DEODORO?'<span class="ft-balao-ref">Estação '+esc(l.terminalHorario)+'</span>':'';
+     var horas=u?DIAS.map(function(d,i){return [d,u[i]];}):l.horario;
+     return '<div class="ft-balao-linha">'+icone({modo:m,linha:l})+'<div><strong>'+esc(l.nome)+'</strong>'+rot+horarioTexto(horas)+'</div></div>';
+    }).join('');
+    if(!itens&&h&&h.tambem&&h.tambem.indexOf(m)>=0)itens='<div class="ft-balao-linha"><div><strong>'+MODAIS[m].rotulo+'</strong><span>Integração indicada; linhas não cadastradas.</span></div></div>';
+   }
+   if(itens)blocos.push({m:m,total:total,itens:itens});
+  });
+  // Os botões funcionam como filtro: o cartão abre compacto e mostra o modal escolhido.
+  blocos.sort(function(a,b){return (b.m===modo)-(a.m===modo);});
+  var abas=blocos.map(function(b,i){return '<button type="button" data-ft-aba="'+b.m+'" aria-pressed="false">'+MODAIS[b.m].rotulo+(b.total?' <span>'+b.total+'</span>':'')+'</button>';}).join('');
+  var secoes=blocos.map(function(b,i){return '<div class="ft-balao-modal" data-ft-secao="'+b.m+'"'+' hidden'+'><h5>'+MODAIS[b.m].operadora+'</h5>'+b.itens+'</div>';}).join('');
+  var c=cabecalho(modo,estacao,linhaId);
+  return '<div class="ft-balao" role="region" aria-label="'+esc('Estação '+estacao)+'">'+
+   '<div class="ft-balao-topo"><div class="ft-balao-nome"><strong>'+esc(estacao)+'</strong></div>'+
+   (c.v?'<div class="ft-balao-selo"><span>'+RELOGIO+esc(c.v)+'</span><small>'+esc(c.r)+'</small></div>':'')+
+   '<button type="button" class="ft-balao-x" data-ft-fechar aria-label="Fechar">×</button></div>'+
+   '<p class="ft-balao-frase">'+esc(c.frase)+'</p>'+
+   '<div class="ft-balao-abas" role="group" aria-label="Mostrar linhas de">'+abas+'</div>'+secoes+'</div>';
+ }
+ function fecharBalao(li,focar){
+  var b=li.querySelector('.ft-balao'),p=li.querySelector('.ft-parada');
+  if(b)b.parentNode.removeChild(b);
+  li.classList.remove('is-aberta');
+  if(p){p.setAttribute('aria-expanded','false');if(focar)p.focus({preventScroll:true});}
+ }
+ function alternarBalao(botao){
+  var li=botao.closest('li');if(!li)return;
+  if(li.classList.contains('is-aberta')){fecharBalao(li);return;}
+  Array.prototype.forEach.call(botao.closest('ol').querySelectorAll('li.is-aberta'),function(x){fecharBalao(x);});
+  li.insertAdjacentHTML('beforeend',balaoHtml(botao.getAttribute('data-ft-modo'),botao.getAttribute('data-ft-estacao'),botao.closest('ol').getAttribute('data-ft-linha')));
+  li.classList.add('is-aberta');botao.setAttribute('aria-expanded','true');
+  var x=li.querySelector('[data-ft-fechar]');if(x&&x.focus)x.focus({preventScroll:true});
+ }
+ if(root.document&&root.document.addEventListener){
+  root.document.addEventListener('click',function(e){
+   var t=e.target;if(!t||!t.closest)return;
+   var x=t.closest('[data-ft-fechar]');if(x){fecharBalao(x.closest('li'),true);return;}
+   var aba=t.closest('[data-ft-aba]');
+   if(aba){
+    var balao=aba.closest('.ft-balao');
+    var abrir=aba.getAttribute('aria-pressed')!=='true';
+    Array.prototype.forEach.call(balao.querySelectorAll('[data-ft-aba]'),function(o){o.setAttribute('aria-pressed',String(abrir&&o===aba));});
+    Array.prototype.forEach.call(balao.querySelectorAll('[data-ft-secao]'),function(o){o.hidden=!abrir||o.getAttribute('data-ft-secao')!==aba.getAttribute('data-ft-aba');});
+    return;
+   }
+   var b=t.closest('button[data-ft-estacao]');if(b)alternarBalao(b);
+  },true); // na captura: a tela da FarmacIA não deixa o clique chegar ao documento
+  root.document.addEventListener('keydown',function(e){
+   var li=e.key==='Escape'&&e.target&&e.target.closest&&e.target.closest('li.is-aberta');
+   if(li){e.stopPropagation();e.preventDefault();fecharBalao(li,true);}
+  },true);
+  // Regras dos ícones prontas desde o início: fichas reabertas pelo histórico também as usam.
+  ORDEM_CORREDORES.forEach(function(k){if(LOGOS[k])regra('ft-logo-'+k,LOGOS[k]);});
  }
  var ultimaLinhaOperacional=null,ultimaLinhaOperacionalTs=0,TTL_OPERACIONAL=15*60*1000;
  function responder(raw){
   var n=norm(raw);
   if(isPassengerQuery(n))return null;
+  if(/^8?28$/.test(lineIdFrom(n)||''))return {id:'topic',html:aviso28(),chips:[]};
   var ficha=getRoute(n),linha=null,api=root.FarmaTransporteLinhas||{};
   var follow=/^(?:e\s+)?(?:(?:o|a)\s+)?(?:(?:horario|funcionamento)\s+)?(?:(?:da|do|de|a|o)\s+)?(?:linha\s*)?(esp0?1|\d{1,3})\s*[?!.]*$/.exec(n);
   if(!ficha&&follow&&ultimaLinhaOperacional&&Date.now()-ultimaLinhaOperacionalTs<TTL_OPERACIONAL){
@@ -324,6 +617,7 @@
          /\b(esp0?1|\d{1,3})\s+(?:passa|passam|circula|roda|opera|funciona|esta)\b/.exec(n);
    if(m)linha=(api.linhas||[]).find(function(x){return x.id===m[1].toUpperCase();})||null;
   }
+  if(/^(?:e\s+)?(?:(?:o|a)\s+)?(?:linha\s*)?8?28\s*[?!.]*$/.test(n)&&follow&&ultimaLinhaOperacional)return {id:'topic',html:aviso28(),chips:[]};
   if(ficha||linha){
    var routeId=String(ficha?ficha.id:linha.id).toUpperCase();
    ultimaLinhaOperacional=routeId;ultimaLinhaOperacionalTs=Date.now();
@@ -335,7 +629,7 @@
  var previousResponder=typeof previous.responder==='function'?previous.responder:function(){return null;};
  function responderAmplo(raw){
   var n=norm(raw);
-  var trilho=responderTrilho(raw);
+  var trilho=responderCedo(raw);
   if(trilho){previousResponder(raw);return trilho;}
   if(isPassengerQuery(n))return previousResponder(raw);
   var own=responder(raw);
@@ -351,9 +645,18 @@
  previous.paradasPorLinha=paradas;
  previous.responderFichaPDF=responder;
  previous.responderTrilho=responderTrilho;
+ previous.responderCedo=responderCedo;
+ previous.balaoEstacao=balaoHtml;
+ previous.corredoresBrt=CORREDORES;
  previous.trilhos=MODAIS;
  previous.integracoes=integracoes;
  previous.integracoesDe=integracoesDe;
  root.FarmaTransporteLinhas=previous;
+ if(root.document&&root.document.head){
+  trens.forEach(function(l){trajetoHtml('trem',l.id,l.p);});
+  metros.forEach(function(l){trajetoHtml('metro',l.id,l.p);});
+  vlts.forEach(function(l){trajetoHtml('vlt',l.id,l.p);});
+  Object.keys(paradas).forEach(function(id){trajetoHtml('brt',id,paradas[id].p);});
+ }
  if(typeof module!=='undefined'&&module.exports)module.exports=previous;
 })(typeof window!=='undefined'?window:globalThis);

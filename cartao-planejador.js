@@ -210,6 +210,30 @@
       c.fillText(l.texto, l.left - cr.left, l.top - cr.top + asc);
     });
   }
+  // Fichas de transporte: o trilho e as bolinhas do trajeto são ::before/::after, que não existem no DOM.
+  function pintarPseudo(ctx, n, b, cs, qual, acima) {
+    var ps = getComputedStyle(n, qual);
+    if (n.classList.contains('ft-ficha-card')) return; // enfeites do cartão: não entram na imagem
+    if (!ps.content || ps.content === 'none' || ps.display === 'none' || ps.position !== 'absolute') return;
+    if ((parseInt(ps.zIndex, 10) > 0) !== acima) return;
+    var w = parseFloat(ps.width), h = parseFloat(ps.height), l = parseFloat(ps.left), t = parseFloat(ps.top);
+    if (!(w > 0 && h > 0) || isNaN(l) || isNaN(t)) return;
+    var x = b.x + (parseFloat(cs.borderLeftWidth) || 0) + l, y = b.y + (parseFloat(cs.borderTopWidth) || 0) + t;
+    var bt = parseFloat(ps.borderTopWidth) || 0, bb = parseFloat(ps.borderBottomWidth) || 0, bl = parseFloat(ps.borderLeftWidth) || 0;
+    var redondo = /%/.test(ps.borderTopLeftRadius);
+    function forma(i) { ctx.beginPath(); if (redondo) ctx.ellipse(x + w / 2, y + h / 2, w / 2 - i, h / 2 - i, 0, 0, Math.PI * 2); else ctx.rect(x + i, y + i, w - 2 * i, h - 2 * i); }
+    ctx.save();
+    ctx.globalAlpha = parseFloat(ps.opacity);
+    var m = /^matrix\(([^)]+)\)/.exec(ps.transform);
+    if (m) { var k = m[1].split(',').map(Number), o = ps.transformOrigin.split(' ').map(parseFloat); ctx.translate(x + o[0], y + o[1]); ctx.transform(k[0], k[1], k[2], k[3], k[4], k[5]); ctx.translate(-x - o[0], -y - o[1]); }
+    if (ps.backgroundColor && ps.backgroundColor !== 'rgba(0, 0, 0, 0)') { forma(0); ctx.fillStyle = ps.backgroundColor; ctx.fill(); }
+    if (bt && bl) { forma(bt / 2); ctx.lineWidth = bt; ctx.strokeStyle = ps.borderTopColor; ctx.stroke(); }
+    else {
+      if (bt) { ctx.fillStyle = ps.borderTopColor; ctx.fillRect(x, y, w, bt); }
+      if (bb) { ctx.fillStyle = ps.borderBottomColor; ctx.fillRect(x, y + h - bb, w, bb); }
+    }
+    ctx.restore();
+  }
   // Renderizador compartilhado: usa as medidas e os estilos computados do elemento real.
   // O cartão acadêmico mantém seu desenho especializado; outros cartões usam esta pintura DOM→Canvas.
   function gerarImagemElemento(elemento) {
@@ -296,15 +320,38 @@
           svgMap.set(n,svgImg);
         } catch (_) {}
       }));
+      // Ícones de integração são imagens de fundo (só nas fichas de transporte).
+      var fundoMap = new Map();
+      await Promise.all(nodes.filter(function (n) { return n.closest && n.closest('.ft-ficha-card'); }).map(async function (n) {
+        var m = /^url\("(data:image\/[^]*)"\)$/.exec(getComputedStyle(n).backgroundImage.replace(/\\"/g, '%22'));
+        if (!m) return;
+        var im = await imageFor(m[1]); if (im) fundoMap.set(n, im);
+      }));
       // Pinta fundos, bordas, imagens, SVGs e texto na mesma ordem visual do DOM.
       function paint(n) {
         if (hidden.has(n)) return;
         var b=box(n); if (!b.w || !b.h) return;
         var cs=getComputedStyle(n), bg=color(cs.backgroundColor);
+        var ficha=n.closest && n.closest('.ft-ficha-card');
+        if (ficha && (cs.visibility==='hidden' || n.classList.contains('ft-sr'))) return; // texto só para leitor de tela
         if (bg) { ctx.save(); rounded(0,0,b,cs); ctx.fillStyle=bg; ctx.fill(); ctx.restore(); }
         var bw=parseFloat(cs.borderTopWidth)||0;
-        if (bw && color(cs.borderTopColor)) {
+        // Nas fichas, divisória com borda só em cima é uma linha, não um retângulo.
+        if (ficha && bw && color(cs.borderTopColor) && !parseFloat(cs.borderLeftWidth)) {
+          ctx.fillStyle=cs.borderTopColor; ctx.fillRect(b.x,b.y,b.w,bw);
+        } else if (bw && color(cs.borderTopColor)) {
           ctx.save(); rounded(0,0,b,cs); ctx.lineWidth=bw; ctx.strokeStyle=cs.borderTopColor; ctx.stroke(); ctx.restore();
+        }
+        var fundo=fundoMap.get(n);
+        if (fundo) { ctx.save(); rounded(0,0,b,cs); ctx.clip(); ctx.drawImage(fundo,b.x,b.y,b.w,b.h); ctx.restore(); }
+        if (ficha) pintarPseudo(ctx,n,b,cs,'::before',false);
+        // Nome de ramal escrito na vertical (de baixo para cima).
+        if (ficha && /^vertical/.test(cs.writingMode)) {
+          ctx.save(); ctx.translate(b.x+b.w/2,b.y+b.h/2); ctx.rotate(-Math.PI/2);
+          ctx.font=[cs.fontStyle,cs.fontWeight,cs.fontSize,cs.fontFamily].join(' ');
+          ctx.fillStyle=cs.color; ctx.textAlign='center'; ctx.textBaseline='middle';
+          ctx.fillText(n.textContent,0,0,b.h); ctx.restore();
+          return;
         }
         if (n.tagName==='IMG') {
           var im=imageMap.get(n);
@@ -340,10 +387,15 @@
             var desc=metrics.fontBoundingBoxDescent || (parseFloat(cs.fontSize)||14)*.22;
             runs.forEach(function(line){
               var baseline=(line.height>asc+desc?(line.height-asc-desc)/2:0)+asc;
-              ctx.fillText(line.text,line.left-rect.left,line.top-rect.top+baseline);
+              var escrito=line.text;
+              if (ficha && cs.textTransform==='uppercase') escrito=escrito.toLocaleUpperCase('pt-BR');
+              ctx.fillText(escrito,line.left-rect.left,line.top-rect.top+baseline);
+              if (ficha && n.tagName==='S') ctx.fillRect(line.left-rect.left,line.top-rect.top+line.height*.52,ctx.measureText(escrito).width,2);
             });
           }
         });
+        // z-index positivo (trilho por cima do balão) vai depois dos filhos.
+        if (ficha) { pintarPseudo(ctx,n,b,cs,'::before',true); pintarPseudo(ctx,n,b,cs,'::after',false); pintarPseudo(ctx,n,b,cs,'::after',true); }
       }
       paint(elemento);
       return new Promise(function(ok,fail){cv.toBlob(function(blob){blob?ok(blob):fail(new Error('Falha ao exportar imagem.'));},'image/png');});

@@ -235,8 +235,11 @@
     if (win.visualViewport) win.visualViewport.addEventListener('resize', sync);
     input.addEventListener('input', sync);
     input.addEventListener('pointerdown', function () { focoUsuario = true; });
+    // No toque (celular/tablet) a tecla do teclado pula linha e o envio fica no botão; no computador Enter continua enviando.
+    var toque = !!(win.matchMedia && win.matchMedia('(pointer: coarse)').matches);
+    if (toque) input.setAttribute('enterkeyhint', 'enter');
     input.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+      if (e.key === 'Enter' && !toque && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
         e.preventDefault();
         if (!ocupado && (input.value.trim() || estado.anexos.length)) { if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event('submit', { cancelable: true })); }
       }

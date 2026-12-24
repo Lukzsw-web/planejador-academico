@@ -73,6 +73,7 @@ assert.match(L.responder('Qual o horário da linha 95?').html,/--ficha-accent:#F
 const todas=L.fichasOperacionais.concat(L.fichasComplementares);
 assert.equal(todas.length,37);
 for(const f of todas){
+ if(f.id==='28')continue; // desativada: coberta abaixo
  const r=L.responderFichaPDF('Qual o horário da linha '+(f.id==='TIGxGIG'?'TIG x GIG':f.id)+'?');
  assert.ok(r,f.id);
  assert.match(r.html,/ft-ficha-corridor/,f.id);
@@ -85,11 +86,11 @@ const p43=L.paradasPorLinha['43'].p;
 assert.deepEqual(p43.slice(0,4),['Terminal Fundão (Aroldo Melodia)','Santa Luzia','Penha 1','Vicente de Carvalho']);
 const h43=L.responder('Qual o horário da linha 43?').html;
 assert.deepEqual([...h43.matchAll(/class="ft-parada">([^<]+)</g)].slice(0,4).map(m=>m[1]),['Terminal Fundão (Aroldo Melodia)','Santa Luzia','Penha 1','Vicente de Carvalho']);
-assert.match(h43,/<li class="is-end"><span class="ft-parada">Terminal Fundão/);
+assert.match(h43,/<li class="is-end"><button [^>]*class="ft-parada">Terminal Fundão/);
 // Linhas sem lista confirmada não inventam estações.
-for(const id of ['17','22','28','31','50','51','52','54','68','91','95']){
- assert.equal(L.paradasPorLinha[id],undefined,id);
- assert.match(L.responder('Qual o horário da linha '+id+'?').html,/ainda não confirmada/,id);
+// Trajetos das capturas de 24/12/2026.
+for(const [id,n,de,ate] of [['17',25,'Terminal Santa Cruz','Terminal Campo Grande'],['22',9,'Terminal Alvorada','Terminal Jardim Oceânico'],['50',17,'Terminal Centro Olímpico','Terminal Jardim Oceânico'],['51',19,'Terminal Deodoro','Terminal Recreio'],['52',22,'Terminal Deodoro','Terminal Alvorada'],['54',60,'Anil - Jardim Clarice','Terminal Centro Olímpico']]){
+ const p=L.paradasPorLinha[id].p;assert.deepEqual([p[0],p[p.length-1]],[de,ate],id);assert.ok(p.length>=n-2,id+' '+p.length);
 }
 // Listas estimadas ficam identificadas como tal.
 assert.match(L.responder('Qual o horário da linha 12?').html,/Lista estimada/);
@@ -143,11 +144,62 @@ for(const l of M.vlt.linhas){
  });
 }
 const sara=L.responder('ramal saracuruna').html;
-assert.match(sara,/<li class="is-end"><span class="ft-parada">Gramacho</);
+assert.match(sara,/<li class="is-end"><button [^>]*class="ft-parada">Gramacho</);
 assert.match(sara,/<span>Ramal<\/span><strong class="is-nome">Saracuruna<\/strong><span>Trens RJ<\/span>/);
 const m2=L.responder('linha 2 do metrô').html;
 assert.match(m2,/<span>Linha<\/span><strong>02<\/strong><span>MetrôRio<\/span>/);
-for(const nome of ['Ramal Saracuruna','Ramal Deodoro','BRT'])assert.ok(m2.includes('<span>'+nome+'</span></div>'),'legenda '+nome);
+for(const nome of ['Integração com as linhas da Conexão BRT','Integração com as linhas da Transcarioca'])assert.ok(m2.includes('<span>'+nome+'</span></div>'),'legenda '+nome);
+assert.match(m2,/<span>Ramais [^<]+ e [^<]+<\/span><\/div>/); // vários ramais: um ícone dividido, uma legenda só
 assert.ok(L.responder('horário da linha 46').html.includes('<span>Linha 2 do metrô</span></div>'));
+// Trajetos das capturas de 23/12/2026.
+assert.deepEqual(L.paradasPorLinha['31'].p,['Terminal Alvorada','Madureira (Manaceia)','Vicente de Carvalho']);
+for(const [id,n,de,ate] of [['68',12,'Terminal Bangu - Buraco do Faim','Terminal Deodoro'],['91',64,'Del Castilho – Nova América','Bananal'],['95',29,'Aeroporto do Galeão (Área de Apoio)','Del Castilho – Nova América']]){
+ const p=L.paradasPorLinha[id].p;assert.deepEqual([p.length,p[0],p[p.length-1]],[n,de,ate],id);
+}
+// Linha 28 desativada: sempre o aviso da 828, sem ficha nem horário antigo.
+for(const q of ['linha 28','Qual o horário da linha 28?','a linha 28 ainda roda?','28 do BRT','ônibus 828','horário 28']){
+ const r=L.responder(q);assert.ok(r,q);assert.match(r.html,/828/,q);assert.match(r.html,/Santa Cruz/,q);assert.doesNotMatch(r.html,/ft-ficha-direction/,q);
+}
+assert.equal(L.responderCedo('Quantos passageiros a linha 28 transportou?'),null);
+assert.equal(L.responderCedo('tenho prova dia 28'),null);
+// Quadro por corredor: uma caixa por linha, cada uma abrindo a ficha que existe.
+for(const [q,ids] of [['linhas da TransOeste','10 11 12 13 14 15 16 17 18 19 20 22 25'],['quais as linhas da Trans-Brasil?','60 61 70 73 80 90 TIGxGIG'],['linhas da trans carioca','31 35 40 41 42 43 46'],['Linhas da Transolímpica','50 51 52 53'],['linhas da conexão BRT','54 67 68 91 95']]){
+ const r=L.responderCedo(q);assert.ok(r,q);
+ const pedidos=[...r.html.matchAll(/class="ft-caixa" data-farma-ask="([^"]+)"/g)].map(m=>m[1]);
+ assert.equal(pedidos.length,ids.split(' ').length,q);
+ pedidos.forEach(p=>assert.match(L.responder(p).html,/ft-ficha-number/,p));
+}
+assert.equal(L.responderCedo('O que é conexão BRT?'),null);
+assert.equal(L.responderCedo('qual o horário da linha 42 da transcarioca'),null);
+assert.equal(L.responderCedo('quantos passageiros a transcarioca transportou?'),null);
+// Balão da estação: linhas de todos os modais, com horário.
+const penha=L.balaoEstacao('trem','Penha');
+for(const t of ['Ramal Saracuruna','Último trem saindo da Central','04h30–22h50','Qual o horário da linha 46?','Qual o horário da linha 80?','Transcarioca','TransBrasil'])assert.ok(penha.includes(t),t);
+const sc=L.balaoEstacao('trem','Santa Cruz');
+assert.ok(sc.includes('22h46')&&sc.includes('03h30–22h00')&&sc.includes('Qual o horário da linha 10?'));
+assert.ok(L.balaoEstacao('metro','Central').includes('05h00–00h00'));
+assert.match(L.balaoEstacao('brt','Praça das Juras'),/linha 68/);
+// Toda estação de todo trajeto abre um balão com pelo menos uma linha.
+for(const m of ['trem','metro','vlt'])for(const l of M[m].linhas)for(const e of l.p)assert.ok(L.balaoEstacao(m,e).includes('ft-balao-linha'),m+' '+e);
+for(const d of Object.values(L.paradasPorLinha))for(const e of d.p)assert.ok(L.balaoEstacao('brt',e).includes('ft-balao-linha'),'brt '+e);
+// Fichas cabem no histórico de conversas (limite de 24 mil caracteres por resposta).
+const tamanhos=[];
+for(const m of ['trem','metro','vlt'])for(const l of M[m].linhas)tamanhos.push([m+l.id,L.responder(m==='trem'?'quais as estações do '+(l.nome.startsWith('Ramal')?l.nome:'trem '+l.nome):l.nome+' do '+(m==='vlt'?'VLT':'metrô')).html.length]);
+for(const id of Object.keys(L.paradasPorLinha))tamanhos.push([id,L.responder('Qual o horário da linha '+(id==='TIGxGIG'?'TIG x GIG':id)+'?').html.length]);
+console.log('acima de 24000:',JSON.stringify(tamanhos.filter(t=>t[1]>24000)));
+// Penha Circular sem BRT; Penha e Ramos com as linhas informadas.
+const brtDe=(m,e)=>[...L.balaoEstacao(m,e).matchAll(/class="ft-balao-num"[^>]*>([^<]+)</g)].map(x=>x[1]);
+assert.deepEqual(brtDe('trem','Penha Circular'),[]);
+assert.deepEqual(brtDe('trem','Penha'),['42','43','46','80']);
+assert.deepEqual(brtDe('trem','Ramos'),['42','80']);
+// Cartão compacto: nenhum modal aberto e horário da própria estação no selo.
+const bal=L.balaoEstacao('trem','Madureira','santa-cruz');
+assert.doesNotMatch(bal,/aria-pressed="true"/);
+assert.ok(bal.includes('</svg>04h20–23h20</span>'));
+assert.ok(L.balaoEstacao('brt','Santa Eugênia','17').includes('linha 17'));
+assert.ok(L.balaoEstacao('brt','General Olímpio','17').includes('</svg>04h–00h</span>'));
+assert.ok(L.balaoEstacao('brt','Terminal Santa Cruz','17').includes('</svg>24h</span>'));
+// Central -> destino: último trem.
+assert.match(L.responder('ramal japeri').html,/Último trem<\/p><ul><li><b>Seg–sex:<\/b> 23h01/);
 console.log('trens, metrô, VLT e integrações: aprovados.');
 console.log('fichas BRT: '+perguntas.length+' formulações e verificações adicionais aprovadas.');

@@ -46,7 +46,7 @@
  r('51','transolimpica','Terminal Recreio','Terminal Deodoro','Parador','Diariamente, 24 horas.'),
  r('52','transolimpica','Terminal Deodoro','Terminal Alvorada','Parador','Seg–sex: Deodoro 04h–10h e 15h50–22h10; Alvorada 04h50–09h10 e 15h–23h. | Sábado: Deodoro 04h–09h05 e 16h50–22h10; Alvorada 04h55–08h10 e 16h–23h. | Domingo: Deodoro 04h–09h e 16h50–22h10; Alvorada 04h50–08h10 e 16h–23h05.'),
  r('53','transolimpica','Terminal Sulacap','Terminal Alvorada','Expresso','Seg–sex: Sulacap 05h–23h; Alvorada 05h35–23h35. | Sábado: Sulacap 05h–19h35; Alvorada 05h35–20h10.'),
- r('54','transolimpica','Terminal Centro Olímpico','Anil','Parador','Diariamente, 04h–23h.'),
+ r('54','conexao','Terminal Centro Olímpico','Anil','Parador','Diariamente, 04h–23h.'),
  r('ESP01','transbrasil','Aeroporto Internacional do Galeão','Terminal Gentileza','Direto · semiexecutivo','Seg–sex: Gentileza 06h–23h40; Galeão 06h–00h. | Sábado e domingo: Gentileza 06h–23h40; Galeão 06h10–00h.'),
  r('60','transbrasil','Terminal Deodoro','Terminal Gentileza','Parador','Diariamente, 24 horas.'),
  r('61','transbrasil','Terminal Deodoro','Terminal Gentileza','Expresso','Dias úteis: Gentileza 05h–09h e 16h–19h05; Deodoro 05h–09h e 16h–19h25.'),

@@ -86,3 +86,99 @@
 #modal-farmacia .ft-trilho .ft-ficha-number{min-height:300px}
 #modal-farmacia .ft-trilho .ft-ficha-number span{text-transform:none;font-size:clamp(12px,2.6vw,17px)}
 #modal-farmacia .ft-trilho .ft-ficha-number strong.is-nome{writing-mode:vertical-rl;transform:rotate(180deg);max-height:230px;font-size:clamp(28px,8vw,36px);line-height:1.05;text-align:center;overflow-wrap:normal}
+
+/* Cores guardadas em atributo: o histórico remove style, então a ficha reaberta se pinta por aqui. */
+#modal-farmacia .ft-ficha-card[data-ft-cor="1C8FCD"]{--ficha-accent:#1C8FCD;--ficha-number-ink:#fff}
+#modal-farmacia .ft-ficha-card[data-ft-cor="EC6D24"]{--ficha-accent:#EC6D24;--ficha-number-ink:#fff}
+#modal-farmacia .ft-ficha-card[data-ft-cor="17A249"]{--ficha-accent:#17A249;--ficha-number-ink:#fff}
+#modal-farmacia .ft-ficha-card[data-ft-cor="AE252B"]{--ficha-accent:#AE252B;--ficha-number-ink:#fff}
+#modal-farmacia .ft-ficha-card[data-ft-cor="F7AB18"]{--ficha-accent:#F7AB18;--ficha-number-ink:#202020}
+#modal-farmacia .ft-ficha-card[data-ft-cor="C8102E"]{--ficha-accent:#C8102E;--ficha-number-ink:#fff}
+#modal-farmacia .ft-ficha-card[data-ft-cor="6A9E1F"]{--ficha-accent:#6A9E1F;--ficha-number-ink:#fff}
+#modal-farmacia .ft-ficha-card[data-ft-cor="1F7FC4"]{--ficha-accent:#1F7FC4;--ficha-number-ink:#fff}
+#modal-farmacia .ft-ficha-card[data-ft-cor="7CC4F2"]{--ficha-accent:#7CC4F2;--ficha-number-ink:#202020}
+#modal-farmacia .ft-ficha-card[data-ft-cor="4B1A7E"]{--ficha-accent:#4B1A7E;--ficha-number-ink:#fff}
+#modal-farmacia .ft-ficha-card[data-ft-cor="D9751A"]{--ficha-accent:#D9751A;--ficha-number-ink:#fff}
+#modal-farmacia .ft-ficha-card[data-ft-cor="B5A21A"]{--ficha-accent:#B5A21A;--ficha-number-ink:#202020}
+#modal-farmacia .ft-ficha-card[data-ft-cor="F5C918"]{--ficha-accent:#F5C918;--ficha-number-ink:#202020}
+#modal-farmacia .ft-ficha-card[data-ft-cor="EB5900"]{--ficha-accent:#EB5900;--ficha-number-ink:#fff}
+#modal-farmacia .ft-ficha-card[data-ft-cor="30A64F"]{--ficha-accent:#30A64F;--ficha-number-ink:#fff}
+#modal-farmacia .ft-ficha-card[data-ft-cor="F2E300"]{--ficha-accent:#F2E300;--ficha-number-ink:#202020}
+#modal-farmacia .ft-ficha-card[data-ft-cor="005CB9"]{--ficha-accent:#005CB9;--ficha-number-ink:#fff}
+#modal-farmacia .ft-ficha-card[data-ft-cor="76BC21"]{--ficha-accent:#76BC21;--ficha-number-ink:#202020}
+#modal-farmacia .ft-ficha-card[data-ft-cor="F6BE00"]{--ficha-accent:#F6BE00;--ficha-number-ink:#202020}
+#modal-farmacia .ft-ficha-card[data-ft-cor="FA7832"]{--ficha-accent:#FA7832;--ficha-number-ink:#202020}
+
+#modal-farmacia .ft-ficha-sub{margin:8px 0 0;font-size:clamp(11px,2.2vw,14px);line-height:1.4;opacity:.8}
+
+/* Ícones de integração (a imagem de cada um é criada pelo script). */
+#modal-farmacia span.ft-int-icone{background-position:center;background-size:contain;background-repeat:no-repeat}
+#modal-farmacia span.ft-logo{width:24px;height:24px;border-radius:4px}
+#modal-farmacia .ft-int-texto.is-conexao{border-color:#F7AB18;background:#F7AB18;color:#202020}
+
+/* Estação clicável: o nome é o botão. */
+#modal-farmacia .ft-ficha-stops ol li button.ft-parada{appearance:none;min-height:30px;margin:-4px 0;padding:4px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:4px}
+#modal-farmacia .ft-ficha-stops ol li button.ft-parada:focus-visible{outline:2px solid var(--ficha-ink);outline-offset:2px;border-radius:3px}
+/* Balão da estação: o cartão de parada toma o lugar da linha e o trilho passa por dentro dele. */
+#modal-farmacia .ft-ficha-stops ol li.is-aberta{display:block;padding:4px 0}
+#modal-farmacia .ft-ficha-stops ol li.is-aberta>.ft-parada,#modal-farmacia .ft-ficha-stops ol li.is-aberta>.ft-int{display:none}
+#modal-farmacia .ft-ficha-stops ol li.is-aberta:before{z-index:2}
+#modal-farmacia .ft-ficha-stops ol li.is-aberta:after{z-index:3;top:29px}
+#modal-farmacia .ft-ficha-stops ol li.is-aberta:first-child:before{top:29px}
+#modal-farmacia .ft-ficha-stops ol li.is-aberta:last-child:before{bottom:auto;height:29px}
+/* Claro por padrão; o escuro acompanha o modo escuro do app. */
+#modal-farmacia .ft-balao{--b-fundo:#fff;--b-tinta:#202124;--b-suave:#5f6368;--b-linha:#e0e0e0;--b-selo:#f6f6f6;--b-aba:#e0f2ff;--b-aba-tinta:#1a64e4;--b-ativa:#1a64e4;--b-ativa-tinta:#fff;min-width:0;padding:14px 12px 14px 30px;border-radius:18px;background:var(--b-fundo);color:var(--b-tinta);font-size:12px;font-weight:400;line-height:1.45;text-align:left;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+html.dark #modal-farmacia .ft-balao{--b-fundo:#121315;--b-tinta:#dfe5e7;--b-suave:#a8b0b4;--b-linha:#383b40;--b-selo:#27292d;--b-aba:#15324f;--b-aba-tinta:#4c9bf8;--b-ativa:#3b93f7;--b-ativa-tinta:#101820}
+#modal-farmacia .ft-balao-topo{position:relative;display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;padding-right:36px}
+#modal-farmacia .ft-balao-nome{flex:1 1 auto;min-width:min-content;max-width:100%}
+#modal-farmacia .ft-balao-nome strong{display:block;font-size:17px;font-weight:600;line-height:1.3;color:var(--b-tinta);overflow-wrap:normal}
+#modal-farmacia .ft-balao p{margin:6px 0 0;color:var(--b-suave);font-size:12px;line-height:1.4}
+#modal-farmacia .ft-balao-selo{flex:none;display:flex;flex-direction:column;align-items:center}
+#modal-farmacia .ft-balao-selo>span{display:flex;align-items:center;gap:5px;padding:4px 7px;border:1.5px solid var(--b-linha);border-radius:7px;background:var(--b-selo);color:var(--b-tinta);font-size:12px;font-weight:600;line-height:1.3;white-space:nowrap}
+#modal-farmacia .ft-balao-selo svg{flex:none;width:14px;height:14px}
+#modal-farmacia .ft-balao-selo small{margin-top:3px;color:var(--b-suave);font-size:10.5px}
+#modal-farmacia .ft-balao-x{position:absolute;top:-4px;right:-2px;width:30px;height:30px;margin:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--b-suave);font-size:20px;line-height:1;cursor:pointer}
+#modal-farmacia .ft-balao-abas{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px;padding-top:12px;border-top:1.5px solid var(--b-linha)}
+#modal-farmacia .ft-balao-abas button{min-height:36px;padding:0 16px;border:0;border-radius:999px;background:var(--b-aba);color:var(--b-aba-tinta);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+#modal-farmacia .ft-balao-abas button[aria-pressed="true"]{background:var(--b-ativa);color:var(--b-ativa-tinta)}
+#modal-farmacia .ft-balao-abas button span{margin-left:3px;font-size:11px;opacity:.75}
+#modal-farmacia .ft-balao button:focus-visible{outline:2px solid var(--b-ativa);outline-offset:2px}
+#modal-farmacia .ft-balao-modal[hidden]{display:none}
+#modal-farmacia .ft-balao-modal{margin-top:12px}
+#modal-farmacia .ft-balao h5{margin:0;color:var(--b-suave);font-size:11px;font-weight:600}
+#modal-farmacia .ft-balao-linha{display:flex;align-items:flex-start;gap:9px;margin-top:9px}
+#modal-farmacia .ft-balao-linha>div{display:flex;flex-direction:column;min-width:0}
+#modal-farmacia .ft-balao-linha strong{color:var(--b-tinta);font-size:12.5px}
+#modal-farmacia .ft-balao-linha>.ft-int-icone{width:24px;height:24px;flex:none}
+#modal-farmacia .ft-balao-ref{color:var(--b-aba-tinta)}
+#modal-farmacia .ft-balao-num{flex:none;min-width:34px;height:32px;padding:0 4px;border:0;border-radius:8px;font-family:Impact,"Arial Narrow",sans-serif;font-size:16px;cursor:pointer}
+
+/* Quadro do corredor, no desenho do cartaz: número e serviço no bloco cheio, os dois sentidos ao lado. */
+#modal-farmacia .ft-quadro{container-type:inline-size}
+#modal-farmacia .ft-caixas{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+#modal-farmacia .ft-caixa{display:flex;flex:0 0 100%;min-width:0;align-items:stretch;margin:0;padding:0;border:2px solid var(--ficha-accent);border-radius:3px;background:var(--ficha-cream);color:var(--ficha-ink);font:inherit;text-align:center;cursor:pointer}
+@container (min-width:500px){#modal-farmacia .ft-caixa{flex-basis:calc(50% - 5px)}}
+#modal-farmacia .ft-caixa:focus-visible{outline:3px solid var(--ficha-ink);outline-offset:2px}
+#modal-farmacia .ft-caixa:active{filter:brightness(.94)}
+#modal-farmacia .ft-caixa-num{display:flex;flex:0 0 72px;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 2px;background:var(--ficha-accent);color:var(--ficha-number-ink)}
+#modal-farmacia .ft-caixa-num strong{font-family:Impact,"Arial Narrow",sans-serif;font-size:34px;font-weight:900;line-height:1}
+#modal-farmacia .ft-caixa-num strong.is-longo{font-size:17px}
+#modal-farmacia .ft-caixa-num small{font-size:8.5px;font-weight:800;line-height:1.2;text-transform:uppercase;overflow-wrap:anywhere}
+#modal-farmacia .ft-caixa-dirs{display:flex;flex:1 1 auto;min-width:0;flex-direction:column}
+#modal-farmacia .ft-caixa-dir{display:flex;flex:1 1 0;flex-direction:column;justify-content:center;padding:5px 6px;font-size:11.5px;line-height:1.35}
+#modal-farmacia .ft-caixa-dir+.ft-caixa-dir{border-top:1.5px solid var(--ficha-accent)}
+#modal-farmacia .ft-caixa-dir b{font-weight:850;text-transform:uppercase}
+
+/* Linha 28 → 828 */
+#modal-farmacia .ft-troca{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0 10px;font-family:Impact,"Arial Narrow",sans-serif;font-size:44px;line-height:1}
+#modal-farmacia .ft-troca s{opacity:.45}
+#modal-farmacia .ft-troca strong{padding:6px 14px;background:var(--ficha-accent);color:var(--ficha-number-ink);font-weight:900}
+#modal-farmacia .ft-troca-texto{margin:0;font-size:14px;line-height:1.5;text-align:center}
+#modal-farmacia .ft-ficha-card .ft-caixa-h{display:block;font-size:11.5px}
+#modal-farmacia .ft-ficha-card .ft-troca s,#modal-farmacia .ft-ficha-card .ft-troca strong{font-family:Impact,"Arial Narrow",sans-serif;font-size:44px;line-height:1}
+#modal-farmacia .ft-ficha-layout~.ft-ficha-sub{text-align:center}
+#modal-farmacia .ft-balao-selo>span{white-space:nowrap}
+#modal-farmacia .ft-balao-selo{max-width:56%}
+#modal-farmacia .ft-ficha-direction .ft-ficha-ref{margin:0 0 4px;font-size:11px;font-weight:700;opacity:.75}
+#modal-farmacia .ft-legenda-item .ft-int-texto{flex:none;white-space:nowrap}
+html.dark #modal-farmacia .ft-ficha-card .ft-ficha-direction h3{color:#1f5438}
