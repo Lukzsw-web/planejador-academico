@@ -2060,6 +2060,11 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
           var trilho = (!viaIA && !awaiting && !tema && !veioDeImagem && window.FarmaTransporteLinhas && window.FarmaTransporteLinhas.responderCedo) ? window.FarmaTransporteLinhas.responderCedo(q) : null;
           if (trilho) { finishNota(R(trilho.html, trilho.chips || [])); return; }
         } catch (errT) { console.warn('FarmacIA trilhos:', errT); }
+        // Memória das últimas 5 mensagens: "e a farmacodinâmica?" vira a pergunta completa (o balão do aluno não muda).
+        try {
+          var cont = (!viaIA && !awaiting && !tema && !veioDeImagem && window.FarmaDialogo && window.FarmaDialogo.completar) ? window.FarmaDialogo.completar(q) : null;
+          if (cont) { q = cont; qc = cont; qCalc = cont; }
+        } catch (errM) { console.warn('FarmacIA memória:', errM); }
         // Camada central de interpretação (farmacia-interpretacao.js): normaliza, entende conversa/gíria/pedido de ajuda e reescreve
         // frases com ruído ("n entendi oq é X") para a forma que os classificadores entendem. O texto original continua no balão.
         try {
@@ -2211,6 +2216,7 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
     runId += 1; typingAtual = null; busy = false; avisarOcupado();
     if (window.FarmaMod && window.FarmaMod.orquestrador) window.FarmaMod.orquestrador.reset();
     if (window.FarmaDialogo) window.FarmaDialogo.reset();
+    if (window.FarmaTransporteLinhas && window.FarmaTransporteLinhas.limparContexto) window.FarmaTransporteLinhas.limparContexto();
     if (needsName()) addBot(welcomeHTML());
     setChips(needsName() ? [{ label: 'Prefiro não dizer', q: 'Prefiro não dizer' }] : []);
     syncEmpty();
@@ -2226,7 +2232,12 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
     awaiting = null; runId += 1; typingAtual = null; busy = false; avisarOcupado();
     if (window.FarmaMod && window.FarmaMod.orquestrador) window.FarmaMod.orquestrador.reset();
     if (window.FarmaDialogo) window.FarmaDialogo.reset();
+    if (window.FarmaTransporteLinhas && window.FarmaTransporteLinhas.limparContexto) window.FarmaTransporteLinhas.limparContexto();
     var VZ = window.FarmaVisual;
+    // A conversa reaberta recupera o contexto das últimas 5 mensagens do aluno.
+    (conv.msgs || []).filter(function (m) { return m.r === 'u' && m.t; }).slice(-5).forEach(function (m) {
+      try { if (window.FarmaTransporteLinhas && window.FarmaTransporteLinhas.responderCedo) window.FarmaTransporteLinhas.responderCedo(m.t); if (window.FarmaDialogo && window.FarmaDialogo.completar) window.FarmaDialogo.completar(m.t); } catch (_) {}
+    });
     (conv.msgs || []).forEach(function (m) {
       if (!m.k && VZ && VZ.novaChave) m.k = VZ.novaChave();   // conversas antigas ganham chave ao serem abertas
       var div = document.createElement('div');

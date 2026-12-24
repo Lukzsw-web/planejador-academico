@@ -65,6 +65,9 @@
  paradas["68"]={"p": ["Terminal Bangu - Buraco do Faim", "Praça das Juras", "IAPI Padre Miguel", "Perebebui", "Albert Schweitzer", "Marechal Modestino", "Fundação Leão XIII | Conjunto Fumacê", "Jardim Monte Alegre", "Magalhães Bastos", "Vila Militar", "Nazaré", "Terminal Deodoro"], "n": "c", "t": "Trajeto transcrito da captura do Moovit enviada em 23/12/2026.", "i": 0};
  paradas["91"]={"p": ["Del Castilho – Nova América", "Saída 5 da Linha Amarela", "Saída 7 - Linha Amarela (sentido Av. Brasil)", "Rua Dona Isabel, 106", "Avenida Nova York, 98", "Avenida Teixeira de Castro, 58 | Guanabara / Bonsucesso F.C.", "Avenida Teixeira de Castro, 122", "Avenida Teixeira de Castro, 102", "Avenida Teixeira de Castro, 304", "Terminal Fundão (Aroldo Melodia) - Plataforma Externa A, sentido Ilha", "Av. Brigadeiro Trompowski - Entrada da Ilha", "Estrada do Galeão - Base Aérea", "Estrada do Galeão | Prefeitura Aeronáutica/Peixaria", "Estrada do Galeão - Direng", "Estrada do Galeão, 4591", "Estrada do Galeão, 4015-4089", "Estrada do Galeão, 3361-3589", "Estrada do Galeão | Casa Show (Ilha)", "Rua Luís Belart, 110-192", "Rua Cambaúba, 529-653", "Rua Cambaúba, 740", "Rua Gaspar Magalhães, 551", "Rua Cambaúba, 1258", "Rua Cambaúba, 1554", "Rua Uçá, 107", "Praça Jerusalém", "Praia da Bica, 8", "Praia da Bica, 435", "Praia da Bica, 572", "Praia da Bica, 788", "Rua Ipiru, 291", "Estrada da Bica, 380-398", "Estrada da Bica, 575", "Estrada do Rio Jequiá, 1674", "Estrada do Rio Jequiá, 582", "Estrada do Rio Jequiá, 1216", "Estrada do Rio Jequiá, 551-729", "Estrada do Rio Jequiá, 148", "Estrada do Rio Jequiá, 34a", "Estrada do Rio Jequiá, 2-160", "Terminal da Ribeira", "Rua Fernandes da Fonseca, 80-100", "Praça do Zumbi", "Praia do Zumbi, 122", "Praia das Pitangueiras, 2-92", "Praia das Pitangueiras, 280-368", "Praia das Pitangueiras, 32-102", "Praia da Bandeira, 211", "Rua Capitão Barbosa, 257", "Rua Capitão Barbosa, 534-614", "Rua Mareante, 1-53", "Praça Poeta Manuel Bandeira (Estação das Barcas)", "Avenida Paranapuã, 1861", "Avenida Paranapuã, 1609", "Avenida Paranapuã, 1371b", "Avenida Paranapuã, 937 | Conselho Tutelar", "Avenida Paranapuã, 811-851", "Avenida Paranapuã, 471", "Avenida Paranapuã, 251", "Praça Calcutá", "Rua Comendador Bastos, 99-129", "Rua Comendador Bastos, 330", "Rua Comendador Bastos, 580-676", "Bananal"], "n": "c", "t": "Trajeto transcrito da captura do Moovit enviada em 23/12/2026.", "i": 0};
  paradas["95"]={"p": ["Aeroporto do Galeão (Área de Apoio)", "Rua D (Área de Apoio)", "Rua A (Área de Apoio)", "Rua I (Área de Apoio)", "Galeão - Terminal 1 | Portão E", "Galeão - Terminal 2 (Desembarque)", "Base Aérea do Galeão", "Estrada do Galeão - Base Aérea", "Av. Brigadeiro Trompowski - Saída da Ilha", "Av. Brigadeiro Trompowski - 2ª Força Aérea", "Terminal Fundão (Aroldo Melodia) - Plataforma Externa B, sentido Av. Brasil / Linha Vermelha", "Hospital do Fundão", "Saída da Ilha", "Avenida Brasil | Passarela BRT - Rubens Vaz", "Rua Teixeira Ribeiro, 258", "Avenida Teixeira de Castro, 304", "Rua Barreiros, 277", "Rua Barreiros, 450", "Rua João Romariz, 179", "Rua Cardoso de Morais, 533", "Rua Cardoso de Morais, 487", "Rua Cardoso de Morais, 337", "Rua Cardoso de Morais, 193 | Largo de Bonsucesso", "Rua Cardoso de Morais, 125", "Rua Cardoso de Morais, 71", "Bonsucesso (ponto final)", "Saída 7 - Linha Amarela (sentido Barra)", "Passarela do Metrô Nova América / Del Castilho", "Del Castilho – Nova América"], "n": "c", "t": "Trajeto transcrito da captura do Moovit enviada em 23/12/2026.", "i": 0};
+ // Caju (Bonfim), informada em 24/12/2026: entre Vasco da Gama e INTO, atendida só pela 60.
+ (function(){var p=paradas['60'].p;if(p.indexOf('Caju (Bonfim)')<0)p.splice(p.indexOf('INTO'),0,'Caju (Bonfim)');
+  paradas['60'].t=(paradas['60'].t?paradas['60'].t+' ':'')+'A estação Caju (Bonfim) funciona só de 00h às 04h.';})();
  function norm(s){
   var n=String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();
   var abrevs={ql:'qual',hr:'horario',hrs:'horarios',h:'hora',func:'funcionamento',funcion:'funcionamento',q:'que',p:'para', hj:'hoje',amanh:'amanha',sab:'sabado',dom:'domingo',seg:'segunda',ter:'terca',qua:'quarta',qui:'quinta',sex:'sexta',onib:'onibus'};
@@ -172,13 +175,13 @@
  // Trem: abertura e fechamento em [úteis, sábados/feriados, domingos] (fichas do site da TrensRJ).
  var EST_TREM={"Central do Brasil":["03h50–22h50","04h55–21h20","05h45–20h30"],"Praça da Bandeira":["03h55–22h55","05h35–21h55","05h50–22h00"],"São Cristóvão":["04h00–23h25","05h00–21h50","05h50–22h00"],"Maracanã":["04h00–23h25","05h00–21h50","05h50–22h00"],"Deodoro":["04h30–23h25","05h00–22h00","05h20–21h25"],"Marechal Hermes":["04h25–23h25","05h00–22h00","05h20–21h30"],"Prefeito Bento Ribeiro":["04h20–23h25","05h05–21h55","05h20–21h30"],"Oswaldo Cruz":["04h20–23h20","05h15–21h55","05h40–21h05"],"Madureira":["04h20–23h20","05h10–21h50","05h30–21h35"],"Cascadura":["04h20–23h20","05h10–21h50","05h30–21h40"],"Quintino":["04h15–23h15","05h10–21h50","05h35–21h40"],"Piedade":["04h15–23h15","05h15–21h45","05h35–21h40"],"Engenho de Dentro":["04h15–23h10","05h15–21h45","05h35–21h45"],"Engenho Novo":["04h10–23h15","05h20–21h40","05h40–21h50"],"Méier":["04h10–23h15","05h15–21h40","05h40–21h45"],"Riachuelo":["04h05–23h20","05h20–21h45","05h45–21h55"],"Sampaio":["04h05–23h15","05h20–21h45","05h45–21h50"],"Santa Cruz":["03h30–22h00","04h00–22h15","04h40–19h45"],"Paciência":["03h45–00h00","04h20–22h35","04h45–21h45"],"Tancredo Neves":["03h45–00h00","04h15–22h35","04h45–21h45"],"Cosmos":["03h45–23h50","04h20–22h30","04h45–21h40"],"Inhoaíba":["04h00–23h50","04h30–22h30","04h45–21h35"],"Campo Grande":["04h00–23h40","04h30–22h20","05h00–21h30"],"Augusto Vasconcelos":["04h00–23h40","04h40–22h20","05h00–21h30"],"Santíssimo":["04h00–23h40","04h40–22h15","05h00–21h25"],"Bangu":["04h15–23h30","04h45–22h10","05h15–21h15"],"Senador Camará":["04h15–23h30","04h40–22h10","05h15–21h20"],"Realengo":["04h15–23h20","04h50–22h05","05h15–21h10"],"Vila Militar":["04h30–23h20","05h00–21h55","05h30–21h10"],"Guilherme da Silveira":["04h15–23h30","04h45–22h05","05h15–21h15"],"Mocidade/Padre Miguel":["04h00–23h30","05h00–22h00","05h30–21h00"],"Benjamim do Monte":["04h00–23h50","04h30–22h25","05h00–21h35"],"Magalhães Bastos":["04h30–23h20","04h50–22h00","05h30–21h10"],"Japeri":["03h15–21h50","04h00–20h20","04h15–20h30"],"Engenheiro Pedreira":["03h45–00h20","04h00–22h50","04h30–22h00"],"Queimados":["04h00–00h10","04h15–22h45","04h30–21h50"],"Nova Iguaçu":["04h15–23h55","04h30–22h25","04h45–21h35"],"Comendador Soares":["04h00–00h00","04h30–22h30","04h45–21h40"],"Mesquita":["04h15–23h50","04h30–22h20","05h00–21h30"],"Nilópolis":["04h15–23h45","04h45–22h15","05h00–21h25"],"Edson Passos":["04h15–23h45","04h30–22h20","05h00–21h25"],"Presidente Juscelino":["04h15–23h50","04h30–22h25","05h00–21h30"],"Anchieta":["04h30–23h40","04h45–22h10","05h00–21h20"],"Olinda":["04h30–23h40","04h45–22h10","05h15–21h20"],"Austin":["04h00–00h05","04h15–22h35","04h45–21h45"],"Belford Roxo":["04h15–21h20","05h40–19h00","05h45–16h35"],"Agostinho Porto":["04h40–21h50","06h10–19h50","06h00–18h00"],"Vila Rosali":["04h45–22h00","06h15–19h50","06h00–18h00"],"Pavuna/São João de Meriti":["04h40–22h00","06h15–19h45","06h00–17h55"],"Coelho da Rocha":["04h35–22h00","06h00–19h50","06h00–18h00"],"Barros Filho":["04h45–22h00","06h15–19h40","06h00–17h50"],"Costa Barros":["04h45–21h50","06h15–19h40","06h00–17h55"],"Honório Gurgel":["04h50–21h50","06h15–19h40","06h15–17h45"],"Rocha Miranda":["05h00–21h50","06h10–19h40","06h15–17h45"],"Cavalcanti":["05h00–21h50","06h00–19h40","06h15–17h40"],"Mercadão de Madureira":["05h00–21h50","06h10–19h45","06h15–17h40"],"Pilares":["04h45–22h00","06h00–19h40","06h30–17h35"],"Del Castilho":["04h45–22h00","06h00–19h45","06h30–17h30"],"Jacarezinho":["04h40–21h50","05h50–19h40","06h30–17h25"],"Tomás Coelho":["04h45–22h00","06h00–19h40","06h15–17h35"],"Saracuruna":["03h50–21h50","04h15–20h35","04h50–19h15"],"Gramacho":["04h10–22h10","04h30–21h05","05h10–21h00"],"Duque de Caxias":["04h15–23h05","04h40–21h00","05h20–20h50"],"Jardim Primavera":["03h55–23h30","04h15–21h20","05h00–21h15"],"Campos Elíseos":["04h00–23h25","04h25–21h15","05h05–21h10"],"Corte 8":["04h15–23h15","04h35–21h15","05h20–21h00"],"Cordovil":["04h30–23h00","04h50–21h10","05h30–20h40"],"Parada de Lucas":["04h30–23h00","04h45–21h05","05h30–20h45"],"Vigário Geral":["04h25–23h05","",""],"Brás de Pina":["04h30–22h55","04h50–21h10","05h30–20h40"],"Penha Circular":["04h30–22h55","04h50–21h15","05h35–20h40"],"Penha":["04h30–22h50","04h55–21h15","05h35–20h35"],"Olaria":["04h40–22h50","04h55–21h15","05h35–20h35"],"Ramos":["04h45–22h45","05h00–21h15","05h30–20h30"],"Bonsucesso":["04h45–22h45","05h05–21h20","05h40–20h30"],"Manguinhos":["04h40–22h45","05h05–21h25","05h45–20h25"],"Triagem":["04h40–22h45","05h05–21h25","05h45–20h25"],"Vila Inhomirim":["04h30–20h15","04h45–17h15","04h45–18h15"],"Piabetá":["05h00–21h00","05h17–17h55","05h17–18h28"],"Fragoso":["04h30–22h15","04h45–19h15","04h45–20h30"],"Imbariê":["05h00–21h00","05h20–18h20","05h20–18h30"],"Manoel Belo":["05h00–21h00","05h00–18h00","05h00–18h10"],"Morabi":["05h00–21h10","05h20–18h20","05h30–18h30"],"Parada Angélica":["05h00–21h00","05h00–18h00","05h00–18h10"],"Guapimirim":["03h40–16h45","04h00–17h00","04h40–17h40"],"Magé":["04h00–23h59","",""],"Citrolândia":["04h00–23h59","",""],"Jardim Guapimirim":["04h00–23h59","",""],"Jardim Nova Marília":["04h00–23h59","",""],"Parada Bananal":["03h50–19h30","04h00–21h30","04h50–21h30"],"Parada Modelo":["03h50–19h40","04h00–21h20","04h55–21h30"],"Parada Ideal":["04h00–20h00","04h10–21h10","05h00–21h15"],"Parque Estrela":["05h00–20h15","05h20–20h00","06h00–20h15"],"Jororó":["04h10–20h05","04h30–21h00","05h10–21h00"],"Iriri":["04h40–20h30","04h45–20h35","03h30–20h40"],"Paracambi":["03h15–21h35","04h15–20h00","04h45–20h05"],"Lages":["03h15–21h30","04h30–20h00","05h00–20h05"]};
  var EST_BRT_24=["Terminal Santa Cruz","Terminal Curral Falso","Santa Veridiana","Terminal Pingo d'Água","Terminal Magarça","Terminal Mato Alto","Ilha de Guaratiba","Pontal","Recreio Shopping","Guiomar Novaes","Gláucio Gil","Salvador Allende","Terminal Recreio","Terminal Jardim Oceânico","Vicente de Carvalho","Praça do Carmo","Mercadão","Praça Seca","Ipase","Tanque","Taquara","Merck","Vila Sapê","Praça do Bandolim","Curicica","Via Parque","Lourenço Jorge","Terminal Fundão","Terminal Deodoro","Vila Militar","Marechal Fontenelle","Boíuna","Colônia","Leila Diniz","Asa Branca","Morro do Outeiro","Riocentro","Ilha Pura","Tapebuias","Terminal Centro Olímpico","Terminal Margaridas","Irajá","Jardim Guadalupe","Fazenda Botafogo","Guadalupe","Mercado São Sebastião","Lobo Júnior","Piscinão de Ramos","Rubens Vaz","Baixa do Sapateiro","Fiocruz","Vasco da Gama"];
- var EST_BRT_04=["General Olímpio","Gastão Rangel","Cajueiros","Vendas de Varanda","Embrapa","CTEX","Dom Bosco","Notre Dame","Recanto das Garças","Gilka Machado","Nova Barra","Bemvindo de Novaes","Guignard","Gelson Fonseca","Pontões","Pedra de Itaúna","Interlagos","Golf Olímpico","Rio Mar","Santa Mônica Jardins","Américas Park","Novo Leblon","Bosque da Barra","Aerotown","Barra Shopping","Parque das Rosas","Ricardo Marinho","Riviera","Afrânio Costa","Paulo Malta Rezende","Bosque Marapendi","Marambaia","Vaz Lobo","Vila Queiroz","Otaviano","Campinho","Pinto Teles","Capitão Menezes","Aracy Cabral","André Rocha","Santa Efigênia","Divina Providência","Recanto das Palmeiras","Arroio Pavuna","Pedro Taques","Vila Kosmos","Guaporé","Penha","Ibiapina","Cardoso de Moraes","Santa Luzia","Maré","Pedro Corrêa","Rio 2","Rede Sarah","Centro Metropolitano","Aeroporto de Jacarepaguá","Pe. João Cribbin","Terminal Sulacap","Outeiro Santo","Ventura","Minha Praia","Olof Palme","Catedral do Recreio","Vigário Geral","Cidade Alta","Marinha Mercante","Hospital de Bonsucesso","Benfica","Caju","INTO","Terminal Gentileza"];
+ var EST_BRT_04=["General Olímpio","Gastão Rangel","Cajueiros","Vendas de Varanda","Embrapa","CTEX","Dom Bosco","Notre Dame","Recanto das Garças","Gilka Machado","Nova Barra","Bemvindo de Novaes","Guignard","Gelson Fonseca","Pontões","Pedra de Itaúna","Interlagos","Golf Olímpico","Rio Mar","Santa Mônica Jardins","Américas Park","Novo Leblon","Bosque da Barra","Aerotown","Barra Shopping","Parque das Rosas","Ricardo Marinho","Riviera","Afrânio Costa","Paulo Malta Rezende","Bosque Marapendi","Marambaia","Vaz Lobo","Vila Queiroz","Otaviano","Campinho","Pinto Teles","Capitão Menezes","Aracy Cabral","André Rocha","Santa Efigênia","Divina Providência","Recanto das Palmeiras","Arroio Pavuna","Pedro Taques","Vila Kosmos","Guaporé","Penha","Ibiapina","Cardoso de Moraes","Santa Luzia","Maré","Pedro Corrêa","Rio 2","Rede Sarah","Centro Metropolitano","Aeroporto de Jacarepaguá","Pe. João Cribbin","Terminal Sulacap","Outeiro Santo","Ventura","Minha Praia","Olof Palme","Catedral do Recreio","Vigário Geral","Cidade Alta","Marinha Mercante","Hospital de Bonsucesso","Benfica","INTO","Terminal Gentileza"];
  // Último trem saindo da Central para o destino: [úteis, sábados/feriados, domingos].
  var ULTIMO={japeri:['23h01','21h29','20h38'],'santa-cruz':['22h46','21h14','20h18'],'belford-roxo':['21h21','19h09','17h20'],saracuruna:['22h38','20h29','20h21']};
  var DIAS=['Seg–sex','Sáb e feriados','Domingo'];
  var chavesBrt=null;
  function horarioBrt(nome){
-  if(!chavesBrt){chavesBrt={};EST_BRT_04.forEach(function(n){chavesBrt[brtKey(n)]='04h–00h';});EST_BRT_24.forEach(function(n){chavesBrt[brtKey(n)]='24h';});}
+  if(!chavesBrt){chavesBrt={caju:'00h–04h'};EST_BRT_04.forEach(function(n){chavesBrt[brtKey(n)]='04h–00h';});EST_BRT_24.forEach(function(n){chavesBrt[brtKey(n)]='24h';});}
   var k=brtKey(nome);
   if(chavesBrt[k])return chavesBrt[k];
   return /^penha [12]$/.test(k)?chavesBrt.penha:null;
@@ -233,6 +236,7 @@
   if(/rubens vaz/.test(n))return 'rubens vaz';
   if(/del castilho/.test(n))return 'del castilho';
   if(/manaceia/.test(n))return 'manaceia';
+  if(/^caju\b/.test(n))return 'caju';
   var apelidos=[[/alvorada/,'alvorada'],[/curral falso/,'curral falso'],[/^terminal deodoro/,'deodoro'],[/c?h?ribbin/,'joao cribbin'],[/magalhaes bastos/,'magalhaes bastos'],
    [/^barra ?shopping/,'barra shopping'],[/^boiuna/,'boiuna'],[/^colonia\b/,'colonia'],[/^afranio costa/,'afranio costa'],[/^inhoaiba/,'inhoaiba'],[/^terminal do recreio$/,'recreio'],
    [/^terminal taquara/,'taquara'],[/brt curicica/,'curicica']];
@@ -291,7 +295,7 @@
  }
  // ---------- Ícones ----------
  // Entram por CSS (uma regra por ícone): a ficha não repete imagens em cada estação e cabe no histórico.
- var LOGOS={"transoeste": "data:image/png;base64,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", "transcarioca": "data:image/png;base64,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", "transolimpica": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAwFBMVEX////+//79/v78/v36/fv3/Pnx+vXq+PHj9ezc8+fW8eLQ7t7L7dvE6ta96NG05cup4cOg3r2O17B90aRzzp1nyZVfx5BWxIpHvn85unYrtWwhsWUdsGMUrV0LqVUGqVQGqFMGqFIJpk8FqFIEp1IDqFMDp1EDp1ACp1ECp1ADpk8Bp1ABplABpk8CokcAp1AAplAApk8Apk4ApU4ApU0ApUwApEsAo0kAokgAokcAokYAoUUAoEQAoEMAn0EAmzn9BmHAAAAFS0lEQVR42t2X2XKjOBSGxb5vErsNnXRoGtvYMV7AWCC9/1uNcJKupKtwZyo3PfNfyLIKfT5HZxEGzRcF/j7AqppUFuV2mpeTimJbVy9Tpqqq7wK6ftJ1xM3mdY7HoWn7d2r384D6DO1JDozW7d5zbvLCXWg7v2QH13Ie0OrgVdayU9/mtgPeCZLiDsASRJ49xIvAwbogctNceNnICQL3Z4AJODmMkMTzcmYATokiKHECh6IoYgap7CNK2/ouAKgXSi3Gydhc664UAomLKcbMO31g6u4d4gRQ0kUsC8C6sB1ac5oAIN49PGgMUDCtmvsAgZMk5ri26BhATReRwgtS1jbVBGia7d1EugGmg+I5K2UAHgjsqwDQUBw+DeBFy2YjkBfTyLYLHGzXq88DgPrY4oD5DS0WQVVmPoXjj+2/AWw6mgKRd1kotHwhC4KcteXnAZwSJ7HNSxy0WURygpgbLi5/ftME7jMAQXpNPJCYkupecR4wZVs86n+2oC7Xt1oQFN1yg9xHCEHHVGVVVXTHj5GsHO8CDl1PPNuFyJ+EINvO5oHvvlgkwxjmxzuAQ5EmcRTeFLD90LUNVZFkM0xUFkzmmRbjcr4j1eds8pbtdG1dEd8XMMpUlhIcQ0RjOQ9os/cbefabPM9xt9KOF+JUyjwvJn01B9iu19r0iCSJoij82j6xeHVEtxQXgP59vZ07g7JPFPCb+FsTEUC0U7lbXgN/LGajsOkX0LZeZFumrr04xIzhbBrcTOBYn3nfT37Lg6ob++5N7bHIFzFyJqtYMueyIDKvRA59MOG3TFwV1epNdXM4d3jss8hjjIh6r17J+an+5M20rVdlUbV4yEIDkgw6lmmYlvchmcDH37+pqqexfFlZsfx+Ooyr5bbG1/ZwOLX4NHeI+56QcSSkPw3TuGma525g19D+gvf79oRPZT1gPBz3M4CyD13X81w3WLABJpdN2cdesnu6BF7WnpZecl37luVnp5kolNjXWTsxdJQA1WDZ1/+4WOx6+Ta6wO27FPisP+sGiD7UwwcXup5a2nghsRDRpeAObSrZcnbEngBCmgohFi3aJ/nsGTT1085U10+7mAUt4zw8ID4BAcauYsl5CgJqStGa3msoq6upnkscA8sz5KRrNZda5gW7csp7SwZITaAGXf0JgKoBRNoUWFAHC+pynQ98Zkt3jg0Qzp7BBLBuAC6iupYTyJnsWH3qinlvylxAsob2sj2Wf7YgpDEzQTZJjzWNuiDHqQgCopsBBPdqYdU7xnmq6miHHS1WwiEffDmDSl6PvhJhn93wbn6ar8a6yLNt8/Mhe2jTZZbldVEenrI8z4vt9pDl6/HnYnk57+f7wZkQcnzuu2ObuwsynPa4e8ZTbuNTNeV51RDy8SXtA2DTZtBG+RjEly5BNPS7DkUYuV7SoiVJHCd4vIbospltqsfvuhOaFnUgwaFOHfCYA4+qHlSXSppIyLeznSHl57k8KEigEdLKKUQERyYLXhyJHtEXVImNpY3o2F0Txw1JMQuAHsmIHUK420UmsafKdIjhOHqupUa8y9kTMHRIOVfOY6he6aOceojSyBr0RDNjczA9P1trSwdSUnSWZqizYWT3gmn5ukNdE4Wh3sqLOEmVTk1om8tpKkFkhuoy1wMyl0h1+4gcf72LoIfSoEIZHpZ+46fruvCXY+q5cRL0QxRdq7k82B9ZHjTPFxbxFjfDqaxOQ4Ond+vhXLFV3OHNpu+f77wfsGa6bSrWUTdlw2ZsoSknj4v6trpi51dWf/s/lv8goP6iwOmLAssvCjx8UeD4Rf0P8uAfb/1jfAeEnjAAAAAASUVORK5CYII=", "transbrasil": "data:image/png;base64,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"};
+ var LOGOS={"transoeste": "data:image/png;base64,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", "transcarioca": "data:image/png;base64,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", "transolimpica": "data:image/png;base64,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", "transbrasil": "data:image/png;base64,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"};
  var BRANCO_TREM='M309 199H479C509 199 533 223 533 253V472C532 494 515 513 492 516L555 612H517L506 596H306L294 612H255L319 516C296 514 278 495 277 472V253C275 230 288 208 309 199ZM342 544L327 565H484L471 544Z'+
   // janelas e faróis: vazados, deixam aparecer a cor do ramal que está atrás
   'M376 211H435Q442 211 442 218V239Q442 246 435 246H376Q369 246 369 239V218Q369 211 376 211ZM339 258H472Q502 258 502 288V321Q502 351 472 351H339Q309 351 309 321V288Q309 258 339 258Z'+
@@ -331,7 +335,7 @@
  function icone(x){
   var k=x.corredor,l=x.linha;
   if(x.modo==='brt'&&k&&LOGOS[k]){regra('ft-logo-'+k,LOGOS[k]);return span('ft-logo ft-logo-'+k,CORREDORES[k].nome);}
-  if(x.modo==='brt'&&k)return '<span class="ft-int-texto is-conexao">Conexão</span>';
+  if(x.modo==='brt'&&k)return '<span class="ft-int-texto is-conexao">Conexão BRT</span>';
   if(x.trens){var c='ft-trem-'+x.trens.map(function(t){return t.id;}).join('_');regra(c,uri(svgTrem(x.trens.map(function(t){return t.cor;}))));return span(c,'Trem · '+nomeTrens(x.trens));}
   if(!l)return '<span class="ft-int-texto">'+MODAIS[x.modo].rotulo+'</span>';
   var classe='ft-'+x.modo+'-'+l.id;
@@ -398,7 +402,7 @@ function horarioDoSentido(l,de,para){
   }
   return {r:'',itens:l.horario.map(function(h){return item(h[0],h[2]&&h[2]!==para?'não informado':h[1]);}).join('')};
  }
-  var NOMES_TREM=[['paracambi',/\bparacambi\b/],['vila-inhomirim',/\b(vila )?i(n?h)?omirim\b/],['guapimirim',/\bguapimirim\b/],['deodoro',/\bdeodoro\b/],['santa-cruz',/\bsanta cruz\b/],['japeri',/\bjaperi\b/],['belford-roxo',/\bbelford rox[oa]\b/],['saracuruna',/\bsaracuruna\b/]];
+  var NOMES_TREM=[['paracambi',/\bparacambi\b/],['vila-inhomirim',/\b(vila )?i(n?h)?omirim\b/],['guapimirim',/\bguapimirim\b/],['deodoro',/\bdeodoro\b/],['santa-cruz',/\bsanta cruz\b/],['japeri',/\bjaperi\b/],['belford-roxo',/\bbelford rox[oa]\b/],['saracuruna',/\b(saracuruna|saracruna|gramacho)\b/]];
  function chipsDe(modo){return MODAIS[modo].linhas.map(function(l){return {label:l.nome,q:modo==='trem'?l.nome:l.nome+' do '+(modo==='metro'?'metrô':'VLT')};});}
  function responderTrilho(raw){
   var n=norm(raw);
@@ -499,7 +503,280 @@ function horarioDoSentido(l,de,para){
   if(n.split(' ').length>14)return null;
   return {id:'topic',html:aviso28(),chips:[]};
  }
- function responderCedo(raw){return responderCorredor(raw)||responder28(raw)||responderTrilho(raw);}
+ // ---------- Ficha da estação ou terminal (mesmo desenho do quadro do corredor) ----------
+ // Só estes são terminais (lista informada em 24/12/2026); todo o resto é estação.
+ var TERMINAIS=['fundao','margaridas','gentileza','curral falso','mato alto','santa cruz','deodoro','sulacap','alvorada','jardim oceanico','recreio'];
+ var indice=null;
+ function indiceEstacoes(){
+  if(indice)return indice;
+  indice={};
+  function add(modo,nome){
+   var k=brtKey(nome);if(!k)return;
+   var e=indice[k]||(indice[k]={k:k,nome:nome.replace(/^Terminal /,''),modos:{}});
+   var l=e.modos[modo]||(e.modos[modo]=[]);if(l.indexOf(nome)<0)l.push(nome);
+  }
+  ['trem','metro','vlt'].forEach(function(m){MODAIS[m].linhas.forEach(function(l){l.p.forEach(function(n){add(m,n);});});});
+  Object.keys(paradas).forEach(function(id){if(id!=='28')paradas[id].p.forEach(function(n){add('brt',n);});});
+  catalogo().forEach(function(l){if(l.id!=='28'){add('brt',l.origem);add('brt',l.destino);}});
+  if(indice.fundao)indice.fundao.nome='Fundão';
+  if(indice.galeao)indice.galeao.nome='Galeão';
+  if(indice.manaceia)indice.manaceia.nome='Madureira (Manaceia)';
+  return indice;
+ }
+ // Maior nome de estação citado no texto.
+ function acharEstacao(n){
+  var ix=indiceEstacoes(),t=' '+n.replace(/\bterminal\b/g,' ').replace(/\s+/g,' ').trim()+' ',melhor=null,tam=0,trecho='';
+  Object.keys(ix).forEach(function(k){
+   var formas=[k];if(k==='manaceia')formas.push('madureira');if(k==='central do brasil')formas.push('central');
+   formas.forEach(function(f){if(f.length>tam&&t.indexOf(' '+f+' ')>=0){melhor=ix[k];tam=f.length;trecho=f;}});
+  });
+  // "Madureira" sozinho é a estação de trem, ligada ao BRT pela integração.
+  if(trecho==='madureira'&&ix.madureira)melhor=ix.madureira;
+  return melhor?{e:melhor,trecho:trecho}:null;
+ }
+ // Linhas de cada modal na estação, juntando os nomes ligados pela integração.
+ function linhasDaEstacao(e){
+  var nomes={trem:[],metro:[],vlt:[],brt:[]},hub=false;
+  Object.keys(e.modos).forEach(function(m){e.modos[m].forEach(function(n){
+   if(hubDe(m,n))hub=true;
+   Object.keys(nomes).forEach(function(o){nomesEm(m,n,o).forEach(function(x){if(nomes[o].indexOf(x)<0)nomes[o].push(x);});});
+  });});
+  var fixas=null;
+  integracoes.forEach(function(h){if(h.linhas&&Object.keys(nomes).some(function(m){return h[m]&&h[m].some(function(x){return nomes[m].indexOf(x)>=0;});}))fixas=h.linhas;});
+  var out={hub:hub,brt:fixas||(nomes.brt.length?linhasBrtEm(nomes.brt):[])};
+  ['trem','metro','vlt'].forEach(function(m){out[m]=MODAIS[m].linhas.filter(function(l){return nomes[m].some(function(x){return l.p.indexOf(x)>=0;});});});
+  return out;
+ }
+ function caixaTrilho(modo,l){
+  var trecho=l.trechoHorario||[l.p[0],l.p[l.p.length-1]];
+  var nome=modo==='trem'?l.nome.replace(/^(Ramal|Extensão) /,''):'L'+l.id;
+  var q=modo==='trem'?l.nome:l.nome+' do '+(modo==='metro'?'metrô':'VLT');
+  var dirs=[trecho,[trecho[1],trecho[0]]].map(function(t){
+   var h;
+   if(modo!=='trem')h=l.horario.map(function(x){return x[0]+': '+x[1];});
+   else if(l===DEODORO)h=[l.horario[t[0]==='Deodoro'?0:1][1]];
+   else if(t[0]==='Central do Brasil'&&ULTIMO[l.id])h=['Último trem: '+DIAS.map(function(d,i){return d+' '+ULTIMO[l.id][i];}).join(' · ')];
+   else h=EST_TREM[t[0]]?['Estação aberta, seg–sex: '+EST_TREM[t[0]][0]]:['Horário não informado.'];
+   return '<span class="ft-caixa-dir"><b>'+esc(t[0]+' x '+t[1])+'</b>'+h.map(function(x){return '<span class="ft-caixa-h">'+esc(x)+'</span>';}).join('')+'</span>';
+  }).join('');
+  return '<button type="button" class="ft-caixa" data-farma-ask="'+esc(q)+'" data-farma-label="'+esc(q)+'"><span class="ft-caixa-num"><strong'+(modo==='trem'?' class="is-longo"':'')+'>'+esc(nome)+'</strong><small>'+(modo==='trem'?'Trem':MODAIS[modo].rotulo)+'</small></span><span class="ft-caixa-dirs">'+dirs+'</span></button>';
+ }
+ function tituloEstacao(e){
+  var nome=e.nome;
+  return (TERMINAIS.indexOf(e.k)>=0?'Terminal ':'Estação ')+nome;
+ }
+ function cartaoEstacao(e){
+  var ls=linhasDaEstacao(e),grupos=[];
+  ORDEM_CORREDORES.forEach(function(k){
+   var ids=ls.brt.filter(function(id){return corredorDaLinha(id)===k;});
+   if(ids.length)grupos.push({rotulo:k==='conexao'?'Conexão BRT':'BRT · '+CORREDORES[k].nome,cor:CORREDORES[k].cor,html:ids.map(function(id){return caixa(fichaDe(id));}).join('')});
+  });
+  ['trem','metro','vlt'].forEach(function(m){ls[m].forEach(function(l){grupos.push({rotulo:MODAIS[m].rotulo+' · '+l.nome,cor:l.cor,escuro:l.escuro,html:caixaTrilho(m,l)});});});
+  if(!grupos.length)return null;
+  var unica=grupos.every(function(g){return g.cor===grupos[0].cor;}),cor=unica?grupos[0].cor:'#1F5438';
+  var tinta=unica&&(cor==='#F7AB18'||grupos[0].escuro)?'#202020':'#fff';
+  var modos=['trem','metro','vlt','brt'].filter(function(m){return ls[m].length;});
+  var notas=['Toque em uma linha para abrir a ficha completa.'];
+  if(e.k==='caju')notas.push('A estação Caju (Bonfim) funciona só de 00h às 04h.');
+  if(modos.length>1&&!ls.hub)notas.push('Os modais acima têm estações com este nome, sem integração confirmada entre elas.');
+  var titulo=tituloEstacao(e);
+  return '<article class="ft-ficha-card ft-quadro ft-estacao" data-ft-cor="'+cor.slice(1)+'" style="--ficha-accent:'+cor+';--ficha-number-ink:'+tinta+'" aria-label="'+esc('Linhas em '+titulo)+'">'+
+   '<header class="ft-ficha-top"><div class="ft-ficha-heading"><span>FUNCIONAMENTO</span></div></header>'+
+   '<div class="ft-ficha-corridor">'+esc(titulo)+'</div>'+
+   grupos.map(function(g){return '<section class="ft-grupo" data-ft-cor="'+g.cor.slice(1)+'"><h3>'+esc(g.rotulo)+'</h3><div class="ft-caixas">'+g.html+'</div></section>';}).join('')+
+   '<p class="ft-ficha-stops-note">'+esc(notas.join(' '))+'</p></article>';
+ }
+ var RUIDO_ESTACAO=/\b(quais|qual|que|sao|linhas?|onibus|passa\w*|param?|para|tem|atende\w*|no|na|em|da|do|de|dos|das|o|a|os|as|estac(ao|oes)|terminal|brt|metro|trem|trens|vlt|me|mostr\w*|manda\w*|ver|quero|queria|saber|sobre|pela|pelo|por|favor|la|aqui|e|agora|integr\w*|todas|ficha|horarios?)\b/g;
+ function responderEstacao(raw,continuacao){
+  var n=norm(raw);
+  if(n.split(' ').length>14)return null;
+  var a=acharEstacao(n);if(!a)return null;
+  if(!continuacao&&!/\b(estac\w*|terminal|linhas?|passa\w*|param?|atende\w*|onibus)\b/.test(n))return null;
+  var resto=(' '+n.replace(/\bterminal\b/g,' ').replace(/\s+/g,' ')+' ').replace(' '+a.trecho+' ',' ').replace(RUIDO_ESTACAO,'').replace(/[^a-z0-9]/g,'');
+  if(resto)return null;
+  var html=cartaoEstacao(a.e);
+  return html?{id:'topic',html:html,chips:[]}:null;
+ }
+ // ---------- Paradora, expressa e "a 73 para em…?" ----------
+ var relogio=function(){return new Date();};
+ function agoraRio(){
+  var o={};new Intl.DateTimeFormat('en-US',{timeZone:'America/Sao_Paulo',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(relogio()).forEach(function(x){o[x.type]=x.value;});
+  var dia=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(o.weekday),h=Number(o.hour)%24;
+  return {dia:dia,min:h*60+Number(o.minute),hora:h+'h'+o.minute,nome:['domingo','segunda','terça','quarta','quinta','sexta','sábado'][dia]};
+ }
+ function valeNoDia(txt,dia){
+  var n=norm(txt);
+  if(/^diariamente|^todos os dias/.test(n))return true;
+  if(/^sabado e domingo/.test(n))return dia===0||dia===6;
+  if(/^sabado/.test(n))return dia===6;
+  if(/^domingo/.test(n))return dia===0;
+  if(/^segunda a sexta|^seg sex|^dias uteis/.test(n))return dia>0&&dia<6;
+  return true;
+ }
+ // Janela aberta agora em um sentido: {ate:'09h'} ou null.
+ function abertaAgora(linhasTexto,t){
+  var achada=null;
+  linhasTexto.forEach(function(txt){
+   if(achada||!valeNoDia(txt,t.dia))return;
+   if(/24 horas|24h/.test(txt)){achada={ate:''};return;}
+   var re=/(\d{1,2})h(\d{2})?\s*[–-]\s*(\d{1,2})h(\d{2})?/g,m;
+   while((m=re.exec(txt))){
+    var de=m[1]*60+Number(m[2]||0),ate=m[3]*60+Number(m[4]||0);if(ate===0)ate=1440;
+    if(ate>de?(t.min>=de&&t.min<ate):(t.min>=de||t.min<ate)){achada={ate:m[3]+'h'+(m[4]||'')};return;}
+   }
+  });
+  return achada;
+ }
+ function idLinha(x){return String(x).toUpperCase();}
+ function paradasDe(id){
+  var d=paradas[id];if(d&&d.p&&d.p.length)return d.p;
+  var l=catalogo().find(function(x){return x.id===id;});return l?[l.origem,l.destino]:[];
+ }
+ function pontasDe(id){
+  var l=catalogo().find(function(x){return x.id===id;}),p=paradasDe(id),out=l?[brtKey(l.origem),brtKey(l.destino)]:[];
+  if(p.length){out.push(brtKey(p[0]),brtKey(p[p.length-1]));}
+  return out.filter(function(k,i){return out.indexOf(k)===i;});
+ }
+ function tipoDe(id){var f=fichaDe(id);return f?norm(f.tipo):'';}
+ function ehRapida(id){return /expresso|semidireto|direto/.test(tipoDe(id));}
+ function nomeTipo(id){var t=tipoDe(id);return /semidireto/.test(t)?'semidireta':/expresso/.test(t)?'expressa':/direto/.test(t)?'direta':'paradora';}
+ function p(h){return '<p>'+h+'</p>';}
+ function b(x){return '<strong>'+esc(x)+'</strong>';}
+ function chipFicha(id){return {label:'Ficha da '+id,q:'Linha '+id};}
+ function chipParadas(id){return {label:'Onde a '+id+' para?',q:'Onde a '+id+' para?'};}
+ // Expressas do mesmo corredor que fazem o trajeto (ou parte dele) da linha perguntada.
+ function alternativas(id){
+  var minhas=paradasDe(id).map(brtKey),pontas=pontasDe(id),cor=corredorDaLinha(id);
+  var todasAlt=idsBrt().filter(function(o){return o!==id&&o!=='TIGxGIG'&&ehRapida(o)&&corredorDaLinha(o)===cor&&paradasDe(o).map(brtKey).filter(function(k){return minhas.indexOf(k)>=0;}).length>=2;});
+  function quantas(o){return pontasDe(o).filter(function(k){return pontas.indexOf(k)>=0;}).length;}
+  var max=todasAlt.reduce(function(m,o){return Math.max(m,quantas(o));},0);
+  return todasAlt.filter(function(o){return quantas(o)===max;});
+ }
+ function janelas(f){return f.direcoes.map(function(d){return b(d[0])+': '+esc(d[1].map(curto).join(' · '));}).join('<br>');}
+ function responderTipo(id){
+  var t=agoraRio(),f=fichaDe(id),tipo=nomeTipo(id);
+  return function(perguntou){
+   var certo=perguntou===tipo,html=p((certo?'Sim':'Não')+', a '+b(id)+' é '+b(tipo)+(tipo==='paradora'?': para em todas as estações do trajeto dela.':tipo==='expressa'?': para só em algumas estações.':'.'));
+   var chips=[chipParadas(id),chipFicha(id)];
+   if(tipo!=='paradora'){
+    var on=f.direcoes.filter(function(d){return abertaAgora(d[1],t);});
+    html+=p('Agora são '+t.hora+' ('+t.nome+'): '+(on.length?'ela está rodando no sentido '+on.map(function(d){return b(d[0]);}).join(' e ')+'.':'ela está fora do horário. Horários:<br>'+janelas(f)));
+   }else{
+    var alt=alternativas(id),rodando=[],paradasAlt=[];
+    alt.forEach(function(o){
+     var fo=fichaDe(o),on=fo.direcoes.map(function(d){var a=abertaAgora(d[1],t);return a?b(d[0])+(a.ate?' até '+a.ate:''):null;}).filter(Boolean);
+     if(on.length)rodando.push({id:o,on:on});else paradasAlt.push(o);
+    });
+    if(rodando.length){
+     html+=p('Agora são '+t.hora+' ('+t.nome+') e tem opção mais rápida rodando: '+rodando.map(function(r){return 'a '+nomeTipo(r.id)+' '+b(r.id)+' ('+r.on.join(' e ')+')';}).join('; ')+'. Ela para em menos estações, então vale se passar no seu ponto.');
+     chips=[chipParadas(rodando[0].id),chipFicha(rodando[0].id),chipFicha(id)];
+    }else if(paradasAlt.length){
+     html+=p('Agora são '+t.hora+' ('+t.nome+') e não há expressa desse trajeto rodando. A '+b(paradasAlt[0])+' roda em:<br>'+janelas(fichaDe(paradasAlt[0])));
+     chips=[chipParadas(paradasAlt[0]),chipFicha(id)];
+    }
+   }
+   html+='<p class="farma-source">Pelos horários cadastrados; não considera feriados nem a operação em tempo real.</p>';
+   return {id:'topic',html:html,chips:chips};
+  };
+ }
+ function responderPara(id,a){
+  var d=paradas[id],chaves=paradasDe(id).map(brtKey),nome=a.e.nome,k=a.e.k;
+  var outras=linhasBrtEm(a.e.modos.brt||[]).filter(function(o){return o!==id;});
+  var para=chaves.indexOf(k)>=0,completa=!!(d&&d.p&&d.p.length);
+  var html=para?p('Sim, a '+b(id)+' para em '+b(nome)+'.')
+   :completa?p('Não, a '+b(id)+' não para em '+b(nome)+'.'):p('Não tenho a lista completa de paradas da '+b(id)+', então não dá para confirmar '+b(nome)+'.');
+  if(!para){
+   html+=outras.length?p('Para ir a '+b(nome)+' de BRT, pegue: '+outras.map(function(o){return b(o)+' ('+nomeTipo(o)+')';}).join(', ')+'.'):p('Não há linha de BRT cadastrada nessa estação.');
+  }
+  if(k==='caju')html+=p('A estação Caju (Bonfim) funciona só de 00h às 04h.');
+  var chips=[chipParadas(id)].concat((para?[]:outras.slice(0,3)).map(chipFicha));
+  return {id:'topic',html:html,chips:chips};
+ }
+ function fichaComParadas(id){
+  var f=fichaDe(id);return {id:'topic',html:card(f).replace('<details class="ft-ficha-stops">','<details class="ft-ficha-stops" open>'),chips:[]};
+ }
+ // ---------- Contexto das últimas 5 mensagens (só na memória da aba) ----------
+ var janela=[],pendente=null;
+ function ultimo(campo){for(var i=janela.length-1;i>=0;i--)if(janela[i][campo])return janela[i][campo];return null;}
+ function temLinha(modo,num){return modo==='brt'?idsBrt().indexOf(num)>=0||num==='28':!!(MODAIS[modo]&&MODAIS[modo].linhas.some(function(l){return l.id===num;}));}
+ var ROTULO_MODO={brt:'BRT',metro:'Metrô',vlt:'VLT'};
+ function fichaDoModo(modo,num){
+  if(modo==='brt'){
+   if(/^8?28$/.test(num))return {id:'topic',html:aviso28(),chips:[]};
+   return {id:'topic',html:card(fichaDe(num)),chips:[]};
+  }
+  return {id:'topic',html:cartaoTrilho(modo,MODAIS[modo].linhas.find(function(l){return l.id===num;})),chips:[]};
+ }
+ var SOLTAS=/\b(e|agora|entao|mas|tambem|me|manda\w*|mostr\w*|ver|quero|queria|saber|sobre|a|o|as|os|da|do|de|na|no|em|linha|numero|ficha|qual|horarios?|funcionamento|por|favor|brt|metro|metrorio|vlt|servico|onibus)\b/g;
+ function conversa(raw){
+  var atual={},n=norm(raw).replace(/\bl ?(\d{1,3})\b/g,'linha $1');
+  var antes={modo:ultimo('modo'),linha:ultimo('linha'),estacao:ultimo('estacao')},esperando=pendente;
+  janela.push(atual);if(janela.length>5)janela.shift();
+  pendente=null;
+  if(n.split(' ').length>14||isPassengerQuery(n))return null;
+  var dito=/\bbrt\b/.test(n)?'brt':/\bmetro(rio)?\b/.test(n)?'metro':/\bvlt\b/.test(n)?'vlt':/\b(trem|trens|ramal|ramais)\b/.test(n)?'trem':null;
+  if(dito)atual.modo=dito;
+  var mNum=/\b(?:linha|brt|metro|vlt)\s*(?:numero\s*)?(esp0?1|\d{1,3})\b/.exec(n)||/\b(esp0?1|\d{1,3})\s+(?:do |da )?(?:brt|metro|vlt)\b/.exec(n)||/\b(?:a|da)\s+(esp0?1|\d{1,3})\b/.exec(n);
+  var num=mNum?idLinha(mNum[1]).replace(/^ESP0?1$/,'TIGxGIG'):null;
+  // "70 é paradora?" também vale sem a palavra linha.
+  var tipoPerg=/\b(paradora?|expressa?o?|semidiret[ao])\b/.exec(n);
+  if(!num&&(tipoPerg||/\bpara\b/.test(n))){var mm=/\b(\d{2,3})\b/.exec(n);if(mm&&temLinha('brt',mm[1]))num=mm[1];}
+  var outroModal=dito&&dito!=='brt';
+  if(num&&temLinha(dito||'brt',num)){atual.linha=num;if(!dito&&parseInt(num,10)>=10)atual.modo='brt';}
+  if(!/\b(o que|significa\w*|explique|defina|diferenca|como funciona)\b/.test(n)){
+   var alvo=num||( /\b(ela|essa|esse|ele|dela)\b/.test(n)||/^(e )?(e )?(paradora|expressa)\b/.test(n)?antes.linha:null);
+   var brtOk=alvo&&!outroModal&&alvo!=='28'&&temLinha('brt',alvo)&&(num||antes.modo==='brt');
+   var est=brtOk?acharEstacao(n.replace(/\bpara (na|no|em)\b/g,' ')):null;
+   if(brtOk&&tipoPerg){
+    atual.linha=alvo;atual.modo='brt';
+    var t=/parador/.test(tipoPerg[1])?'paradora':/semi/.test(tipoPerg[1])?'semidireta':'expressa';
+    return responderTipo(alvo)(t);
+   }
+   if(brtOk&&/\b(onde|qual|quais|que)\b/.test(n)&&/\b(param?|paradas?|estac\w*|pontos?|passa)\b/.test(n)&&!est){atual.linha=alvo;atual.modo='brt';return fichaComParadas(alvo);}
+   if(brtOk&&est&&/\b(para|passa\w*|vai)\b/.test(n)){atual.linha=alvo;atual.modo='brt';return responderPara(alvo,est);}
+  }
+  // Fichas de estação, inclusive a continuação "e no Fundão?".
+  var seguindo=!!antes.estacao&&/^(e|agora)\b/.test(n);
+  var fe=responderEstacao(raw,seguindo);
+  if(fe){atual.estacao=true;return fe;}
+  // Resposta à pergunta "L1 de onde?" ou "e no VLT?".
+  var soModo=/^(?:e |agora )?(?:(?:o|do|da|no|na) )?(metro|vlt|brt)(?: do rio)?$/.exec(n.replace(/[?!.]+$/,'').trim());
+  if(soModo){
+   var alvoN=esperando||antes.linha,m=soModo[1];
+   if(alvoN&&temLinha(m,alvoN)){atual.modo=m;atual.linha=alvoN;return fichaDoModo(m,alvoN);}
+  }
+  // Ramal citado só pelo nome, quando o assunto já era trem.
+  if(antes.modo==='trem'&&!dito){
+   var nome=n.replace(/\b(e|agora|o|a|de|do|da|para)\b/g,'').trim();
+   var x=NOMES_TREM.find(function(y){var r=y[1].exec(nome);return r&&r[0]===nome;});
+   if(x){atual.modo='trem';return {id:'topic',html:cartaoTrilho('trem',trens.find(function(l){return l.id===x[0];})),chips:[]};}
+  }
+  // Mensagem que é só a referência a uma linha: "46 do BRT", "L1", "e a 2?".
+  var resto=n.replace(SOLTAS,' ').replace(/[?!.,]/g,' ').replace(/\s+/g,' ').trim();
+  if(!/^(esp0?1|\d{1,3})$/.test(resto))return null;
+  num=resto.toUpperCase().replace(/^0(?=\d)/,'').replace(/^ESP0?1$/,'TIGxGIG');
+  var falouLinha=/\blinha\b/.test(n),modo=null;
+  if(dito&&dito!=='trem')modo=temLinha(dito,num)?dito:null;
+  else if(antes.modo&&antes.modo!=='trem'&&temLinha(antes.modo,num))modo=antes.modo;
+  else if(falouLinha){
+   var candidatos=['metro','vlt','brt'].filter(function(c){return temLinha(c,num);});
+   if(candidatos.length===1)modo=candidatos[0];
+   else if(candidatos.length){
+    pendente=num;atual.linha=num;
+    return {id:'topic',html:p(b('L'+num)+' de onde?'),chips:candidatos.map(function(c){return {label:ROTULO_MODO[c],q:ROTULO_MODO[c]};})};
+   }
+  }else if(antes.modo&&temLinha('brt',num)&&parseInt(num,10)>=10)modo='brt';
+  if(!modo)return null;
+  atual.modo=modo;atual.linha=num;
+  return fichaDoModo(modo,num);
+ }
+ function responderCedo(raw){
+  var c=conversa(raw);if(c)return c;
+  var r=responderCorredor(raw)||responder28(raw)||responderTrilho(raw);
+  if(r&&janela.length){var t=norm(raw),atual=janela[janela.length-1];if(!atual.modo)atual.modo=/\bramal|\btrem|\bextensao/.test(t)?'trem':/\bmetro/.test(t)?'metro':/\bvlt/.test(t)?'vlt':'brt';}
+  return r;
+ }
+ function limparContexto(){janela=[];pendente=null;}
  // ---------- Balão da estação ----------
  function horarioTexto(h){return h.map(function(x){return '<span><b>'+esc(x[0])+':</b> '+esc(x[1])+(x[2]?' (sentido '+esc(x[2])+')':'')+'</span>';}).join('');}
  var RELOGIO='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7v5.5l3.5 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
@@ -629,7 +906,7 @@ function horarioDoSentido(l,de,para){
  var previousResponder=typeof previous.responder==='function'?previous.responder:function(){return null;};
  function responderAmplo(raw){
   var n=norm(raw);
-  var trilho=responderCedo(raw);
+  var trilho=responderCorredor(raw)||responder28(raw)||responderTrilho(raw)||responderEstacao(raw);
   if(trilho){previousResponder(raw);return trilho;}
   if(isPassengerQuery(n))return previousResponder(raw);
   var own=responder(raw);
@@ -646,6 +923,10 @@ function horarioDoSentido(l,de,para){
  previous.responderFichaPDF=responder;
  previous.responderTrilho=responderTrilho;
  previous.responderCedo=responderCedo;
+ previous.cartaoEstacao=function(nome){var a=acharEstacao(norm(nome));return a?cartaoEstacao(a.e):null;};
+ previous.definirRelogio=function(f){relogio=f;};
+ var limparAntigo=previous.limparContexto;
+ previous.limparContexto=function(){if(limparAntigo)limparAntigo();limparContexto();ultimaLinhaOperacional=null;};
  previous.balaoEstacao=balaoHtml;
  previous.corredoresBrt=CORREDORES;
  previous.trilhos=MODAIS;

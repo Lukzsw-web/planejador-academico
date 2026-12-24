@@ -201,5 +201,28 @@ assert.ok(L.balaoEstacao('brt','General Olímpio','17').includes('</svg>04h–00
 assert.ok(L.balaoEstacao('brt','Terminal Santa Cruz','17').includes('</svg>24h</span>'));
 // Central -> destino: último trem.
 assert.match(L.responder('ramal japeri').html,/Último trem<\/p><ul><li><b>Seg–sex:<\/b> 23h01/);
+// Pedido de 24/12/2026 (tarde): paradora/expressa, "para em", fichas de estação, contexto e Caju.
+const cedo=q=>L.responderCedo(q),limpo=()=>L.limparContexto(),rotulo=r=>(/aria-label="([^"]+)"/.exec(r.html)||[])[1];
+L.definirRelogio(()=>new Date('2026-12-24T07:00:00-03:00'));
+limpo();assert.match(cedo('o 70 do BRT é paradora?').html,/Sim.*paradora.*expressa <strong>73<\/strong>/s);
+L.definirRelogio(()=>new Date('2026-12-24T12:00:00-03:00'));
+limpo();assert.match(cedo('70 do brt é paradora?').html,/não há expressa/);
+limpo();assert.equal(rotulo(cedo('qual estação a 73 para?')),'Ficha de funcionamento da linha 73');
+limpo();assert.match(cedo('a 73 para na baixa do sapateiro?').html,/não para.*60.*70/s);
+limpo();cedo('linha 31 do brt');assert.match(rotulo(cedo('46')),/linha 46/);
+limpo();cedo('metrô linha 1');assert.equal(rotulo(cedo('agora a linha 2')),'Metrô, Linha 2');
+limpo();assert.match(cedo('L1').html,/de onde/);assert.equal(rotulo(cedo('VLT')),'VLT, Linha 1');
+limpo();assert.equal(rotulo(cedo('L3')),'VLT, Linha 3');
+limpo();assert.equal(cedo('46'),null);
+limpo();cedo('linha 31 do brt');for(let i=0;i<5;i++)cedo('oi');assert.equal(cedo('46'),null);
+limpo();assert.equal(rotulo(cedo('ramal gramacho')),'Trem, Ramal Saracuruna');
+limpo();assert.equal(rotulo(cedo('quais linhas passam no terminal alvorada')),'Linhas em Terminal Alvorada');
+limpo();assert.equal(rotulo(cedo('linhas do galeão')),'Linhas em Estação Galeão');
+assert.ok(L.paradasPorLinha['60'].p.join('>').includes('Vasco da Gama>Caju (Bonfim)>INTO'));
+assert.ok(L.balaoEstacao('brt','Caju (Bonfim)','60').includes('00h–04h'));
+for(const n of ['Alvorada','Central do Brasil','Gentileza','Deodoro'])assert.ok(L.cartaoEstacao(n).length<24000,n);
+const D=require('./farmacia-dialogo.js');D.reset();D.completar('o que é farmacocinética?');
+assert.equal(D.completar('e farmacodinâmica?'),'o que é farmacodinâmica?');
+D.reset();D.completar('20% de 150');assert.equal(D.completar('e de 300?'),'20% de 300');assert.equal(D.completar('e aí?'),null);
 console.log('trens, metrô, VLT e integrações: aprovados.');
 console.log('fichas BRT: '+perguntas.length+' formulações e verificações adicionais aprovadas.');

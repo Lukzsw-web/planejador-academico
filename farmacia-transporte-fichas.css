@@ -182,3 +182,34 @@ html.dark #modal-farmacia .ft-balao{--b-fundo:#121315;--b-tinta:#dfe5e7;--b-suav
 #modal-farmacia .ft-ficha-direction .ft-ficha-ref{margin:0 0 4px;font-size:11px;font-weight:700;opacity:.75}
 #modal-farmacia .ft-legenda-item .ft-int-texto{flex:none;white-space:nowrap}
 html.dark #modal-farmacia .ft-ficha-card .ft-ficha-direction h3{color:#1f5438}
+
+/* Ficha da estação: um grupo por corredor ou linha, cada um na própria cor. */
+#modal-farmacia .ft-grupo[data-ft-cor="1C8FCD"]{--ficha-accent:#1C8FCD;--ficha-number-ink:#fff}
+#modal-farmacia .ft-grupo[data-ft-cor="EC6D24"]{--ficha-accent:#EC6D24;--ficha-number-ink:#fff}
+#modal-farmacia .ft-grupo[data-ft-cor="17A249"]{--ficha-accent:#17A249;--ficha-number-ink:#fff}
+#modal-farmacia .ft-grupo[data-ft-cor="AE252B"]{--ficha-accent:#AE252B;--ficha-number-ink:#fff}
+#modal-farmacia .ft-grupo[data-ft-cor="F7AB18"]{--ficha-accent:#F7AB18;--ficha-number-ink:#202020}
+#modal-farmacia .ft-grupo[data-ft-cor="C8102E"]{--ficha-accent:#C8102E;--ficha-number-ink:#fff}
+#modal-farmacia .ft-grupo[data-ft-cor="6A9E1F"]{--ficha-accent:#6A9E1F;--ficha-number-ink:#fff}
+#modal-farmacia .ft-grupo[data-ft-cor="1F7FC4"]{--ficha-accent:#1F7FC4;--ficha-number-ink:#fff}
+#modal-farmacia .ft-grupo[data-ft-cor="7CC4F2"]{--ficha-accent:#7CC4F2;--ficha-number-ink:#202020}
+#modal-farmacia .ft-grupo[data-ft-cor="4B1A7E"]{--ficha-accent:#4B1A7E;--ficha-number-ink:#fff}
+#modal-farmacia .ft-grupo[data-ft-cor="D9751A"],#modal-farmacia .ft-ficha-card[data-ft-cor="D9751A"]{--ficha-accent:#D9751A;--ficha-number-ink:#fff}
+#modal-farmacia .ft-grupo[data-ft-cor="B5A21A"],#modal-farmacia .ft-ficha-card[data-ft-cor="B5A21A"]{--ficha-accent:#B5A21A;--ficha-number-ink:#202020}
+#modal-farmacia .ft-grupo[data-ft-cor="F5C918"],#modal-farmacia .ft-ficha-card[data-ft-cor="F5C918"]{--ficha-accent:#F5C918;--ficha-number-ink:#202020}
+#modal-farmacia .ft-grupo[data-ft-cor="EB5900"],#modal-farmacia .ft-ficha-card[data-ft-cor="EB5900"]{--ficha-accent:#EB5900;--ficha-number-ink:#fff}
+#modal-farmacia .ft-grupo[data-ft-cor="30A64F"],#modal-farmacia .ft-ficha-card[data-ft-cor="30A64F"]{--ficha-accent:#30A64F;--ficha-number-ink:#fff}
+#modal-farmacia .ft-grupo[data-ft-cor="F2E300"],#modal-farmacia .ft-ficha-card[data-ft-cor="F2E300"]{--ficha-accent:#F2E300;--ficha-number-ink:#202020}
+#modal-farmacia .ft-grupo[data-ft-cor="005CB9"],#modal-farmacia .ft-ficha-card[data-ft-cor="005CB9"]{--ficha-accent:#005CB9;--ficha-number-ink:#fff}
+#modal-farmacia .ft-grupo[data-ft-cor="76BC21"],#modal-farmacia .ft-ficha-card[data-ft-cor="76BC21"]{--ficha-accent:#76BC21;--ficha-number-ink:#202020}
+#modal-farmacia .ft-grupo[data-ft-cor="F6BE00"],#modal-farmacia .ft-ficha-card[data-ft-cor="F6BE00"]{--ficha-accent:#F6BE00;--ficha-number-ink:#202020}
+#modal-farmacia .ft-grupo[data-ft-cor="FA7832"],#modal-farmacia .ft-ficha-card[data-ft-cor="FA7832"]{--ficha-accent:#FA7832;--ficha-number-ink:#202020}
+#modal-farmacia .ft-grupo[data-ft-cor="1F5438"],#modal-farmacia .ft-ficha-card[data-ft-cor="1F5438"]{--ficha-accent:#1F5438;--ficha-number-ink:#fff}
+#modal-farmacia .ft-grupo{margin-top:12px;min-width:0}
+#modal-farmacia .ft-ficha-card .ft-grupo>h3{margin:0 0 6px;padding:0 0 0 9px;border:0;border-left:4px solid var(--ficha-accent);color:#202124;font-size:12px;font-weight:800;line-height:1.3;text-align:left}
+html.dark #modal-farmacia .ft-ficha-card .ft-grupo>h3{color:#202124}
+#modal-farmacia .ft-estacao .ft-ficha-heading{background:var(--ficha-accent);color:var(--ficha-number-ink)}
+#modal-farmacia .ft-estacao .ft-grupo,#modal-farmacia .ft-estacao .ft-ficha-stops-note{position:relative;z-index:1}
+#modal-farmacia .ft-estacao .ft-caixa-num strong.is-longo{font-size:13px;line-height:1.15;overflow-wrap:normal;text-align:center}
+/* Sem os enfeites de canto: aqui eles ficavam atrás dos títulos dos grupos. */
+#modal-farmacia .ft-ficha-card.ft-estacao::before,#modal-farmacia .ft-ficha-card.ft-estacao::after{display:none}

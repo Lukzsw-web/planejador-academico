@@ -23,6 +23,7 @@
 
   var TTL_PEDIDOS = 6, TTL_MS = 30 * 60 * 1000;
   var mem = { pedidos: [], relato: null, n: 0 };
+  var janela = [];   // últimas 5 mensagens, já completadas
 
   function agora() { return Date.now(); }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -106,7 +107,44 @@
     var u = mem.pedidos[mem.pedidos.length - 1];
     if (u && u.n === mem.n) u.ok = !FALHA.test(sa(String(html || '').replace(/<[^>]+>/g, ' ')));
   }
-  function reset() { mem = { pedidos: [], relato: null, n: 0 }; }
+  function reset() { mem = { pedidos: [], relato: null, n: 0 }; janela = []; }
+
+  /* ---------- 2b. continuação curta: "e a farmacodinâmica?", "e de 300?", "e amanhã?" ----------
+   * Reescreve a mensagem usando o molde de uma das últimas 5. Só age quando ela começa com "e", "agora", "mas" ou "então";
+   * itens químicos (átomos, moléculas) continuam na elipse abaixo, que valida o item na base local. */
+  var DIA = /\b(hoje|amanh[ãa]|ontem|segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo)(-feira)?(?![a-zà-ÿ])/i;
+  var MOLDES = [
+    /^(o que (?:é|e|são|sao|significa) (?:a |o |as |os )?)(.+)$/i,
+    /^(.*\bpr[ée]-?requisitos? (?:de|do|da|para) )(.+)$/i,
+    /^(.*\b(?:quantos cr[ée]ditos|qual (?:a )?carga hor[áa]ria) (?:tem |vale |de |da |do )(?:a |o )?)(.+)$/i,
+    /^(.*\b(?:ementa|co-?requisitos?|per[íi]odo) (?:de |da |do )(?:a |o )?)(.+)$/i,
+    /^((?:me )?(?:explique|explica|defina|fale sobre|fala sobre) (?:a |o |as |os )?)(.+)$/i
+  ];
+  function seguir(q) {
+    var m = /^(?:e|agora|mas|ent[ãa]o)\s+(?:(?:a|o|as|os|de|da|do|para|pra|no|na)\s+)*(.+?)\s*[?!.]*$/i.exec(q);
+    if (!m) return null;
+    var item = m[1], ni = sa(item);
+    if (item.split(/\s+/).length > 4 || /\b(voce|vc|eu|como|que|qual|quando|onde|quem|por|agora|ai|obrigad\w*|valeu|tchau|sim|nao|isso|esse|essa)\b/.test(ni)) return null;
+    var numero = /^\d+(?:[.,]\d+)?%?$/.test(item), dia = new RegExp('^(?:' + DIA.source + ')$', 'i').test(item);
+    for (var i = janela.length - 1; i >= 0; i--) {
+      var antes = janela[i].replace(/\s*[?!.]+$/, '');
+      if (dia) { if (DIA.test(antes)) return antes.replace(DIA, item); continue; }
+      if (numero) {
+        var re = /(\bde\s+)\d+(?:[.,]\d+)?(?!.*\bde\s+\d)/i;
+        if (/\d%? de \d/i.test(antes)) return /%$/.test(item) ? antes.replace(/\d+(?:[.,]\d+)?%/, item) : antes.replace(re, '$1' + item);
+        continue;
+      }
+      if (achar(norm(item)).length && achar(norm(antes)).length) return null;   // elemento/composto: a elipse valida
+      for (var k = 0; k < MOLDES.length; k++) { var x = MOLDES[k].exec(antes); if (x) return x[1] + item + '?'; }
+    }
+    return null;
+  }
+  function completar(q) {
+    var novo = seguir(String(q || '').trim());
+    janela.push(novo || String(q || '').trim());
+    if (janela.length > 5) janela.shift();
+    return novo;
+  }
 
   /* ---------- 3. elipse: "agora o de ouro", "e a prata?", "faz o mesmo com o cobre" ---------- */
   var ENCHIMENTO = { agora: 1, e: 1, entao: 1, mas: 1, tambem: 1, ok: 1, beleza: 1, certo: 1, o: 1, a: 1, os: 1, as: 1, de: 1, do: 1, da: 1, dos: 1, das: 1, para: 1, pro: 1, com: 1, no: 1, na: 1, so: 1, se: 1, for: 1, fosse: 1, caso: 1, tipo: 1, um: 1, uma: 1, ai: 1, ja: 1, mais: 1 };
@@ -283,6 +321,6 @@
     return { html: p('Reconheci <strong>' + r + '</strong> (' + (e0.tipo === 'elemento' ? 'elemento químico' : 'substância') + '), mas não entendi o que você quer dele.') + p('Quer ver uma destas opções?'), chips: chips.slice(0, 3) };
   }
 
-  root.FarmaDialogo = { versao: '1.0.0', analisar: analisar, lembrar: lembrar, confirmar: confirmar, esclarecimento: esclarecimento, reset: reset, achar: function (t) { return achar(norm(t)); }, estado: function () { return { pedidos: mem.pedidos.length, relato: !!mem.relato, n: mem.n }; }, _norm: norm };
+  root.FarmaDialogo = { versao: '1.0.0', analisar: analisar, completar: completar, lembrar: lembrar, confirmar: confirmar, esclarecimento: esclarecimento, reset: reset, achar: function (t) { return achar(norm(t)); }, estado: function () { return { pedidos: mem.pedidos.length, relato: !!mem.relato, n: mem.n }; }, _norm: norm };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.FarmaDialogo;
 })(typeof window !== 'undefined' ? window : globalThis);
