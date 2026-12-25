@@ -240,6 +240,11 @@ limpa();assert.match(ask('quero ir para Marinha Mercante'),/estação ou termina
 L.definirRelogio(()=>new Date('2026-12-23T02:00:00-03:00'));
 limpa();assert.match(texto(ask('estou no fundão e quero ir até a marinha mercante')),/Fechadas agora \(abrem às 04h\): Marinha Mercante/);
 limpa();assert.doesNotMatch(texto(ask('estou em deodoro e quero ir até o jardim oceânico')),/Pegue (Trem|Metrô)/);
+// Menos trocas primeiro: com a 90 rodando, uma só; fora do horário dela, o aviso diz qual seria.
+L.definirRelogio(()=>new Date('2026-12-25T11:33:00-03:00'));
+limpa();assert.equal((ask('estou no fundão e quero ir até a marinha mercante').match(/ft-grupo ft-perna/g)||[]).length,2);
+L.definirRelogio(()=>new Date('2026-12-25T02:00:00-03:00'));
+limpa();assert.match(texto(ask('estou no fundão e quero ir até a marinha mercante')),/menos trocas, mas fora do horário agora: BRT 90, depois BRT 60 ou 70/);
 L.definirRelogio(()=>new Date());
 limpa();assert.match(texto(ask('a 70 para na estação Caju?')),/Não, a 70 não para/);assert.match(texto(ask('e a 60?')),/Sim, a 60 para.*das 04h à 00h/);
 for(const [m,l,e,c] of [['brt','10','Terminal Alvorada','transcarioca'],['brt','51','Terminal Recreio','transolimpica']])assert.ok(L.integracoesDe(m,l,e).some(x=>x.corredor===c),e);

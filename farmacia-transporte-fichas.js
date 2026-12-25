@@ -844,7 +844,8 @@ function horarioDoSentido(l,de,para){
   linhas.forEach(function(L,i){L.p.forEach(function(nome,j){var k=chaveNo(L.modo,nome);(paradasNo[k]||(paradasNo[k]=[])).push({i:i,j:j,nome:nome});});});
   function nos(e){var ks=[];Object.keys(e.modos).forEach(function(m){e.modos[m].forEach(function(n){var k=chaveNo(m,n);ks.push(k);vizinhosHub(m,n).forEach(function(v){ks.push(v);});});});return ks;}
   var alvo={};nos(para).forEach(function(k){alvo[k]=true;});
-  // Dijkstra sobre (linha, posição): parada custa 1, trocar de linha custa 8.
+  // Dijkstra sobre (linha, posição): primeiro o menor número de trocas; só depois, o de paradas.
+  var TROCA=10000;
   var fila=[],melhor={};
   function por(c,i,j,ant){var k=i+':'+j;if(melhor[k]!=null&&melhor[k]<=c)return;melhor[k]=c;fila.push({c:c,i:i,j:j,ant:ant});}
   nos(de).forEach(function(k){(paradasNo[k]||[]).forEach(function(s){por(0,s.i,s.j,null);});});
@@ -856,7 +857,7 @@ function horarioDoSentido(l,de,para){
    var custo=L.semLista?6:L.modo==='brt'&&corredorDaLinha(L.id)==='conexao'?2:1;
    if(x.j+1<L.p.length)por(x.c+custo,x.i,x.j+1,x);
    if(x.j>0)por(x.c+custo,x.i,x.j-1,x);
-   [k].concat(vizinhosHub(L.modo,nome)).forEach(function(v){(paradasNo[v]||[]).forEach(function(s){if(s.i!==x.i)por(x.c+8,s.i,s.j,x);});});
+   [k].concat(vizinhosHub(L.modo,nome)).forEach(function(v){(paradasNo[v]||[]).forEach(function(s){if(s.i!==x.i)por(x.c+TROCA,s.i,s.j,x);});});
   }
   return null;
  }
@@ -948,6 +949,9 @@ function horarioDoSentido(l,de,para){
   if(!passos)return {id:'topic',html:p('Não encontrei um caminho de '+b(de.nome)+' até '+b(para.nome)+' com os trajetos que tenho cadastrados.'),chips:[]};
   var legs=trechos(passos,linhas);
   if(!legs.length)return {id:'topic',html:p(b(de.nome)+' e '+b(para.nome)+' são integradas: dá para trocar a pé.'),chips:[]};
+  // Se uma linha fora do horário faria o caminho com menos trocas, avisa qual é.
+  var todas=rede(false),ideal=caminho(de,para,todas),menos=ideal?trechos(ideal,todas):[];
+  if(menos.length&&menos.length<legs.length)avisos.push('Há um caminho com menos trocas, mas fora do horário agora: '+menos.map(nomeOpcoes).join(', depois ')+'.');
   var fechadas=fechadasAgora(legs.reduce(function(a,l){return l.modo==='brt'?a.concat(l.seg[0],l.seg[l.seg.length-1]):a;},[]));
   if(fechadas.length)avisos.push('Fechadas agora (abrem às 04h): '+fechadas.join(', ')+'.');
   var t=agoraRio();avisos.push('Calculado às '+t.hora+' ('+t.nome+'), sem considerar feriados.');
