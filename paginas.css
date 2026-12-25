@@ -884,7 +884,6 @@ html.photo-crop-open, html.photo-crop-open body { overflow: hidden !important; }
 .pc-zoom svg { flex: 0 0 auto; width: 18px; height: 18px; opacity: .85; }
 .pc-range { flex: 1 1 auto; min-width: 0; height: 32px; accent-color: #fff; touch-action: pan-x; }
 
-
 /* Editor das anotações: barra de formatação, lista com quadradinhos e imagens */
 .rt { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .rt-bar { display: flex; align-items: center; gap: 2px; padding: .25rem 0 .45rem; border-bottom: 1px solid var(--pa-line); margin-bottom: .45rem; }
@@ -916,7 +915,6 @@ html.dark .rt-body .ck[data-done="1"]::before { background-image: url("data:imag
 .ag-imgs { display: block; margin-top: .3rem; font-size: .76rem; font-weight: 700; color: var(--pa-muted); }
 .jwk-note .rt { flex: 0 1 auto; }
 .jwk-note .rt-body { min-height: 8.5rem; max-height: 38dvh; }
-
 
 /* =========================================================
    v0.6.3 — sem piscadas: raiz da página no mesmo fundo do app e telas certas desde o primeiro quadro
@@ -1119,21 +1117,15 @@ html #text-cond-progress, html #planner-selected-credits, html #planner-selected
 html .subject-meta-text, html .unlock-chip { font-variant-numeric: tabular-nums; }
 
 /* Ícone + rótulo formam um bloco centrado na altura do item. O "(beta)" da FarmacIA pendura abaixo do rótulo, sem empurrar o ícone. */
-html .bottom-liquid-nav .bottom-nav-item { justify-content: center; padding-top: 0; padding-bottom: 0; }
-html .bottom-liquid-nav .bottom-nav-item .bottom-nav-text { min-height: 0; position: relative; }
-html .bottom-liquid-nav .bottom-nav-item .bottom-nav-text > :not(.bottom-nav-label) { position: absolute; left: 0; right: 0; top: 100%; text-align: center; white-space: nowrap; }
+
 html #accordions-container .subject-card .unlock-chip, html #text-cond-meta { font-size: .6875rem; }
 html #home-page #text-cond-meta, html .coreq-button { font-size: .6875rem !important; }
 
 /* Dock: rótulos de 9,4px (antes 8,8px). O ativo é mais largo (negrito) e "Configurações" a 11px encosta na borda em 390px; 9,4px é o maior que cabe em 360px sem cortar. */
-html .bottom-liquid-nav { --dl: .59rem; }
-html .bottom-liquid-nav .bottom-nav-label { font-size: min(calc(var(--dl) * var(--dock-scale, 1)), 17cqw) !important; }
-html .bottom-liquid-nav .bottom-nav-beta { font-size: min(calc(.625rem * var(--dock-scale, 1)), 17cqw); }
 
 /* Anel de foco só para quem usa teclado: foco aberto por código (tutorial, menus) não acende o anel para quem toca ou clica */
 html.sem-teclado { --pa-focus: 0 0 0 0 transparent; }
 html.sem-teclado :focus-visible { outline-color: transparent !important; }
-
 
 /* ===== Agenda central: seleção sem piscar (v. Selecao) ===== */
 /* O balão é o alvo do toque longo: sem seleção de texto nem menu do sistema, que no Android piscam por cima da marcação. */
@@ -1642,7 +1634,6 @@ html.no-anim .pq-check.is-anim path, html.no-anim .pq-check.is-anim circle { ani
 @keyframes rxHalo { 0%, 48% { opacity: 0; transform: scale(.3); } 58% { opacity: .55; transform: scale(1.12); } 100% { opacity: .38; transform: scale(1); } }
 @keyframes rxDrops { 0%, 49% { opacity: 0; transform: scale(.2); } 60% { opacity: 1; transform: scale(1.15); } 100% { opacity: 1; transform: scale(1); } }
 @keyframes rxDrip { 0%, 58% { transform: scaleY(0); opacity: 0; } 62% { opacity: 1; } 100% { transform: scaleY(1); opacity: 1; } }
-
 
 /* Comunicados: e-mails em vermelho discreto e links externos em azul. */
 .cp-email-link {

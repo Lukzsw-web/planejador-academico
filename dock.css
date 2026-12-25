@@ -1,0 +1,91 @@
+/* =========================================================
+   Barra Dock — fonte única do visual da navegação inferior.
+   Só ícones; a aba ativa abre espaço para o nome. Fundo translúcido desfocado, sem sombra.
+   Preferências do usuário (configuracoes.js): --dock-radius, --dock-scale, --dock-lift.
+   A largura de cada nome (--lw) é medida em navegacao.js.
+   Sem !important de propósito: farmacia.css precisa poder esconder a barra.
+   ========================================================= */
+:root { --dock-ease: cubic-bezier(.22, .8, .24, 1); --dock-time: .28s; }
+
+.bottom-liquid-nav {
+  position: fixed; z-index: 90; left: 50%; transform: translateX(-50%);
+  bottom: var(--dock-bottom);
+  box-sizing: border-box; width: min(calc(100% - 1.5rem), 520px); padding: 6px;
+  border: 1px solid color-mix(in srgb, var(--pa-ink) 9%, transparent);
+  border-radius: var(--dock-radius);
+  background: color-mix(in srgb, var(--pa-surface) 94%, transparent);
+  transition: opacity .18s ease, transform .22s ease;
+}
+/* Só fica translúcida onde o desfoque existe; sem ele o conteúdo atrás atrapalharia a leitura. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bottom-liquid-nav {
+    background: color-mix(in srgb, var(--pa-surface) 68%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(1.7); backdrop-filter: blur(14px) saturate(1.7);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .bottom-liquid-nav { background: var(--pa-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (min-width: 768px) { .bottom-liquid-nav { bottom: max(16px, var(--dock-bottom)); } }
+
+.bottom-liquid-nav-inner { display: flex; align-items: stretch; }
+
+html .bottom-liquid-nav .bottom-nav-item {
+  flex: 1 1 auto; min-width: 0; min-height: calc(52px * var(--dock-scale, 1));
+  display: flex; align-items: center; justify-content: center;
+  margin: 0; padding: 0; border: 0; box-shadow: none; overflow: hidden;
+  border-radius: max(8px, calc(var(--dock-radius) - 6px));
+  background: transparent; color: var(--pa-muted);
+  font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--dock-time) ease, color var(--dock-time) ease;
+}
+html .bottom-liquid-nav .bottom-nav-item.active { background: var(--pa-primary-soft); color: var(--pa-primary-strong); }
+html.dark .bottom-liquid-nav .bottom-nav-item.active { background: #254337; color: #d4e9dc; }
+html .bottom-liquid-nav .bottom-nav-item:focus-visible { outline: 2px solid var(--pa-primary); outline-offset: -2px; }
+@media (hover: hover) {
+  html .bottom-liquid-nav .bottom-nav-item:not(.active):hover { color: var(--pa-ink); }
+}
+
+.bottom-nav-icon {
+  display: grid; place-items: center; flex: 0 0 auto;
+  width: min(calc(24px * var(--dock-scale, 1)), 7.8vw); aspect-ratio: 1;
+  transition: transform .12s ease;
+}
+.bottom-nav-icon svg { width: 100%; height: 100%; }
+.bottom-nav-item:active .bottom-nav-icon { transform: scale(.88); }
+
+/* O nome: fechado nas abas inativas, abre até a largura medida na ativa. */
+.bottom-nav-reveal {
+  display: block; overflow: hidden; max-width: 0; margin-left: 0; opacity: 0;
+  transition: max-width var(--dock-time) var(--dock-ease), margin-left var(--dock-time) var(--dock-ease), opacity .12s ease;
+}
+.bottom-nav-item.active .bottom-nav-reveal {
+  max-width: var(--lw, 8em); margin-left: 7px; opacity: 1;
+  transition: max-width var(--dock-time) var(--dock-ease), margin-left var(--dock-time) var(--dock-ease), opacity .2s ease .08s;
+}
+.bottom-nav-reveal > * {
+  display: block; width: max-content; white-space: nowrap; text-align: left;
+  font-size: min(calc(.8rem * var(--dock-scale, 1)), 3.6vw); font-weight: 700; line-height: 1.15;
+}
+.bottom-nav-text > .bottom-nav-label { display: block; }
+.bottom-nav-beta { display: block; font-size: .72em; font-weight: 700; line-height: 1; opacity: .75; }
+
+/* Antes da primeira medição, na troca de tema e com animações desligadas: estado final direto. */
+.bottom-liquid-nav:not(.dock-ready) *,
+html.theme-switching .bottom-liquid-nav, html.theme-switching .bottom-liquid-nav *,
+html.no-anim .bottom-liquid-nav * { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .bottom-liquid-nav * { transition: none !important; } }
+
+/* ---------- Prévia em Configurações → Barra Dock ---------- */
+.dockpref-stage .dockpref-dock {
+  display: flex; gap: 0; padding: 6px; box-shadow: none; border-radius: var(--dock-radius);
+  border: 1px solid color-mix(in srgb, var(--pa-ink) 9%, transparent);
+  background: var(--pa-surface);
+}
+.dockpref-stage .dockpref-dock-item { flex: 1 1 auto; flex-direction: row; gap: 0; min-width: 0; min-height: calc(52px * var(--dock-scale, 1)); }
+.dockpref-stage .dockpref-dock-item svg { flex: 0 0 auto; width: min(calc(24px * var(--dock-scale, 1)), 7vw); height: min(calc(24px * var(--dock-scale, 1)), 7vw); }
+.dockpref-stage .dockpref-dock-item:not(.is-active) :is(span, em) { display: none; }
+.dockpref-stage .dockpref-dock-item.is-active span { margin-left: 7px; font-size: min(calc(.8rem * var(--dock-scale, 1)), 3.4vw); }
+.dockpref-stage .dockpref-beta { display: none; }
+/* O avatar padrão da prévia não herda as regras de .bottom-nav-avatar: sem isto saía preto (invisível no modo escuro). */
+.dockpref-stage .dockpref-dock-item svg[viewBox="0 0 96 96"] { fill: currentColor; }

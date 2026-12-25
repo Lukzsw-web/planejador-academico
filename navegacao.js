@@ -1011,3 +1011,23 @@ else { initNavDrawer(); initNavHandle(); }
     check();
   });
 })();
+
+
+// Dock: a aba ativa abre espaço para o próprio nome. A largura real de cada nome vai em --lw (dock.css), e é
+// remedida quando muda o idioma, a fonte termina de carregar ou o tamanho da barra é ajustado.
+(function syncDockLabels() {
+  const nav = document.getElementById('bottom-nav');
+  if (!nav) return;
+  const names = nav.querySelectorAll('.bottom-nav-reveal > *');
+  const measure = name => {
+    const width = Math.ceil(name.getBoundingClientRect().width);
+    if (width) name.closest('.bottom-nav-item').style.setProperty('--lw', width + 'px');
+  };
+  names.forEach(measure);
+  if (window.ResizeObserver) {
+    const observer = new ResizeObserver(entries => entries.forEach(entry => measure(entry.target)));
+    names.forEach(name => observer.observe(name));
+  }
+  // Só depois do primeiro quadro: ao abrir o app a barra aparece pronta, sem animar.
+  requestAnimationFrame(() => requestAnimationFrame(() => nav.classList.add('dock-ready')));
+})();

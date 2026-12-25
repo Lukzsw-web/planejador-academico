@@ -47,6 +47,7 @@
   <link rel="stylesheet" href="folhas.css?v=20261212-1">
   <link rel="stylesheet" href="calendario.css">
   <link rel="stylesheet" href="perfil.css">
+  <link rel="stylesheet" href="dock.css">
 </head>
 <body class="bg-gray-50 text-gray-800 dark:bg-darkBg dark:text-gray-200 font-sans antialiased selection:bg-yellowTheme-500 selection:text-white transition-colors duration-200">
   
@@ -180,7 +181,7 @@
           </svg>
           <svg class="ico-f" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3" fill="currentColor" stroke="currentColor"></rect><path d="M7.5 8h9M7.5 12h5M7.5 16h3M16 12.5v4M14 14.5h4" fill="none" stroke="var(--ico-cut)"></path></svg>
         </span>
-        <span class="bottom-nav-label">Planejador</span>
+        <span class="bottom-nav-reveal"><span class="bottom-nav-label">Planejador</span></span>
       </button>
 
       <button id="bottom-nav-planner" class="bottom-nav-item" type="button" role="tab" onclick="openBottomPlanner()" aria-label="O que puxar?" aria-selected="false" aria-controls="modal-planner">
@@ -192,7 +193,7 @@
           </svg>
           <svg class="ico-f" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2z" fill="currentColor" stroke="currentColor"></path><rect x="9" y="3" width="6" height="4" rx="1.5" fill="currentColor" stroke="currentColor"></rect><path d="M9 12h6M9 16h6M7.5 12h.01M7.5 16h.01" fill="none" stroke="var(--ico-cut)"></path></svg>
         </span>
-        <span class="bottom-nav-label">O que puxar?</span>
+        <span class="bottom-nav-reveal"><span class="bottom-nav-label">O que puxar?</span></span>
       </button>
 
       <button id="bottom-nav-farmacia" class="bottom-nav-item" type="button" role="tab" onclick="openBottomFarmacia()" aria-label="FarmacIA" aria-selected="false" aria-controls="modal-farmacia">
@@ -204,7 +205,7 @@
           </svg>
           <svg class="ico-f" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3.5h13v5.2a6.5 6.5 0 0 1-13 0z" fill="currentColor" stroke="currentColor"></path><path d="M12 15.2V19M8.2 20.5h7.6" fill="none" stroke="currentColor"></path></svg>
         </span>
-        <span class="bottom-nav-text"><span class="bottom-nav-label">FarmacIA</span><span class="bottom-nav-beta" data-no-i18n>(beta)</span></span>
+        <span class="bottom-nav-reveal"><span class="bottom-nav-text"><span class="bottom-nav-label">FarmacIA</span><span class="bottom-nav-beta" data-no-i18n>(beta)</span></span></span>
       </button>
 
       <button id="bottom-nav-comunicados" class="bottom-nav-item" type="button" role="tab" onclick="openBottomComunicados()" aria-label="Comunicados" aria-selected="false" aria-controls="modal-comunicados">
@@ -216,12 +217,12 @@
           </svg>
           <svg class="ico-f" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.2v3.6a1 1 0 0 0 1 1h2.3l5.2 3.9a.6.6 0 0 0 1-.5V5.8a.6.6 0 0 0-1-.5L6.8 9.2H4.5a1 1 0 0 0-1 1z" fill="currentColor" stroke="currentColor"></path><path d="M16.6 9.2a4 4 0 0 1 0 5.6M19.2 6.6a7.7 7.7 0 0 1 0 10.8" fill="none" stroke="currentColor"></path></svg>
         </span>
-        <span class="bottom-nav-label">Comunicados</span>
+        <span class="bottom-nav-reveal"><span class="bottom-nav-label">Comunicados</span></span>
       </button>
 
       <button id="bottom-nav-perfil" class="bottom-nav-item" type="button" role="tab" onclick="openBottomPerfil()" aria-label="Perfil" aria-selected="false" aria-controls="modal-perfil">
         <span class="bottom-nav-icon" aria-hidden="true"><span class="profile-avatar bottom-nav-avatar"><svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="36" r="15"></circle><path d="M17 88c2-17 14-26 31-26s29 9 31 26z"></path></svg></span></span>
-        <span class="bottom-nav-label">Perfil</span>
+        <span class="bottom-nav-reveal"><span class="bottom-nav-label">Perfil</span></span>
       </button>
     </div>
   </nav>

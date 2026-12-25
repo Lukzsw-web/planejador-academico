@@ -728,7 +728,7 @@ html.theme-switching .bottom-tab-page {
 }
 @media (max-width: 640px) {
   body { padding-bottom: calc(98px + env(safe-area-inset-bottom)); }
-  .bottom-nav-label { font-weight: 800; }
+  
 }
 /* =========================================================
    ONE UI-INSPIRED POLISH — Planejador Acadêmico
@@ -847,8 +847,7 @@ button:not(:disabled):active {
   transition-duration: .12s !important;
 }
 /* Acessibilidade: respeita quem desativa movimento. */
-@media (prefers-reduced-motion: reduce) {
-}
+
 @media (max-width: 640px) {
   #home-page > header {
     min-height: 205px !important;
@@ -1721,24 +1720,14 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea {
   #accordions-container details { border-radius: 11px !important; }
   #accordions-container details > summary { min-height: 56px !important; padding: .85rem .9rem !important; font-size: .9rem !important; }
   #accordions-container .accordion-content button { padding: .65rem .7rem !important; }
-  .bottom-liquid-nav {
-    width: calc(100% - 1rem) !important;
-    max-width: 480px !important;
-    bottom: max(8px, env(safe-area-inset-bottom)) !important;
-    border-radius: 12px !important;
-    padding: 4px !important;
-  }
-  .bottom-nav-item { min-height: 50px !important; border-radius: 9px !important; }
-  .bottom-nav-icon { width: 19px !important; height: 19px !important; }
-  .bottom-nav-label { font-size: .59rem !important; }
+
   .site-footer { margin-bottom: 6.3rem !important; padding-inline: .25rem !important; }
   .modal-overlay { padding: .65rem !important; }
   .modal-overlay .modal-content:not(.info-modal-content):not(.choice-info-modal),
   .info-modal-content, .choice-info-modal { max-height: calc(100dvh - 1.3rem) !important; overflow-y: auto !important; border-radius: 12px !important; }
 }
 @media (max-width: 370px) {
-  .bottom-nav-label { font-size: .54rem !important; }
-  .bottom-nav-item { padding-inline: 1px !important; }
+
   .dashboard-panel .grid.grid-cols-2 .text-xl { font-size: 1rem !important; }
   #text-cond-meta-container { justify-content: flex-start !important; }
 }
@@ -2111,7 +2100,7 @@ body { padding-bottom: calc(98px + env(safe-area-inset-bottom) + var(--dock-lift
    v1.8.7 — configuração "Barra Dock": arredondamento, tamanho, altura e ordem.
    As variáveis abaixo só mudam quando o usuário ajusta (atributos no <html>).
    ========================================================= */
-:root { --dock-scale: 1; --dock-radius: 12px; }
+:root { --dock-scale: 1; --dock-radius: 36px; }
 :root {
   --dock-clear: calc(8.5rem + env(safe-area-inset-bottom) + var(--dock-lift) + (var(--dock-scale) - 1) * 62px);
 }
@@ -2192,61 +2181,7 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
    Barra mantida como navegação principal, agora integrada ao
    visual sólido dos painéis do aplicativo.
    ========================================================= */
-.bottom-liquid-nav {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 90;
-}
-.bottom-liquid-nav::before { content: none; }
-.bottom-liquid-nav-inner {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  align-items: stretch;
-  gap: 2px;
-}
-.bottom-nav-item {
-  min-width: 0;
-  border: 0;
-  padding: 6px 4px 5px;
-  background: transparent;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font: inherit;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.bottom-nav-icon {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  transition: transform .18s ease;
-}
-.bottom-nav-icon svg { width: 100%; height: 100%; }
-.bottom-nav-item.active .bottom-nav-icon { transform: translateY(-1px); }
-.bottom-nav-label {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  line-height: 1.1;
-}
-html.theme-switching .bottom-liquid-nav,
-html.theme-switching .bottom-nav-item { transition: none !important; }
-@media (max-width: 390px) {
-  .bottom-nav-item {   padding-inline: 2px; }
-  .bottom-nav-icon { width: 22px; height: 22px; }
-  .bottom-nav-label { font-size: .57rem; }
-}
-@media (min-width: 768px) {
-  .bottom-liquid-nav { bottom: 16px; }
-  .bottom-nav-item { min-height: 60px; }
-  .bottom-nav-icon { width: 25px; height: 25px; }
-  .bottom-nav-label { font-size: .66rem; }
-}
+
 .home-tab-page.bottom-tab-current,
 .bottom-tab-page.bottom-tab-current {
   pointer-events: auto !important;
@@ -2275,61 +2210,9 @@ html.theme-switching .bottom-nav-item { transition: none !important; }
   .bottom-tab-page .modal-content { padding-bottom: 130px !important; }
 }
 /* Indicador ativo da barra: cápsula sólida no padrão One UI. */
-.bottom-nav-item.active {
-  position: relative;
-  isolation: auto;
-  overflow: hidden;
-}
+
 /* Barra inferior: mesma linguagem dos painéis, sem efeito de vidro. */
-.bottom-nav-item {
-  transition: background-color .16s ease, color .16s ease, transform .12s ease !important;
-}
-.bottom-nav-item:active {
-  transform: scale(.97) !important;
-}
-.dark .bottom-nav-item { color: #a6aab2 !important; }
-.dark .bottom-nav-item:hover {
-  background: #25272c !important;
-  color: #e5e7eb !important;
-}
-@media (max-width: 390px) {
-  .bottom-liquid-nav {
-    width: 94vw !important;
-    padding: 4px !important;
-    border-radius: 12px !important;
-  }
-  .bottom-nav-item {
-    min-height: 53px !important;
-    border-radius: 12px !important;
-  }
-}
-.bottom-liquid-nav {
-  width: min(92vw, 520px) !important;
-  bottom: max(14px, env(safe-area-inset-bottom)) !important;
-  padding: 5px !important;
-  border: 1px solid var(--pa-line) !important;
-  border-radius: 12px !important;
-  background: var(--pa-surface) !important;
-  box-shadow: 0 8px 26px rgba(20, 44, 34, .15) !important;
-  backdrop-filter: none !important;
-}
-.bottom-nav-item {
-  min-height: 54px !important;
-  border-radius: 10px !important;
-  gap: 4px !important;
-  color: var(--pa-muted) !important;
-  font-weight: 650 !important;
-}
-.bottom-nav-item:hover { background: var(--pa-surface-soft) !important; color: var(--pa-ink) !important; }
-.bottom-nav-item.active {
-  color: var(--pa-primary-strong) !important;
-  background: var(--pa-primary-soft) !important;
-  box-shadow: inset 0 0 0 1px rgba(36, 86, 75, .07) !important;
-}
-.dark .bottom-nav-item.active { color: #d4e9dc !important; background: #254337 !important; }
-.bottom-nav-icon { width: 21px !important; height: 21px !important; }
-.bottom-nav-label { font-size: .66rem !important; font-weight: 700 !important; letter-spacing: 0 !important; }
-.dark .bottom-liquid-nav { background: var(--pa-surface) !important; border-color: var(--pa-line) !important; box-shadow: 0 10px 30px rgba(0,0,0,.3) !important; }
+
 /* Telas secundárias e diálogos compartilham o mesmo sistema de superfícies. */
 .bottom-tab-page { color: var(--pa-ink); }
 .bottom-tab-page h2, .bottom-tab-page h3 { letter-spacing: -.025em; }
@@ -2337,33 +2220,7 @@ html.theme-switching .bottom-nav-item { transition: none !important; }
    Ajustes finais — dock médio, ícone de informação, foco das
    buscas e respiro da aba de contatos.
    ========================================================= */
-.bottom-liquid-nav {
-  width: min(94vw, 560px) !important;
-  padding: 6px !important;
-  border-radius: 12px !important;
-}
-.bottom-nav-item {
-  min-height: 64px !important;
-  gap: 5px !important;
-  border-radius: 12px !important;
-}
-.bottom-nav-icon { width: 26px !important; height: 26px !important; }
-.bottom-nav-label { font-size: .72rem !important; font-weight: 700 !important; }
-@media (max-width: 640px) {
-  .bottom-liquid-nav {
-    width: calc(100% - 1rem) !important;
-    max-width: 520px !important;
-    padding: 5px !important;
-    border-radius: 12px !important;
-  }
-  .bottom-nav-item { min-height: 60px !important; border-radius: 12px !important; }
-  .bottom-nav-icon { width: 24px !important; height: 24px !important; }
-  .bottom-nav-label { font-size: .66rem !important; }
-}
-@media (max-width: 370px) {
-  .bottom-nav-icon { width: 22px !important; height: 22px !important; }
-  .bottom-nav-label { font-size: .58rem !important; }
-}
+
 /* Causa do vazio no topo: a classe scale-95 (propriedade `scale`) encolhia a página
    toda a partir do centro. Nas abas ela precisa ficar neutra. */
 .bottom-tab-page .modal-content { scale: none !important; }
@@ -2371,55 +2228,9 @@ html.theme-switching .bottom-nav-item { transition: none !important; }
 .tab-title-row { display: flex; align-items: center; gap: 12px; margin-bottom: .45rem; }
 .tab-title-row .tab-title-icon { width: 40px; height: 40px; display: grid; place-items: center; padding: 0 !important; }
 /* A dock nasce com altura 0,0 cm (configurável em Configurações → Aparência → Barra Dock → Altura). */
-.bottom-liquid-nav {
-  bottom: var(--dock-bottom) !important;
-  width: min(94vw, 560px) !important;
-  padding: 6px !important;
-  border-radius: 12px !important;
-}
-.bottom-liquid-nav-inner { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 1px !important; }
-.bottom-nav-item {
-  min-height: 62px !important;
-  border-radius: 12px !important;
-  padding-inline: 1px !important;
-  gap: 4px !important;
-}
-.bottom-nav-icon { width: 24px !important; height: 24px !important; }
-.bottom-nav-label { font-size: .64rem !important; letter-spacing: -.01em !important; }
-@media (max-width: 640px) {
-  .bottom-liquid-nav { width: calc(100% - 1rem) !important; max-width: 520px !important; padding: 5px !important; border-radius: 12px !important; }
-  .bottom-nav-item { min-height: 58px !important; border-radius: 12px !important; }
-  .bottom-nav-icon { width: 23px !important; height: 23px !important; }
-  .bottom-nav-label { font-size: .6rem !important; }
-}
-@media (max-width: 390px) {
-  .bottom-liquid-nav { width: calc(100% - .75rem) !important; padding: 4px !important; border-radius: 12px !important; }
-  .bottom-nav-item { min-height: 54px !important; border-radius: 12px !important; }
-  .bottom-nav-icon { width: 21px !important; height: 21px !important; }
-  .bottom-nav-label { font-size: .55rem !important; }
-}
-@media (max-width: 340px) {
-  .bottom-nav-label { font-size: .5rem !important; }
-}
-@media (min-width: 768px) {
-  .bottom-liquid-nav { bottom: max(16px, var(--dock-bottom)) !important; }
-}
+
 .bottom-tab-page .modal-content { padding-bottom: calc(120px + var(--dock-lift)) !important; }
-.bottom-liquid-nav { transition: opacity .18s ease, transform .22s ease; }
-@media (max-width: 390px) { .bottom-nav-item { min-height: 58px !important; } }
-html[data-dock-radius] .bottom-liquid-nav { border-radius: var(--dock-radius) !important; }
-html[data-dock-radius] .bottom-nav-item { border-radius: max(8px, calc(var(--dock-radius) - 6px)) !important; }
-html[data-dock-size] .bottom-nav-item { min-height: calc(62px * var(--dock-scale)) !important; }
-html[data-dock-size] .bottom-nav-icon { width: calc(24px * var(--dock-scale)) !important; height: calc(24px * var(--dock-scale)) !important; }
-html[data-dock-size] .bottom-nav-label { font-size: calc(.64rem * var(--dock-scale)) !important; }
-@media (max-width: 640px) {
-  html[data-dock-size] .bottom-nav-item { min-height: calc(58px * var(--dock-scale)) !important; }
-  html[data-dock-size] .bottom-nav-icon { width: calc(23px * var(--dock-scale)) !important; height: calc(23px * var(--dock-scale)) !important; }
-  html[data-dock-size] .bottom-nav-label { font-size: calc(.6rem * var(--dock-scale)) !important; }
-}
-@media (max-width: 390px) {
-  html[data-dock-size] .bottom-nav-label { font-size: calc(.55rem * var(--dock-scale)) !important; }
-}
+
 /* ---------- Tela de ajustes da dock ---------- */
 .dockpref-stage {
   padding: 1.1rem .9rem; background: var(--pa-surface-soft); border-bottom: 1px solid var(--pa-line);
@@ -2474,8 +2285,7 @@ html[data-dock-size] .bottom-nav-label { font-size: calc(.64rem * var(--dock-sca
 .dockpref-item-label { flex: 1; min-width: 0; font-weight: 700; font-size: .92rem; color: var(--pa-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dockpref-move { display: inline-flex; gap: .1rem; }
 /* "(beta)" sob o nome da FarmacIA na dock */
-.bottom-nav-beta { display: block; margin-top: -3px; font-size: .5rem; font-weight: 700; line-height: 1; text-align: center; opacity: .75; letter-spacing: .01em; }
-.bottom-nav-text { display: flex; flex-direction: column; align-items: center; }
+
 .dockpref-beta { font-style: normal; font-size: calc(.5rem * var(--dock-scale)); font-weight: 700; line-height: 1; margin-top: -3px; opacity: .75; }
 .dockpref-slider input[type="range"]::-webkit-slider-runnable-track { height: 2px; border-radius: 0; background: var(--pa-muted); opacity: .6; }
 .dockpref-slider input[type="range"]::-moz-range-track { height: 2px; border-radius: 0; background: var(--pa-muted); opacity: .6; }
@@ -2486,16 +2296,6 @@ html[data-dock-size] .bottom-nav-label { font-size: calc(.64rem * var(--dock-sca
 /* =========================================================
    v1.9.5: dock — ícones e rótulos nunca passam do espaço do próprio botão
    ========================================================= */
-.bottom-liquid-nav { --dl: .64rem; --di: 24px; }
-@media (max-width: 640px) { .bottom-liquid-nav { --dl: .6rem; --di: 23px; } }
-@media (max-width: 390px) { .bottom-liquid-nav { --dl: .55rem; --di: 21px; } }
-@media (max-width: 340px) { .bottom-liquid-nav { --dl: .5rem; } }
-.bottom-liquid-nav .bottom-nav-item { container-type: inline-size; overflow: hidden; }
-html .bottom-liquid-nav .bottom-nav-label { font-size: min(calc(var(--dl) * var(--dock-scale, 1)), 13cqw) !important; text-overflow: clip; }
-html .bottom-liquid-nav .bottom-nav-icon { width: min(calc(var(--di) * var(--dock-scale, 1)), 40cqw) !important; height: min(calc(var(--di) * var(--dock-scale, 1)), 40cqw) !important; }
-html .bottom-liquid-nav .bottom-nav-beta { font-size: min(calc(.5rem * var(--dock-scale, 1)), 11cqw); }
-html .bottom-liquid-nav .bottom-nav-beta { margin-top: 1px; line-height: 1; }
-html .bottom-liquid-nav .bottom-nav-text { gap: 0; }
 
 /* Zoom por pinça: libera o arrasto horizontal e vertical nas telas (o padrão pan-y só é útil sem zoom,
    para o gesto de trocar de aba). Ver isPageZoomed() em navegacao.js. */
@@ -2725,7 +2525,6 @@ html.dark .nav-handle { color: #cfe2d7; }
 html.nav-open .nav-handle, html.pa-zoomed .nav-handle { opacity: 0; pointer-events: none; }
 html.no-anim .nav-handle-grip { animation: none; }
 @media (prefers-reduced-motion: reduce) { .nav-handle-grip { animation: none; } }
-
 
 /* =========================================================
    Sanfonas de matérias (aba Planejador): cartões mais compactos.

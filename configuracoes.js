@@ -202,7 +202,7 @@ const DOCK_KEY = 'planejador_dock_v1';
 const DOCK_DEFAULT_ORDER = ['home-page', 'modal-planner', 'modal-farmacia', 'modal-comunicados', 'modal-perfil'];
 const dockIds = () => bottomTabIds.filter(id => id !== 'modal-settings');   // Configurações fica no trilho, mas não na dock
 const DOCK_LIMITS = { radius: [8, 36], size: [85, 120], lift: [0, 40] };
-const DOCK_RADIUS_DEFAULT = 12;
+const DOCK_RADIUS_DEFAULT = 36;
 const DOCK_GRIP = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
 const DOCK_UP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>';
 const DOCK_DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
