@@ -66,8 +66,7 @@
  paradas["91"]={"p": ["Del Castilho – Nova América", "Saída 5 da Linha Amarela", "Saída 7 - Linha Amarela (sentido Av. Brasil)", "Rua Dona Isabel, 106", "Avenida Nova York, 98", "Avenida Teixeira de Castro, 58 | Guanabara / Bonsucesso F.C.", "Avenida Teixeira de Castro, 122", "Avenida Teixeira de Castro, 102", "Avenida Teixeira de Castro, 304", "Terminal Fundão (Aroldo Melodia) - Plataforma Externa A, sentido Ilha", "Av. Brigadeiro Trompowski - Entrada da Ilha", "Estrada do Galeão - Base Aérea", "Estrada do Galeão | Prefeitura Aeronáutica/Peixaria", "Estrada do Galeão - Direng", "Estrada do Galeão, 4591", "Estrada do Galeão, 4015-4089", "Estrada do Galeão, 3361-3589", "Estrada do Galeão | Casa Show (Ilha)", "Rua Luís Belart, 110-192", "Rua Cambaúba, 529-653", "Rua Cambaúba, 740", "Rua Gaspar Magalhães, 551", "Rua Cambaúba, 1258", "Rua Cambaúba, 1554", "Rua Uçá, 107", "Praça Jerusalém", "Praia da Bica, 8", "Praia da Bica, 435", "Praia da Bica, 572", "Praia da Bica, 788", "Rua Ipiru, 291", "Estrada da Bica, 380-398", "Estrada da Bica, 575", "Estrada do Rio Jequiá, 1674", "Estrada do Rio Jequiá, 582", "Estrada do Rio Jequiá, 1216", "Estrada do Rio Jequiá, 551-729", "Estrada do Rio Jequiá, 148", "Estrada do Rio Jequiá, 34a", "Estrada do Rio Jequiá, 2-160", "Terminal da Ribeira", "Rua Fernandes da Fonseca, 80-100", "Praça do Zumbi", "Praia do Zumbi, 122", "Praia das Pitangueiras, 2-92", "Praia das Pitangueiras, 280-368", "Praia das Pitangueiras, 32-102", "Praia da Bandeira, 211", "Rua Capitão Barbosa, 257", "Rua Capitão Barbosa, 534-614", "Rua Mareante, 1-53", "Praça Poeta Manuel Bandeira (Estação das Barcas)", "Avenida Paranapuã, 1861", "Avenida Paranapuã, 1609", "Avenida Paranapuã, 1371b", "Avenida Paranapuã, 937 | Conselho Tutelar", "Avenida Paranapuã, 811-851", "Avenida Paranapuã, 471", "Avenida Paranapuã, 251", "Praça Calcutá", "Rua Comendador Bastos, 99-129", "Rua Comendador Bastos, 330", "Rua Comendador Bastos, 580-676", "Bananal"], "n": "c", "t": "Trajeto transcrito da captura do Moovit enviada em 23/12/2026.", "i": 0};
  paradas["95"]={"p": ["Aeroporto do Galeão (Área de Apoio)", "Rua D (Área de Apoio)", "Rua A (Área de Apoio)", "Rua I (Área de Apoio)", "Galeão - Terminal 1 | Portão E", "Galeão - Terminal 2 (Desembarque)", "Base Aérea do Galeão", "Estrada do Galeão - Base Aérea", "Av. Brigadeiro Trompowski - Saída da Ilha", "Av. Brigadeiro Trompowski - 2ª Força Aérea", "Terminal Fundão (Aroldo Melodia) - Plataforma Externa B, sentido Av. Brasil / Linha Vermelha", "Hospital do Fundão", "Saída da Ilha", "Avenida Brasil | Passarela BRT - Rubens Vaz", "Rua Teixeira Ribeiro, 258", "Avenida Teixeira de Castro, 304", "Rua Barreiros, 277", "Rua Barreiros, 450", "Rua João Romariz, 179", "Rua Cardoso de Morais, 533", "Rua Cardoso de Morais, 487", "Rua Cardoso de Morais, 337", "Rua Cardoso de Morais, 193 | Largo de Bonsucesso", "Rua Cardoso de Morais, 125", "Rua Cardoso de Morais, 71", "Bonsucesso (ponto final)", "Saída 7 - Linha Amarela (sentido Barra)", "Passarela do Metrô Nova América / Del Castilho", "Del Castilho – Nova América"], "n": "c", "t": "Trajeto transcrito da captura do Moovit enviada em 23/12/2026.", "i": 0};
  // Caju (Bonfim), informada em 24/12/2026: entre Vasco da Gama e INTO, atendida só pela 60.
- (function(){var p=paradas['60'].p;if(p.indexOf('Caju (Bonfim)')<0)p.splice(p.indexOf('INTO'),0,'Caju (Bonfim)');
-  paradas['60'].t=(paradas['60'].t?paradas['60'].t+' ':'')+'A estação Caju (Bonfim) funciona só de 00h às 04h.';})();
+ (function(){var p=paradas['60'].p;if(p.indexOf('Caju (Bonfim)')<0)p.splice(p.indexOf('INTO'),0,'Caju (Bonfim)');})();
  function norm(s){
   var n=String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();
   var abrevs={ql:'qual',hr:'horario',hrs:'horarios',h:'hora',func:'funcionamento',funcion:'funcionamento',q:'que',p:'para', hj:'hoje',amanh:'amanha',sab:'sabado',dom:'domingo',seg:'segunda',ter:'terca',qua:'quarta',qui:'quinta',sex:'sexta',onib:'onibus'};
@@ -174,14 +173,16 @@
  // ---------- Horário próprio de cada estação (informado em 24/12/2026) ----------
  // Trem: abertura e fechamento em [úteis, sábados/feriados, domingos] (fichas do site da TrensRJ).
  var EST_TREM={"Central do Brasil":["03h50–22h50","04h55–21h20","05h45–20h30"],"Praça da Bandeira":["03h55–22h55","05h35–21h55","05h50–22h00"],"São Cristóvão":["04h00–23h25","05h00–21h50","05h50–22h00"],"Maracanã":["04h00–23h25","05h00–21h50","05h50–22h00"],"Deodoro":["04h30–23h25","05h00–22h00","05h20–21h25"],"Marechal Hermes":["04h25–23h25","05h00–22h00","05h20–21h30"],"Prefeito Bento Ribeiro":["04h20–23h25","05h05–21h55","05h20–21h30"],"Oswaldo Cruz":["04h20–23h20","05h15–21h55","05h40–21h05"],"Madureira":["04h20–23h20","05h10–21h50","05h30–21h35"],"Cascadura":["04h20–23h20","05h10–21h50","05h30–21h40"],"Quintino":["04h15–23h15","05h10–21h50","05h35–21h40"],"Piedade":["04h15–23h15","05h15–21h45","05h35–21h40"],"Engenho de Dentro":["04h15–23h10","05h15–21h45","05h35–21h45"],"Engenho Novo":["04h10–23h15","05h20–21h40","05h40–21h50"],"Méier":["04h10–23h15","05h15–21h40","05h40–21h45"],"Riachuelo":["04h05–23h20","05h20–21h45","05h45–21h55"],"Sampaio":["04h05–23h15","05h20–21h45","05h45–21h50"],"Santa Cruz":["03h30–22h00","04h00–22h15","04h40–19h45"],"Paciência":["03h45–00h00","04h20–22h35","04h45–21h45"],"Tancredo Neves":["03h45–00h00","04h15–22h35","04h45–21h45"],"Cosmos":["03h45–23h50","04h20–22h30","04h45–21h40"],"Inhoaíba":["04h00–23h50","04h30–22h30","04h45–21h35"],"Campo Grande":["04h00–23h40","04h30–22h20","05h00–21h30"],"Augusto Vasconcelos":["04h00–23h40","04h40–22h20","05h00–21h30"],"Santíssimo":["04h00–23h40","04h40–22h15","05h00–21h25"],"Bangu":["04h15–23h30","04h45–22h10","05h15–21h15"],"Senador Camará":["04h15–23h30","04h40–22h10","05h15–21h20"],"Realengo":["04h15–23h20","04h50–22h05","05h15–21h10"],"Vila Militar":["04h30–23h20","05h00–21h55","05h30–21h10"],"Guilherme da Silveira":["04h15–23h30","04h45–22h05","05h15–21h15"],"Mocidade/Padre Miguel":["04h00–23h30","05h00–22h00","05h30–21h00"],"Benjamim do Monte":["04h00–23h50","04h30–22h25","05h00–21h35"],"Magalhães Bastos":["04h30–23h20","04h50–22h00","05h30–21h10"],"Japeri":["03h15–21h50","04h00–20h20","04h15–20h30"],"Engenheiro Pedreira":["03h45–00h20","04h00–22h50","04h30–22h00"],"Queimados":["04h00–00h10","04h15–22h45","04h30–21h50"],"Nova Iguaçu":["04h15–23h55","04h30–22h25","04h45–21h35"],"Comendador Soares":["04h00–00h00","04h30–22h30","04h45–21h40"],"Mesquita":["04h15–23h50","04h30–22h20","05h00–21h30"],"Nilópolis":["04h15–23h45","04h45–22h15","05h00–21h25"],"Edson Passos":["04h15–23h45","04h30–22h20","05h00–21h25"],"Presidente Juscelino":["04h15–23h50","04h30–22h25","05h00–21h30"],"Anchieta":["04h30–23h40","04h45–22h10","05h00–21h20"],"Olinda":["04h30–23h40","04h45–22h10","05h15–21h20"],"Austin":["04h00–00h05","04h15–22h35","04h45–21h45"],"Belford Roxo":["04h15–21h20","05h40–19h00","05h45–16h35"],"Agostinho Porto":["04h40–21h50","06h10–19h50","06h00–18h00"],"Vila Rosali":["04h45–22h00","06h15–19h50","06h00–18h00"],"Pavuna/São João de Meriti":["04h40–22h00","06h15–19h45","06h00–17h55"],"Coelho da Rocha":["04h35–22h00","06h00–19h50","06h00–18h00"],"Barros Filho":["04h45–22h00","06h15–19h40","06h00–17h50"],"Costa Barros":["04h45–21h50","06h15–19h40","06h00–17h55"],"Honório Gurgel":["04h50–21h50","06h15–19h40","06h15–17h45"],"Rocha Miranda":["05h00–21h50","06h10–19h40","06h15–17h45"],"Cavalcanti":["05h00–21h50","06h00–19h40","06h15–17h40"],"Mercadão de Madureira":["05h00–21h50","06h10–19h45","06h15–17h40"],"Pilares":["04h45–22h00","06h00–19h40","06h30–17h35"],"Del Castilho":["04h45–22h00","06h00–19h45","06h30–17h30"],"Jacarezinho":["04h40–21h50","05h50–19h40","06h30–17h25"],"Tomás Coelho":["04h45–22h00","06h00–19h40","06h15–17h35"],"Saracuruna":["03h50–21h50","04h15–20h35","04h50–19h15"],"Gramacho":["04h10–22h10","04h30–21h05","05h10–21h00"],"Duque de Caxias":["04h15–23h05","04h40–21h00","05h20–20h50"],"Jardim Primavera":["03h55–23h30","04h15–21h20","05h00–21h15"],"Campos Elíseos":["04h00–23h25","04h25–21h15","05h05–21h10"],"Corte 8":["04h15–23h15","04h35–21h15","05h20–21h00"],"Cordovil":["04h30–23h00","04h50–21h10","05h30–20h40"],"Parada de Lucas":["04h30–23h00","04h45–21h05","05h30–20h45"],"Vigário Geral":["04h25–23h05","",""],"Brás de Pina":["04h30–22h55","04h50–21h10","05h30–20h40"],"Penha Circular":["04h30–22h55","04h50–21h15","05h35–20h40"],"Penha":["04h30–22h50","04h55–21h15","05h35–20h35"],"Olaria":["04h40–22h50","04h55–21h15","05h35–20h35"],"Ramos":["04h45–22h45","05h00–21h15","05h30–20h30"],"Bonsucesso":["04h45–22h45","05h05–21h20","05h40–20h30"],"Manguinhos":["04h40–22h45","05h05–21h25","05h45–20h25"],"Triagem":["04h40–22h45","05h05–21h25","05h45–20h25"],"Vila Inhomirim":["04h30–20h15","04h45–17h15","04h45–18h15"],"Piabetá":["05h00–21h00","05h17–17h55","05h17–18h28"],"Fragoso":["04h30–22h15","04h45–19h15","04h45–20h30"],"Imbariê":["05h00–21h00","05h20–18h20","05h20–18h30"],"Manoel Belo":["05h00–21h00","05h00–18h00","05h00–18h10"],"Morabi":["05h00–21h10","05h20–18h20","05h30–18h30"],"Parada Angélica":["05h00–21h00","05h00–18h00","05h00–18h10"],"Guapimirim":["03h40–16h45","04h00–17h00","04h40–17h40"],"Magé":["04h00–23h59","",""],"Citrolândia":["04h00–23h59","",""],"Jardim Guapimirim":["04h00–23h59","",""],"Jardim Nova Marília":["04h00–23h59","",""],"Parada Bananal":["03h50–19h30","04h00–21h30","04h50–21h30"],"Parada Modelo":["03h50–19h40","04h00–21h20","04h55–21h30"],"Parada Ideal":["04h00–20h00","04h10–21h10","05h00–21h15"],"Parque Estrela":["05h00–20h15","05h20–20h00","06h00–20h15"],"Jororó":["04h10–20h05","04h30–21h00","05h10–21h00"],"Iriri":["04h40–20h30","04h45–20h35","03h30–20h40"],"Paracambi":["03h15–21h35","04h15–20h00","04h45–20h05"],"Lages":["03h15–21h30","04h30–20h00","05h00–20h05"]};
- var EST_BRT_24=["Terminal Santa Cruz","Terminal Curral Falso","Santa Veridiana","Terminal Pingo d'Água","Terminal Magarça","Terminal Mato Alto","Ilha de Guaratiba","Pontal","Recreio Shopping","Guiomar Novaes","Gláucio Gil","Salvador Allende","Terminal Recreio","Terminal Jardim Oceânico","Vicente de Carvalho","Praça do Carmo","Mercadão","Praça Seca","Ipase","Tanque","Taquara","Merck","Vila Sapê","Praça do Bandolim","Curicica","Via Parque","Lourenço Jorge","Terminal Fundão","Terminal Deodoro","Vila Militar","Marechal Fontenelle","Boíuna","Colônia","Leila Diniz","Asa Branca","Morro do Outeiro","Riocentro","Ilha Pura","Tapebuias","Terminal Centro Olímpico","Terminal Margaridas","Irajá","Jardim Guadalupe","Fazenda Botafogo","Guadalupe","Mercado São Sebastião","Lobo Júnior","Piscinão de Ramos","Rubens Vaz","Baixa do Sapateiro","Fiocruz","Vasco da Gama"];
- var EST_BRT_04=["General Olímpio","Gastão Rangel","Cajueiros","Vendas de Varanda","Embrapa","CTEX","Dom Bosco","Notre Dame","Recanto das Garças","Gilka Machado","Nova Barra","Bemvindo de Novaes","Guignard","Gelson Fonseca","Pontões","Pedra de Itaúna","Interlagos","Golf Olímpico","Rio Mar","Santa Mônica Jardins","Américas Park","Novo Leblon","Bosque da Barra","Aerotown","Barra Shopping","Parque das Rosas","Ricardo Marinho","Riviera","Afrânio Costa","Paulo Malta Rezende","Bosque Marapendi","Marambaia","Vaz Lobo","Vila Queiroz","Otaviano","Campinho","Pinto Teles","Capitão Menezes","Aracy Cabral","André Rocha","Santa Efigênia","Divina Providência","Recanto das Palmeiras","Arroio Pavuna","Pedro Taques","Vila Kosmos","Guaporé","Penha","Ibiapina","Cardoso de Moraes","Santa Luzia","Maré","Pedro Corrêa","Rio 2","Rede Sarah","Centro Metropolitano","Aeroporto de Jacarepaguá","Pe. João Cribbin","Terminal Sulacap","Outeiro Santo","Ventura","Minha Praia","Olof Palme","Catedral do Recreio","Vigário Geral","Cidade Alta","Marinha Mercante","Hospital de Bonsucesso","Benfica","INTO","Terminal Gentileza"];
+ // Funcionamento pelo Mapa do Sistema de BRT (Prefeitura/Mobi Rio): bolinha vazada = 24h; cheia = 04h–00h.
+ var EST_BRT_24=["Terminal Santa Cruz","Gastão Rangel","Terminal Curral Falso","Santa Veridiana","Terminal Pingo d'Água","Magarça","Terminal Mato Alto","Ilha de Guaratiba","Pontal","Recreio Shopping","Guiomar Novaes","Gláucio Gil","Salvador Allende","Terminal Recreio","Pontões / Barra Sul","Riomar","Novo Leblon","Terminal Alvorada","Barra Shopping","Parque das Rosas","Riviera","Afrânio Costa","Bosque Marapendi","Terminal Jardim Oceânico","Cesarão I","Cesarão III","Cesarinho","Santa Eugênia","Cosmos","Vilar Carioca","São Jorge","Pina Rangel","Cândido Magalhães","Prefeito Alim Pedro","Terminal Campo Grande","Lourenço Jorge","Via Parque","Rio 2","Curicica","Praça do Bandolim","Vila Sapê","Merck","Taquara","Tanque","Ipase","Praça Seca","Campinho","Madureira (Manaceia)","Terminal Paulo da Portela","Mercadão","Vicente de Carvalho","Praça do Carmo","Pastor José Santos","Penha","Penha 1","Penha 2","Olaria","Santa Luzia","Terminal Fundão","Terminal Deodoro","Vila Militar","Magalhães Bastos","Marechal Fontenelle","Boiúna","Colônia","Leila Diniz","Asa Branca","Morro do Outeiro","Terminal Centro Olímpico","Riocentro","Ilha Pura","Tapebuias","Guadalupe","Jardim Guadalupe","Fazenda Botafogo","Irajá","Terminal Margaridas","Vigário Geral","Mercado São Sebastião","Lobo Júnior","Piscinão de Ramos","Rubens Vaz","Baixa do Sapateiro","Fiocruz","Vasco da Gama","Terminal Gentileza","Ítalo Del Cima","Senador Vasconcelos","Rochinha Almir Dutton","Joaquim Magalhães","Jardim Oriental","Nova Esperança","Nossa Senhora de Fátima","Ivan Pessoa","Torre","Coqueiros","Vila Kennedy","Quafá","Catiri","Vigilante Fortunato","Mocidade","Jardim Água Branca","Batan","Marechal Alencastro","Nazaré","Terminal Bangu - Buraco do Faim","Praça das Juras","IAPI Padre Miguel","Perebebui","Albert Schweitzer","Marechal Modestino","Fundação Leão XIII | Conjunto Fumacê","Jardim Monte Alegre"];
+ var EST_BRT_04=["General Olímpio","Cajueiros","Vendas de Varanda","Embrapa","CTEX","Dom Bosco","Notre Dame","Recanto das Garças","Gilka Machado","Nova Barra","Benvindo de Novaes","Guignard","Gelson Fonseca","Pedra de Itaúna","Interlagos","Golfe Olímpico","Santa Mônica Jardins","Américas Park","Bosque da Barra","Ricardo Marinho","Paulo Malta Rezende","Cesarão II","Vila Paciência","Três Pontes","31 de Outubro","Júlia Miguel","Parque São Paulo","Icurana","Inhoaíba","Ana Gonzaga","Parque Esperança","Aeroporto de Jacarepaguá","Centro Metropolitano","Rede Sarah","Pedro Correia","Arroio Pavuna","Recanto das Palmeiras","Divina Providência","Santa Efigênia","André Rocha","Aracy Cabral","Capitão Menezes","Pinto Teles","Otaviano","Vila Queiroz","Vaz Lobo","Marambaia","Vila Kosmos","Pedro Taques","Guaporé","Ibiapina","Cardoso de Moraes","Maré","Padre João Cribbin","Terminal Sulacap","Outeiro Santo","Ventura","Minha Praia","Olof Palme","Catedral do Recreio","Parque Olímpico","Cidade Alta","Marinha Mercante","Hospital de Bonsucesso","Benfica","Caju","INTO"];
  // Último trem saindo da Central para o destino: [úteis, sábados/feriados, domingos].
  var ULTIMO={japeri:['23h01','21h29','20h38'],'santa-cruz':['22h46','21h14','20h18'],'belford-roxo':['21h21','19h09','17h20'],saracuruna:['22h38','20h29','20h21']};
  var DIAS=['Seg–sex','Sáb e feriados','Domingo'];
  var chavesBrt=null;
+ var GALEAO='I 04h–00h · II 24h';
  function horarioBrt(nome){
-  if(!chavesBrt){chavesBrt={caju:'00h–04h'};EST_BRT_04.forEach(function(n){chavesBrt[brtKey(n)]='04h–00h';});EST_BRT_24.forEach(function(n){chavesBrt[brtKey(n)]='24h';});}
+  if(!chavesBrt){chavesBrt={galeao:GALEAO};EST_BRT_04.forEach(function(n){chavesBrt[brtKey(n)]='04h–00h';});EST_BRT_24.forEach(function(n){chavesBrt[brtKey(n)]='24h';});}
   var k=brtKey(nome);
   if(chavesBrt[k])return chavesBrt[k];
   return /^penha [12]$/.test(k)?chavesBrt.penha:null;
@@ -213,12 +214,12 @@
   {trem:['Santa Cruz'],brt:['Terminal Santa Cruz']},
   {trem:['Campo Grande'],brt:['Terminal Campo Grande']},
   {trem:['Deodoro'],brt:['Terminal Deodoro']},
-  {trem:['Madureira'],brt:['Madureira (Manaceia)']},
-  {trem:['Mercadão de Madureira'],brt:['Mercadão']},
+  {trem:['Madureira'],brt:['Madureira (Manaceia)','Terminal Paulo da Portela']},
+  {brt:['Morro do Outeiro','Terminal Centro Olímpico']},
   {trem:['Penha'],brt:['Penha','Penha 1','Penha 2'],linhas:['42','43','46','80']},
   {trem:['Olaria'],brt:['Olaria']},
   // Sem estação homônima cadastrada: só o corredor que atende o local.
-  {trem:['Paciência'],corredor:['transoeste']},{trem:['Cosmos'],brt:['Cosmos']},{trem:['Inhoaíba'],brt:['Inhoaíba (Parque Oeste)']},
+  {trem:['Paciência'],brt:['Santa Eugênia']},
   {trem:['Magalhães Bastos'],brt:['Magalhães Bastos'],corredor:['transolimpica']},{trem:['Vila Militar'],brt:['Vila Militar'],corredor:['transolimpica']},
   {trem:['Ramos'],linhas:['42','80']}
  ];
@@ -234,11 +235,12 @@
   if(/aroldo melodia|^terminal fundao/.test(n))return 'fundao';
   if(/^galeao|^aeroporto internacional/.test(n))return 'galeao';
   if(/rubens vaz/.test(n))return 'rubens vaz';
+  if(/^vigario geral/.test(n))return 'vigario geral';
   if(/del castilho/.test(n))return 'del castilho';
   if(/manaceia/.test(n))return 'manaceia';
   if(/^caju\b/.test(n))return 'caju';
   var apelidos=[[/alvorada/,'alvorada'],[/curral falso/,'curral falso'],[/^terminal deodoro/,'deodoro'],[/c?h?ribbin/,'joao cribbin'],[/magalhaes bastos/,'magalhaes bastos'],
-   [/^barra ?shopping/,'barra shopping'],[/^boiuna/,'boiuna'],[/^colonia\b/,'colonia'],[/^afranio costa/,'afranio costa'],[/^inhoaiba/,'inhoaiba'],[/^terminal do recreio$/,'recreio'],
+   [/^barra ?shopping/,'barra shopping'],[/^boiuna/,'boiuna'],[/^colonia\b/,'colonia'],[/^afranio costa/,'afranio costa'],[/^inhoaiba/,'inhoaiba'],[/^pedro corr/,'pedro correa'],[/^terminal do recreio$/,'recreio'],
    [/^terminal taquara/,'taquara'],[/brt curicica/,'curicica']];
   for(var i=0;i<apelidos.length;i++)if(apelidos[i][0].test(n))return apelidos[i][1];
   return n.replace(/\bterminal\b/g,'').replace(/ buraco do faim$/,'').trim();
@@ -288,7 +290,8 @@
   });
   var proprio=modo==='brt'?corredorDaLinha(linhaId):null;
   var chaves=linhasNaEstacao(modo,estacao).map(corredorDaLinha).concat(h&&h.corredor||[]);
-  var achados=ORDEM_CORREDORES.filter(function(k){return k!==proprio&&chaves.indexOf(k)>=0;});
+  var fixo={alvorada:'transcarioca',recreio:'transolimpica'}[brtKey(estacao)]||null;
+  var achados=ORDEM_CORREDORES.filter(function(k){return k===fixo||(k!==proprio&&chaves.indexOf(k)>=0);});
   achados.forEach(function(k){out.push({modo:'brt',linha:null,corredor:k});});
   if(modo!=='brt'&&!achados.length&&h&&(h.brt||(h.tambem&&h.tambem.indexOf('brt')>=0)))out.push({modo:'brt',linha:null,corredor:null});
   return out;
@@ -367,8 +370,7 @@
  // Sanfona de estações, igual para todos os modais.
  function sanfonaHtml(rotulo,estacoes,t,notas){
   return '<details class="ft-ficha-stops"'+(estacoes.length<=14?' open':'')+'><summary><span>'+rotulo+'</span><b>'+estacoes.length+'</b></summary>'+
-   '<p class="ft-ficha-stops-dir">'+esc(estacoes[0])+' → '+esc(estacoes[estacoes.length-1])+'</p>'+t.ol+t.legenda+
-   (notas?'<p class="ft-ficha-stops-note">'+esc(notas)+'</p>':'')+'</details>';
+   '<p class="ft-ficha-stops-dir">'+esc(estacoes[0])+' → '+esc(estacoes[estacoes.length-1])+'</p>'+t.ol+t.legenda+'</details>';
  }
  // Mesma ficha do BRT: faixa com o nome da linha pela cor, bloco do número (ou do ramal) e os dois sentidos.
  function cartaoTrilho(modo,l){
@@ -575,16 +577,11 @@ function horarioDoSentido(l,de,para){
   if(!grupos.length)return null;
   var unica=grupos.every(function(g){return g.cor===grupos[0].cor;}),cor=unica?grupos[0].cor:'#1F5438';
   var tinta=unica&&(cor==='#F7AB18'||grupos[0].escuro)?'#202020':'#fff';
-  var modos=['trem','metro','vlt','brt'].filter(function(m){return ls[m].length;});
-  var notas=['Toque em uma linha para abrir a ficha completa.'];
-  if(e.k==='caju')notas.push('A estação Caju (Bonfim) funciona só de 00h às 04h.');
-  if(modos.length>1&&!ls.hub)notas.push('Os modais acima têm estações com este nome, sem integração confirmada entre elas.');
   var titulo=tituloEstacao(e);
   return '<article class="ft-ficha-card ft-quadro ft-estacao" data-ft-cor="'+cor.slice(1)+'" style="--ficha-accent:'+cor+';--ficha-number-ink:'+tinta+'" aria-label="'+esc('Linhas em '+titulo)+'">'+
    '<header class="ft-ficha-top"><div class="ft-ficha-heading"><span>FUNCIONAMENTO</span></div></header>'+
    '<div class="ft-ficha-corridor">'+esc(titulo)+'</div>'+
-   grupos.map(function(g){return '<section class="ft-grupo" data-ft-cor="'+g.cor.slice(1)+'"><h3>'+esc(g.rotulo)+'</h3><div class="ft-caixas">'+g.html+'</div></section>';}).join('')+
-   '<p class="ft-ficha-stops-note">'+esc(notas.join(' '))+'</p></article>';
+   grupos.map(function(g){return '<section class="ft-grupo" data-ft-cor="'+g.cor.slice(1)+'"><h3>'+esc(g.rotulo)+'</h3><div class="ft-caixas">'+g.html+'</div></section>';}).join('')+'</article>';
  }
  var RUIDO_ESTACAO=/\b(quais|qual|que|sao|linhas?|onibus|passa\w*|param?|para|tem|atende\w*|no|na|em|da|do|de|dos|das|o|a|os|as|estac(ao|oes)|terminal|brt|metro|trem|trens|vlt|me|mostr\w*|manda\w*|ver|quero|queria|saber|sobre|pela|pelo|por|favor|la|aqui|e|agora|integr\w*|todas|ficha|horarios?)\b/g;
  function responderEstacao(raw,continuacao){
@@ -688,7 +685,8 @@ function horarioDoSentido(l,de,para){
   if(!para){
    html+=outras.length?p('Para ir a '+b(nome)+' de BRT, pegue: '+outras.map(function(o){return b(o)+' ('+nomeTipo(o)+')';}).join(', ')+'.'):p('Não há linha de BRT cadastrada nessa estação.');
   }
-  if(k==='caju')html+=p('A estação Caju (Bonfim) funciona só de 00h às 04h.');
+  var hora=horarioBrt(nome);
+  if(hora)html+=p(hora===GALEAO?'No Galeão, o Tom Jobim I funciona das 04h à 00h e o II, 24h.':'A estação '+b(nome)+(hora==='24h'?' funciona 24h.':' funciona das 04h à 00h.'));
   var chips=[chipParadas(id)].concat((para?[]:outras.slice(0,3)).map(chipFicha));
   return {id:'topic',html:html,chips:chips};
  }
@@ -710,7 +708,7 @@ function horarioDoSentido(l,de,para){
  var SOLTAS=/\b(e|agora|entao|mas|tambem|me|manda\w*|mostr\w*|ver|quero|queria|saber|sobre|a|o|as|os|da|do|de|na|no|em|linha|numero|ficha|qual|horarios?|funcionamento|por|favor|brt|metro|metrorio|vlt|servico|onibus)\b/g;
  function conversa(raw){
   var atual={},n=norm(raw).replace(/\bl ?(\d{1,3})\b/g,'linha $1');
-  var antes={modo:ultimo('modo'),linha:ultimo('linha'),estacao:ultimo('estacao')},esperando=pendente;
+  var antes={modo:ultimo('modo'),linha:ultimo('linha'),estacao:ultimo('estacao'),perg:ultimo('perg')},esperando=pendente;
   janela.push(atual);if(janela.length>5)janela.shift();
   pendente=null;
   if(n.split(' ').length>14||isPassengerQuery(n))return null;
@@ -730,10 +728,24 @@ function horarioDoSentido(l,de,para){
    if(brtOk&&tipoPerg){
     atual.linha=alvo;atual.modo='brt';
     var t=/parador/.test(tipoPerg[1])?'paradora':/semi/.test(tipoPerg[1])?'semidireta':'expressa';
+    atual.perg={tipo:'tipo',t:t};
     return responderTipo(alvo)(t);
    }
    if(brtOk&&/\b(onde|qual|quais|que)\b/.test(n)&&/\b(param?|paradas?|estac\w*|pontos?|passa)\b/.test(n)&&!est){atual.linha=alvo;atual.modo='brt';return fichaComParadas(alvo);}
-   if(brtOk&&est&&/\b(para|passa\w*|vai)\b/.test(n)){atual.linha=alvo;atual.modo='brt';return responderPara(alvo,est);}
+   if(brtOk&&est&&/\b(para\w*|passa\w*|vai)\b/.test(n)){atual.linha=alvo;atual.modo='brt';atual.perg={tipo:'para',est:est};return responderPara(alvo,est);}
+  }
+  // Continuação da pergunta anterior: outra linha ("e a 80?") ou outra estação ("e na Fiocruz?").
+  if(antes.perg&&/^(e|mas|agora|entao)\b/.test(n)&&antes.linha){
+   var soLinha=/^(?:e|mas|agora|entao) (?:(?:a|o|na|no|da|do) )*(?:linha )?(\d{2,3})$/.exec(n.replace(/[?!.]+$/,'').trim());
+   if(soLinha&&temLinha('brt',soLinha[1])&&soLinha[1]!=='28'){
+    atual.linha=soLinha[1];atual.modo='brt';atual.perg=antes.perg;
+    return antes.perg.tipo==='para'?responderPara(soLinha[1],antes.perg.est):responderTipo(soLinha[1])(antes.perg.t);
+   }
+   var outra=antes.perg.tipo==='para'&&!num&&acharEstacao(n);
+   if(outra&&!n.replace(outra.trecho,'').replace(RUIDO_ESTACAO,'').replace(/[^a-z0-9]/g,'')){
+    atual.linha=antes.linha;atual.modo='brt';atual.perg={tipo:'para',est:outra};
+    return responderPara(antes.linha,outra);
+   }
   }
   // Fichas de estação, inclusive a continuação "e no Fundão?".
   var seguindo=!!antes.estacao&&/^(e|agora)\b/.test(n);
@@ -770,13 +782,207 @@ function horarioDoSentido(l,de,para){
   atual.modo=modo;atual.linha=num;
   return fichaDoModo(modo,num);
  }
+ // ---------- "Estou em X e quero ir até Y": caminho com as paradas de cada trecho ----------
+ function distancia(a,b){
+  var d=[],i,j;for(i=0;i<=a.length;i++)d[i]=[i];for(j=1;j<=b.length;j++)d[0][j]=j;
+  for(i=1;i<=a.length;i++)for(j=1;j<=b.length;j++){var c=a[i-1]===b[j-1]?0:1;d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);}
+  return d[a.length][b.length];
+ }
+ // Estação num trecho de frase; aceita um ou dois erros de digitação e avisa o que entendeu.
+ function lugar(txt){
+  var t=norm(txt).replace(/\b(o|a|no|na|em|do|da|de|para|pro|pra|ate|estacao|terminal|brt|metro|trem|vlt|la|aqui|agora|favor|por|estou|to|indo)\b/g,' ').replace(/\s+/g,' ').trim();
+  if(!t)return null;
+  var a=acharEstacao(t);
+  if(a&&a.trecho===t)return {e:a.e,corrigido:false};
+  var ix=indiceEstacoes(),melhor=null,dist=9,empate=false;
+  Object.keys(ix).forEach(function(k){
+   var d=distancia(t,k),lim=t.length>=9?3:t.length>=5?1:0;
+   if(d<=lim){if(d<dist){dist=d;melhor=ix[k];empate=false;}else if(d===dist)empate=true;}
+  });
+  if(melhor&&!empate)return {e:melhor,corrigido:true};
+  return a&&t.indexOf(a.trecho)===0?{e:a.e,corrigido:false}:null;
+ }
+ var rotaPendente=null;
+ function pedidoDeRota(n){
+  var m;
+  if((m=/\b(?:estou|to|saindo|partindo) (?:no|na|em|do|da|de) (.+?),? (?:e )?(?:quero|queria|preciso|vou|gostaria de) (?:ir|chegar) (?:(?:ate|para|pro|pra|no|na|em|ao) )+(.+)$/.exec(n)))return {de:m[1],para:m[2]};
+  if((m=/\b(?:quero|queria|preciso|vou|gostaria de) (?:ir|chegar) (?:(?:ate|para|pro|pra|no|na|em|ao) )+(.+?),? (?:e )?(?:estou|to|saindo) (?:no|na|em|do|da|de) (.+)$/.exec(n)))return {de:m[2],para:m[1]};
+  if((m=/\bcomo (?:eu )?(?:faco para |faco pra )?(?:vou|ir|chego|chegar|se vai) (?:(?:ate|para|pro|pra|no|na|em|ao) )+(.+?),? saindo (?:de|do|da) (.+)$/.exec(n)))return {de:m[2],para:m[1]};
+  if((m=/\bcomo (?:eu )?(?:faco para |faco pra )?(?:vou|ir|chego|chegar|se vai) (?:de|do|da) (.+?) (?:(?:ate|para|pro|pra|ao) )+(.+)$/.exec(n))||(m=/^(?:ir )?(?:de|do|da) (.+?) (?:ate|para|pro|pra) (.+)$/.exec(n)))return {de:m[1],para:m[2]};
+  if((m=/\bcomo (?:eu )?(?:faco para |faco pra )?(?:vou|ir|chego|chegar|se vai) (?:(?:ate|para|pro|pra|no|na|em|ao) )+(.+)$/.exec(n)))return {para:m[1]};
+  if((m=/\b(?:quero|queria|preciso|gostaria de) (?:ir|chegar) (?:(?:ate|para|pro|pra|no|na|em|ao) )+(.+)$/.exec(n)))return {para:m[1]};
+  return null;
+ }
+ var redeCache=null;
+ // Cada linha vira uma sequência de pontos; BRT fora do horário pode ficar de fora.
+ // Trem, metrô e VLT só entram na rota dentro do horário cadastrado da linha.
+ function trilhoAberto(l,t){
+  if(!l.horario)return true;
+  var dia=t.dia===0?/^(Dom|Todos)/:t.dia===6?/^(Sáb|Seg–sáb|Todos)/:/^(Seg|Todos)/;
+  var doDia=l.horario.filter(function(h){return dia.test(h[0]);});
+  return (doDia.length?doDia:l.horario).some(function(h){return !!abertaAgora([h[1]],t);});
+ }
+ function rede(somenteAbertas){
+  var t=agoraRio(),linhas=[];
+  ['trem','metro','vlt'].forEach(function(m){MODAIS[m].linhas.forEach(function(l){if(somenteAbertas&&!trilhoAberto(l,t))return;linhas.push({modo:m,id:l.id,l:l,p:l.p});});});
+  idsBrt().forEach(function(id){
+   if(id==='28')return;
+   var f=fichaDe(id);if(somenteAbertas&&!f.direcoes.some(function(d){return abertaAgora(d[1],t);}))return;
+   var p=paradasDe(id);if(p.length>1)linhas.push({modo:'brt',id:id,p:p,semLista:!(paradas[id]&&paradas[id].p)});
+  });
+  return linhas;
+ }
+ function chaveNo(modo,nome){return modo==='brt'?'brt:'+brtKey(nome):modo+':'+nome;}
+ // Pontos ligados por integração (mesma parada ou baldeação a pé).
+ function vizinhosHub(modo,nome){
+  var h=hubDe(modo,nome),out=[];if(!h)return out;
+  ['trem','metro','vlt','brt'].forEach(function(m){(h[m]||[]).forEach(function(x){out.push(chaveNo(m,x));});});
+  return out;
+ }
+ function caminho(de,para,linhas){
+  var paradasNo={};
+  linhas.forEach(function(L,i){L.p.forEach(function(nome,j){var k=chaveNo(L.modo,nome);(paradasNo[k]||(paradasNo[k]=[])).push({i:i,j:j,nome:nome});});});
+  function nos(e){var ks=[];Object.keys(e.modos).forEach(function(m){e.modos[m].forEach(function(n){var k=chaveNo(m,n);ks.push(k);vizinhosHub(m,n).forEach(function(v){ks.push(v);});});});return ks;}
+  var alvo={};nos(para).forEach(function(k){alvo[k]=true;});
+  // Dijkstra sobre (linha, posição): parada custa 1, trocar de linha custa 8.
+  var fila=[],melhor={};
+  function por(c,i,j,ant){var k=i+':'+j;if(melhor[k]!=null&&melhor[k]<=c)return;melhor[k]=c;fila.push({c:c,i:i,j:j,ant:ant});}
+  nos(de).forEach(function(k){(paradasNo[k]||[]).forEach(function(s){por(0,s.i,s.j,null);});});
+  while(fila.length){
+   var m=0;for(var q=1;q<fila.length;q++)if(fila[q].c<fila[m].c)m=q;
+   var x=fila.splice(m,1)[0];if(melhor[x.i+':'+x.j]<x.c)continue;
+   var L=linhas[x.i],nome=L.p[x.j],k=chaveNo(L.modo,nome);
+   if(alvo[k]&&x.ant){var passos=[];for(var y=x;y;y=y.ant)passos.unshift(y);return passos;}
+   var custo=L.semLista?6:L.modo==='brt'&&corredorDaLinha(L.id)==='conexao'?2:1;
+   if(x.j+1<L.p.length)por(x.c+custo,x.i,x.j+1,x);
+   if(x.j>0)por(x.c+custo,x.i,x.j-1,x);
+   [k].concat(vizinhosHub(L.modo,nome)).forEach(function(v){(paradasNo[v]||[]).forEach(function(s){if(s.i!==x.i)por(x.c+8,s.i,s.j,x);});});
+  }
+  return null;
+ }
+ function trechos(passos,linhas){
+  var out=[],atual=null;
+  passos.forEach(function(s){
+   if(!atual||atual.i!==s.i){atual={i:s.i,js:[s.j]};out.push(atual);}else atual.js.push(s.j);
+  });
+  return out.filter(function(t){return t.js.length>1;}).map(function(t){
+   var L=linhas[t.i],seg=t.js.map(function(j){return L.p[j];}),ini=chaveNo(L.modo,seg[0]),fim=chaveNo(L.modo,seg[seg.length-1]);
+   var opcoes=[];
+   linhas.forEach(function(o){
+    if(o.modo!==L.modo)return;
+    var ks=o.p.map(function(n){return chaveNo(o.modo,n);}),a=ks.indexOf(ini),b=ks.indexOf(fim);
+    if(a>=0&&b>=0&&Math.abs(b-a)===seg.length-1)opcoes.push({id:o.id,l:o.l,sentido:o.p[b>a?o.p.length-1:0]});
+   });
+   return {modo:L.modo,linha:L,seg:seg,opcoes:opcoes};
+  });
+ }
+ function corDaPerna(t){return t.modo==='brt'?CORREDORES[corredorDaLinha(t.linha.id)].cor:t.linha.l.cor;}
+ function nomeOpcoes(t){
+  if(t.modo==='brt'){var ids=t.opcoes.map(function(o){return o.id;});return 'BRT '+(ids.length>1?ids.slice(0,-1).join(', ')+' ou '+ids[ids.length-1]:ids[0]);}
+  if(t.modo==='trem')return 'Trem · '+listaE(t.opcoes.map(function(o){return o.l.nome;}));
+  return MODAIS[t.modo].rotulo+' · '+listaE(t.opcoes.map(function(o){return o.l.nome;}));
+ }
+ // Trajeto contínuo: um trilho por trecho (do embarque à descida) e, entre eles, a troca.
+ function cartaoRota(de,para,legs,avisos){
+  var cor='#1F5438';
+  var html=legs.map(function(t,i){
+   var c=corDaPerna(t),sentidos=t.opcoes.map(function(o){return o.sentido.replace(/^Terminal /,'');}).filter(function(x,k,a){return a.indexOf(x)===k;});
+   var sobe=t.seg[0],desce=t.seg[t.seg.length-1],n=t.seg.length-1,ids=t.opcoes.map(function(o){return o.id;});
+   var numero=t.modo==='brt'?(ids[0]==='TIGxGIG'?'ESP':ids.join(' · ')):MODAIS[t.modo].rotulo;
+   var ol=trajetoHtml(t.modo,t.linha.id,t.seg).ol,fim=ol.lastIndexOf('</li>');
+   ol=ol.slice(0,fim)+'<em class="ft-marca">Desça aqui</em>'+ol.slice(fim);
+   ol=ol.replace('</li>','<em class="ft-marca">Embarque</em></li>');
+   var troca='';
+   if(i){var antes=legs[i-1].seg[legs[i-1].seg.length-1];
+    troca='<div class="ft-baldeacao"><p>'+(brtKey(antes)===brtKey(sobe)?'Troque de linha em <strong>'+esc(sobe)+'</strong>':'Vá a pé de <strong>'+esc(antes)+'</strong> até <strong>'+esc(sobe)+'</strong> (integração)')+'</p></div>';}
+   return troca+'<section class="ft-grupo ft-perna" data-ft-cor="'+c.slice(1)+'">'+
+    '<div class="ft-perna-topo"><span class="ft-perna-num'+(numero.length>3?' is-longo':'')+'">'+esc(numero)+'</span>'+
+    '<div><h3>'+esc('Pegue '+nomeOpcoes(t))+'</h3><p class="ft-perna-info">Sentido '+esc(sentidos.join(' / '))+' · '+n+(n===1?' parada':' paradas')+(t.linha.semLista?' · paradas intermediárias não cadastradas':'')+'</p></div></div>'+
+    '<div class="ft-ficha-stops">'+ol+'</div></section>';
+  }).join('');
+  return '<article class="ft-ficha-card ft-quadro ft-estacao ft-rota" data-ft-cor="'+cor.slice(1)+'" style="--ficha-accent:'+cor+';--ficha-number-ink:#fff" aria-label="'+esc('Rota de '+de.nome+' até '+para.nome)+'">'+
+   '<header class="ft-ficha-top"><div class="ft-ficha-heading"><span>SEU CAMINHO</span></div></header>'+
+   '<div class="ft-ficha-corridor">'+esc(de.nome+' → '+para.nome)+'</div>'+
+   '<div class="ft-via">'+html+'<p class="ft-chegada">Você chega em <strong>'+esc(para.nome)+'</strong></p></div>'+
+   (avisos.length?'<p class="ft-rota-aviso">'+esc(avisos.join(' '))+'</p>':'')+'</article>';
+ }
+ // Entre 00h e 04h as estações de bolinha cheia estão fechadas.
+ function fechadasAgora(nomes){
+  if(agoraRio().min>=240)return [];
+  return nomes.filter(function(n,i){return horarioBrt(n)==='04h–00h'&&nomes.indexOf(n)===i;});
+ }
+ // ---------- Horário das estações do BRT (mapa do sistema) ----------
+ var MAPA_BRT={"transoeste":["Terminal Santa Cruz","General Olímpio","Gastão Rangel","Cajueiros","Terminal Curral Falso","Santa Veridiana","Vendas de Varanda","Terminal Pingo d'Água","Magarça","Terminal Mato Alto","Embrapa","CTEX","Ilha de Guaratiba","Pontal","Dom Bosco","Notre Dame","Recanto das Garças","Recreio Shopping","Guiomar Novaes","Gilka Machado","Nova Barra","Benvindo de Novaes","Gláucio Gil","Guignard","Gelson Fonseca","Salvador Allende","Terminal Recreio","Pontões / Barra Sul","Pedra de Itaúna","Interlagos","Golfe Olímpico","Riomar","Santa Mônica Jardins","Américas Park","Novo Leblon","Bosque da Barra","Terminal Alvorada","Barra Shopping","Parque das Rosas","Ricardo Marinho","Riviera","Afrânio Costa","Paulo Malta Rezende","Bosque Marapendi","Terminal Jardim Oceânico","Cesarão I","Cesarão II","Cesarão III","Vila Paciência","Três Pontes","Cesarinho","31 de Outubro","Santa Eugênia","Júlia Miguel","Parque São Paulo","Cosmos","Icurana","Vilar Carioca","Inhoaíba","Ana Gonzaga","São Jorge","Pina Rangel","Parque Esperança","Cândido Magalhães","Prefeito Alim Pedro","Terminal Campo Grande"],"transcarioca":["Galeão","Terminal Fundão","Maré","Santa Luzia","Cardoso de Moraes","Olaria","Ibiapina","Penha 1","Penha 2","Pastor José Santos","Guaporé","Praça do Carmo","Pedro Taques","Vila Kosmos","Vicente de Carvalho","Marambaia","Vaz Lobo","Vila Queiroz","Otaviano","Mercadão","Madureira (Manaceia)","Terminal Paulo da Portela","Campinho","Pinto Teles","Capitão Menezes","Praça Seca","Ipase","Tanque","Aracy Cabral","Taquara","André Rocha","Merck","Santa Efigênia","Divina Providência","Recanto das Palmeiras","Vila Sapê","Arroio Pavuna","Praça do Bandolim","Curicica","Pedro Correia","Rio 2","Rede Sarah","Centro Metropolitano","Via Parque","Aeroporto de Jacarepaguá","Lourenço Jorge","Terminal Alvorada"],"transolimpica":["Terminal Deodoro","Vila Militar","Magalhães Bastos","Padre João Cribbin","Terminal Sulacap","Marechal Fontenelle","Boiúna","Outeiro Santo","Colônia","Ventura","Leila Diniz","Asa Branca","Minha Praia","Morro do Outeiro","Terminal Centro Olímpico","Parque Olímpico","Riocentro","Olof Palme","Ilha Pura","Tapebuias","Catedral do Recreio","Terminal Recreio"],"transbrasil":["Terminal Gentileza","INTO","Caju","Vasco da Gama","Benfica","Fiocruz","Hospital de Bonsucesso","Baixa do Sapateiro","Rubens Vaz","Piscinão de Ramos","Marinha Mercante","Lobo Júnior","Mercado São Sebastião","Cidade Alta","Vigário Geral","Terminal Margaridas","Irajá","Fazenda Botafogo","Jardim Guadalupe","Guadalupe","Terminal Deodoro"]};
+ function horaDaEstacao(n){var h=horarioBrt(n);return h===GALEAO?'I 04h–00h · II 24h':h;}
+ function cartaoHorarios(chave){
+  var chaves=chave?[chave]:['transoeste','transcarioca','transolimpica','transbrasil'];
+  var corpo=chaves.map(function(k){
+   var c=CORREDORES[k],nomes=MAPA_BRT[k],dentro;
+   if(chave){
+    dentro='<ol data-ft-linha="">'+nomes.map(function(n){var h=horaDaEstacao(n);
+     return '<li'+(h==='04h–00h'?' class="is-noite"':'')+'><button type="button" data-ft-estacao="'+esc(n)+'" data-ft-modo="brt" aria-expanded="false" class="ft-parada">'+esc(n)+'</button><span class="ft-hora">'+esc(h)+'</span></li>';}).join('')+'</ol>';
+   }else{
+    dentro=[['24h','Abertas 24h'],['04h–00h','Das 04h à 00h']].map(function(g){
+     var l=nomes.filter(function(n){return horarioBrt(n)===g[0];});
+     return '<h4>'+g[1]+' ('+l.length+')</h4><p>'+esc(l.join(' · '))+'</p>';}).join('')+
+     (nomes.some(function(n){return horarioBrt(n)===GALEAO;})?'<h4>Galeão</h4><p>Tom Jobim I: 04h–00h · Tom Jobim II: 24h</p>':'');
+   }
+   return '<section class="ft-grupo ft-horas" data-ft-cor="'+c.cor.slice(1)+'"><details class="ft-ficha-stops" open><summary><span>'+esc(c.nome)+'</span><b>'+nomes.length+'</b></summary>'+dentro+'</details></section>';
+  }).join('');
+  return '<article class="ft-ficha-card ft-quadro ft-estacao ft-horarios" data-ft-cor="1F5438" style="--ficha-accent:#1F5438;--ficha-number-ink:#fff" aria-label="Horário das estações do BRT">'+
+   '<header class="ft-ficha-top"><div class="ft-ficha-heading"><span>ESTAÇÕES DO BRT</span></div></header>'+
+   '<div class="ft-ficha-corridor">QUANDO ABREM</div>'+
+   '<p class="ft-chave"><span class="ft-chave-24">24 horas</span><span class="ft-chave-dia">Das 04h à 00h</span></p>'+corpo+'</article>';
+ }
+ function responderHorarios(raw){
+  var n=norm(raw);
+  if(!/\b(estac\w*|terminais)\b/.test(n)||!/(\b24\s?(h|horas|hrs)\b|horari|funcion|abert|abre\w*|fech\w*|madrugada)/.test(n))return null;
+  if(!/\b(estacoes|terminais|todas|cada)\b/.test(n)||/\b(trem|trens|metro|vlt|ramal)\b/.test(n))return null;
+  var m=/\btrans ?(oeste|carioca|olimpic[ao]|brasil)\b/.exec(n);
+  return {id:'topic',html:cartaoHorarios(m?'trans'+(m[1]==='olimpico'?'olimpica':m[1]):null),chips:m?[]:['TransOeste','Transcarioca','TransOlímpica','TransBrasil'].map(function(x){return {label:x,q:'Horário das estações da '+x};})};
+ }
+ function montarRota(de,para,entendi){
+  if(de.k===para.k)return {id:'topic',html:p('Você já está em '+b(para.nome)+'.'),chips:[]};
+  var linhas=rede(true),passos=caminho(de,para,linhas),avisos=[];
+  if(!passos){linhas=rede(false);passos=caminho(de,para,linhas);if(passos)avisos.push('Agora não há caminho completo dentro do horário cadastrado: confira o funcionamento de cada linha antes de sair.');}
+  if(!passos)return {id:'topic',html:p('Não encontrei um caminho de '+b(de.nome)+' até '+b(para.nome)+' com os trajetos que tenho cadastrados.'),chips:[]};
+  var legs=trechos(passos,linhas);
+  if(!legs.length)return {id:'topic',html:p(b(de.nome)+' e '+b(para.nome)+' são integradas: dá para trocar a pé.'),chips:[]};
+  var fechadas=fechadasAgora(legs.reduce(function(a,l){return l.modo==='brt'?a.concat(l.seg[0],l.seg[l.seg.length-1]):a;},[]));
+  if(fechadas.length)avisos.push('Fechadas agora (abrem às 04h): '+fechadas.join(', ')+'.');
+  var t=agoraRio();avisos.push('Calculado às '+t.hora+' ('+t.nome+'), sem considerar feriados.');
+  var html=cartaoRota(de,para,legs,avisos);
+  if(html.length>23500)html=html.replace(/<span class="ft-int">.*?<\/span><\/li>/g,'</li>');
+  return {id:'topic',html:(entendi?p('Entendi que você quer ir de '+b(de.nome)+' até '+b(para.nome)+'. Se não era isso, escreva a pergunta de outro jeito.'):'')+html,chips:[]};
+ }
+ function responderRota(raw){
+  var n=norm(raw).replace(/[?!.]+/g,' ').replace(/\s+/g,' ').trim(),esperava=rotaPendente;
+  rotaPendente=null;
+  if(n.split(' ').length>24||isPassengerQuery(n))return null;
+  var r=pedidoDeRota(n);
+  if(r){
+   var para=lugar(r.para),de=r.de?lugar(r.de):null;
+   if(!para)return null;
+   if(!de){
+    rotaPendente={para:para,n:0};
+    return {id:'topic',html:p((r.de?'Não reconheci “'+esc(r.de)+'” como estação ou terminal. ':'')+'Certo, destino: '+b(para.e.nome)+'. Em qual estação ou terminal você está?'),chips:[]};
+   }
+   return montarRota(de.e,para.e,para.corrigido||de.corrigido);
+  }
+  if(esperava){
+   var origem=lugar(n.replace(/^(?:eu )?(?:estou|to|saindo|partindo)\b/,''));
+   if(origem)return montarRota(origem.e,esperava.para.e,origem.corrigido||esperava.para.corrigido);
+  }
+  return null;
+ }
  function responderCedo(raw){
+  var rt=responderRota(raw)||responderHorarios(raw);if(rt){janela.push({rota:true});if(janela.length>5)janela.shift();return rt;}
   var c=conversa(raw);if(c)return c;
   var r=responderCorredor(raw)||responder28(raw)||responderTrilho(raw);
   if(r&&janela.length){var t=norm(raw),atual=janela[janela.length-1];if(!atual.modo)atual.modo=/\bramal|\btrem|\bextensao/.test(t)?'trem':/\bmetro/.test(t)?'metro':/\bvlt/.test(t)?'vlt':'brt';}
   return r;
  }
- function limparContexto(){janela=[];pendente=null;}
+ function limparContexto(){janela=[];pendente=null;rotaPendente=null;}
  // ---------- Balão da estação ----------
  function horarioTexto(h){return h.map(function(x){return '<span><b>'+esc(x[0])+':</b> '+esc(x[1])+(x[2]?' (sentido '+esc(x[2])+')':'')+'</span>';}).join('');}
  var RELOGIO='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7v5.5l3.5 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
@@ -790,6 +996,7 @@ function horarioDoSentido(l,de,para){
   }
   if(modo==='brt'){
    h=horarioBrt(estacao);
+   if(h===GALEAO)return {v:'04h–00h',r:'Galeão I',frase:'Tom Jobim I: 04h–00h · Tom Jobim II: 24h'};
    if(h)return {v:h,r:'estação',frase:'Funcionamento da estação'};
    f=linhaId&&fichaDe(linhaId);h=f&&curto(f.direcoes[0][1][0]||'');
    if(h&&/\dh/.test(h)){var i=h.indexOf(': ');return {v:i<0?h:h.slice(i+2),r:'linha '+linhaId,frase:'Estação sem horário cadastrado. O selo é o da linha.'};}
@@ -925,6 +1132,7 @@ function horarioDoSentido(l,de,para){
  previous.responderCedo=responderCedo;
  previous.cartaoEstacao=function(nome){var a=acharEstacao(norm(nome));return a?cartaoEstacao(a.e):null;};
  previous.definirRelogio=function(f){relogio=f;};
+ previous.nomesDeEstacoes=function(){var ix=indiceEstacoes();return Object.keys(ix).map(function(k){return ix[k].nome;});};
  var limparAntigo=previous.limparContexto;
  previous.limparContexto=function(){if(limparAntigo)limparAntigo();limparContexto();ultimaLinhaOperacional=null;};
  previous.balaoEstacao=balaoHtml;

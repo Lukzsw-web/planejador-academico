@@ -234,6 +234,100 @@
     }
     ctx.restore();
   }
+  // ---------- Respostas da FarmacIA: a imagem é desenhada pelo próprio navegador, com o CSS do app ----------
+  // Assim entram também marcadores, numeração, ::before/::after, fundos, fórmulas e textos de gráficos.
+  // Se o navegador não permitir (canvas bloqueado, SVG inválido), cai na pintura manual abaixo.
+  var fontesEmDados = {};
+  function emDados(url) {
+    if (!fontesEmDados[url]) fontesEmDados[url] = fetch(url).then(function (r) { if (!r.ok) throw new Error('indisponível'); return r.blob(); }).then(function (b) {
+      return new Promise(function (ok, fail) { var f = new FileReader(); f.onload = function () { ok(f.result); }; f.onerror = fail; f.readAsDataURL(b); });
+    }).catch(function () { delete fontesEmDados[url]; return ''; });
+    return fontesEmDados[url];
+  }
+  async function cssDaPagina(elemento) {
+    var regras = [], fontes = [];
+    Array.prototype.forEach.call(doc.styleSheets, function (folha) {
+      var lista; try { lista = folha.cssRules; } catch (_) { return; }   // folha de outro domínio: não dá para ler
+      Array.prototype.forEach.call(lista || [], function (r) {
+        if (r.type === 5) fontes.push({ css: r.cssText, base: folha.href || doc.baseURI });
+        else if (r.type !== 3) regras.push(r.cssText);
+      });
+    });
+    var usaFormula = !!elemento.querySelector('.katex');
+    var embutidas = await Promise.all(fontes.filter(function (f) { return usaFormula || !/KaTeX_/.test(f.css); }).map(async function (f) {
+      var m = /url\("?([^")]+\.woff2)"?\)/.exec(f.css); if (!m) return '';
+      var dados = /^data:/.test(m[1]) ? m[1] : await emDados(new URL(m[1], f.base).href);
+      return dados ? f.css.replace(/src:[^;}]+/, 'src: url("' + dados + '") format("woff2")') : '';
+    }));
+    return embutidas.join('\n') + '\n' + regras.join('\n') + '\n*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}::-webkit-scrollbar{display:none!important}';
+  }
+  function fundoVisivel(el) {
+    for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
+      var c = getComputedStyle(n).backgroundColor;
+      if (c && c !== 'transparent' && c !== 'rgba(0, 0, 0, 0)' && !/rgba\([^)]*,\s*0?\.\d+\)$/.test(c)) return c;
+    }
+    return doc.documentElement.classList.contains('dark') ? '#101512' : '#ffffff';
+  }
+  function copiarAtributos(de, para) {
+    Array.prototype.forEach.call(de.attributes, function (a) {
+      if (a.name === 'class' || a.name === 'id' || a.name === 'dir' || a.name === 'lang' || a.name.indexOf('data-') === 0) para.setAttribute(a.name, a.value);
+    });
+  }
+  async function gerarImagemFiel(elemento) {
+    if (doc.fonts && doc.fonts.ready) await doc.fonts.ready;
+    var rect = elemento.getBoundingClientRect(), w = Math.ceil(rect.width), h = Math.ceil(rect.height), folga = 12;
+    if (!w || !h || h > 12000 || w > 5000) throw new Error('Dimensões inválidas.');
+    var XHTML = 'http://www.w3.org/1999/xhtml';
+    var copia = elemento.cloneNode(true);
+    var vivos = elemento.querySelectorAll('canvas,img,input,textarea'), novos = copia.querySelectorAll('canvas,img,input,textarea');
+    for (var i = 0; i < vivos.length; i++) {
+      var v = vivos[i], n = novos[i];
+      if (v.tagName === 'CANVAS') {
+        var im = doc.createElement('img'); copiarAtributos(v, im);
+        im.setAttribute('style', 'width:' + v.clientWidth + 'px;height:' + v.clientHeight + 'px');
+        try { im.setAttribute('src', v.toDataURL()); } catch (_) {}
+        n.parentNode.replaceChild(im, n);
+      } else if (v.tagName === 'IMG') {
+        var src = v.currentSrc || v.src;
+        n.removeAttribute('srcset'); n.removeAttribute('loading');
+        if (src && !/^data:/i.test(src)) n.setAttribute('src', await emDados(src));
+      } else { n.setAttribute('value', v.value); if (v.tagName === 'TEXTAREA') n.textContent = v.value; }
+    }
+    var soltar = 'box-sizing:border-box!important;margin:0!important;width:' + w + 'px!important;max-width:none!important;min-width:0!important';
+    copia.setAttribute('style', (copia.getAttribute('style') || '') + ';' + soltar);
+    // Na tela, a margem de cima do 1º bloco fica fora do balão; sem isto a imagem desceria e cortaria o fim.
+    for (var p1 = copia.firstElementChild; p1; p1 = p1.firstElementChild) p1.setAttribute('style', (p1.getAttribute('style') || '') + ';margin-top:0!important');
+    // Os ancestrais entram vazios, só para os seletores do CSS continuarem valendo.
+    var neutro = 'display:block!important;position:static!important;margin:0!important;padding:0!important;border:0!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;max-width:none!important;overflow:visible!important;transform:none!important;opacity:1!important;visibility:visible!important;background:none!important;box-shadow:none!important;filter:none!important';
+    var raiz = copia, cadeia = [];
+    for (var a = elemento.parentElement; a; a = a.parentElement) cadeia.push(a);
+    cadeia.forEach(function (orig) {
+      var casca = doc.createElementNS(XHTML, orig.tagName.toLowerCase()); copiarAtributos(orig, casca);
+      casca.setAttribute('style', neutro); casca.appendChild(raiz); raiz = casca;
+    });
+    var estilo = doc.createElementNS(XHTML, 'style'); estilo.textContent = await cssDaPagina(elemento);
+    var NS = 'http://www.w3.org/2000/svg', svg = doc.createElementNS(NS, 'svg'), alvo = doc.createElementNS(NS, 'foreignObject');
+    var largura = Math.max(w, doc.documentElement.clientWidth);
+    copiarAtributos(doc.documentElement, svg);
+    svg.setAttribute('width', largura); svg.setAttribute('height', h);
+    alvo.setAttribute('width', largura); alvo.setAttribute('height', h);
+    alvo.appendChild(estilo); alvo.appendChild(raiz); svg.appendChild(alvo);
+    var pintura = new Image();
+    pintura.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+    await (pintura.decode ? pintura.decode() : new Promise(function (ok, fail) { pintura.onload = ok; pintura.onerror = fail; }));
+    var escala = Math.min(3, Math.max(2, root.devicePixelRatio || 2), 10000 / (h + 2 * folga));
+    var cv = doc.createElement('canvas'); cv.width = Math.round((w + 2 * folga) * escala); cv.height = Math.round((h + 2 * folga) * escala);
+    var ctx = cv.getContext('2d'); if (!ctx) throw new Error('Canvas indisponível.');
+    function desenhar() {
+      ctx.setTransform(escala, 0, 0, escala, 0, 0);
+      ctx.fillStyle = fundoVisivel(elemento); ctx.fillRect(0, 0, w + 2 * folga, h + 2 * folga);
+      ctx.drawImage(pintura, folga, folga, largura, h);
+    }
+    desenhar();
+    await new Promise(function (ok) { setTimeout(ok, 120); });   // fontes embutidas podem terminar depois do 1º desenho
+    desenhar();
+    return new Promise(function (ok, fail) { cv.toBlob(function (blob) { blob ? ok(blob) : fail(new Error('Falha ao exportar imagem.')); }, 'image/png'); });
+  }
   // Renderizador compartilhado: usa as medidas e os estilos computados do elemento real.
   // O cartão acadêmico mantém seu desenho especializado; outros cartões usam esta pintura DOM→Canvas.
   function gerarImagemElemento(elemento) {
@@ -402,6 +496,8 @@
     });
   }
   function gerarImagem(elemento) {
+    if (elemento && elemento !== $('planner-card') && elemento.closest && elemento.closest('#modal-farmacia'))
+      return gerarImagemFiel(elemento).catch(function (e) { console.warn('Imagem pelo navegador falhou:', e); return gerarImagemElemento(elemento); });
     if (elemento && elemento !== $('planner-card')) return gerarImagemElemento(elemento);
     var card = $('planner-card'); if (!card) return Promise.reject(new Error('sem cartão'));
     fecharTip();

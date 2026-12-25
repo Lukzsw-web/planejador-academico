@@ -213,3 +213,36 @@ html.dark #modal-farmacia .ft-ficha-card .ft-grupo>h3{color:#202124}
 #modal-farmacia .ft-estacao .ft-caixa-num strong.is-longo{font-size:13px;line-height:1.15;overflow-wrap:normal;text-align:center}
 /* Sem os enfeites de canto: aqui eles ficavam atrás dos títulos dos grupos. */
 #modal-farmacia .ft-ficha-card.ft-estacao::before,#modal-farmacia .ft-ficha-card.ft-estacao::after{display:none}
+
+/* Fundo das fichas de estação e de rota: recortes, trilhos com paradas e malha, sem sombra nem desfoque. */
+#modal-farmacia .ft-ficha-card.ft-estacao{padding-bottom:84px;box-shadow:none;background-color:#e5e5e5;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='190' viewBox='0 0 150 190'%3E%3Cpath d='M0 0H150L96 56V96L0 190Z' fill='%23434343'/%3E%3Cpath d='M-4 122L100 18M-4 154L100 50M-4 90L90 -4' stroke='%23e5e5e5' stroke-width='5' fill='none'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='78' height='84' viewBox='0 0 78 84'%3E%3Cpath d='M26 0V50H78' stroke='%23F7AB18' stroke-width='3.5' fill='none'/%3E%3Ccircle cx='26' cy='16' r='5' fill='%23FFF6E1' stroke='%23F7AB18' stroke-width='3'/%3E%3Ccircle cx='26' cy='50' r='5' fill='%23FFF6E1' stroke='%23F7AB18' stroke-width='3'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='96' viewBox='0 0 190 96'%3E%3Cpath d='M190 0L94 96H190Z' fill='%23737373'/%3E%3Cpath d='M120 96L190 26M150 96L190 56' stroke='%23e5e5e5' stroke-width='5'/%3E%3Cpath d='M190 34H150V62L126 86H64' stroke='%23434343' stroke-width='3.5' fill='none'/%3E%3Ccircle cx='150' cy='46' r='5' fill='%23FFF6E1' stroke='%23434343' stroke-width='3'/%3E%3Ccircle cx='126' cy='86' r='5' fill='%23FFF6E1' stroke='%23434343' stroke-width='3'/%3E%3Ccircle cx='72' cy='86' r='5' fill='%23FFF6E1' stroke='%23434343' stroke-width='3'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='70' viewBox='0 0 96 70'%3E%3Cpath d='M22 0V24' stroke='%23F7AB18' stroke-width='9' stroke-linecap='round'/%3E%3Cpath d='M22 24V48H96' stroke='%23434343' stroke-width='3.5' fill='none'/%3E%3Ccircle cx='22' cy='10' r='5' fill='%23FFF6E1' stroke='%23F7AB18' stroke-width='3'/%3E%3Ccircle cx='22' cy='30' r='5' fill='%23FFF6E1' stroke='%23434343' stroke-width='3'/%3E%3Ccircle cx='22' cy='48' r='5' fill='%23FFF6E1' stroke='%23434343' stroke-width='3'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cpath d='M0 0H44M0 0V44M0 44L44 0M22 22L44 44M0 22H22M22 0V22' stroke='%23d3d3d3' fill='none'/%3E%3C/svg%3E");
+ background-position:left top,right top,right bottom,left bottom,left top;background-repeat:no-repeat,no-repeat,no-repeat,no-repeat,repeat}
+#modal-farmacia .ft-estacao .ft-grupo>h3{width:fit-content;max-width:100%;padding:3px 9px;background:#e5e5e5}
+/* Trajeto: um trilho por trecho, troca tracejada e chegada */
+#modal-farmacia .ft-via{position:relative;z-index:1;margin-top:12px;padding:12px 10px;border-radius:6px;background:#fff;color:#171717}
+#modal-farmacia .ft-via .ft-grupo{margin:0}
+#modal-farmacia .ft-perna-topo{display:flex;align-items:center;gap:10px;margin-bottom:2px}
+#modal-farmacia .ft-perna-num{flex:none;display:grid;place-items:center;min-width:46px;min-height:46px;max-width:92px;padding:2px 7px;border-radius:5px;background:var(--ficha-accent);color:var(--ficha-number-ink);font-size:21px;font-weight:900;line-height:1.1;text-align:center}
+#modal-farmacia .ft-perna-num.is-longo{font-size:13px}
+#modal-farmacia .ft-ficha-card .ft-via .ft-perna h3{margin:0;padding:0;border:0;background:none;color:#171717;font-size:14px;line-height:1.3;width:auto}
+#modal-farmacia .ft-perna-info{margin:1px 0 0;color:#55585c;font-size:11.5px;line-height:1.4}
+#modal-farmacia .ft-perna .ft-ficha-stops{margin:0;padding:0 0 0 13px;border:0;background:none;color:#171717}
+#modal-farmacia .ft-perna .ft-ficha-stops ol{--trilho:10px}
+#modal-farmacia .ft-perna .ft-ficha-stops ol li.is-end:after{width:20px;height:20px;border-width:5px;background:#fff}
+#modal-farmacia .ft-marca{margin-left:auto;font-size:10px;font-style:normal;font-weight:800;text-transform:uppercase;color:#55585c}
+#modal-farmacia .ft-baldeacao{margin:0 0 0 21px;padding:8px 0 8px 22px;border-left:4px dotted #8b8e92}
+#modal-farmacia .ft-baldeacao p{margin:0;font-size:12px;line-height:1.45}
+#modal-farmacia .ft-via .ft-chegada{margin:8px 0 0 15px;font-size:13px;line-height:1.4}
+#modal-farmacia .ft-chegada:before{content:"";display:inline-block;width:15px;height:15px;margin-right:12px;vertical-align:-2px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#1F5438}
+#modal-farmacia .ft-rota-aviso{margin:12px 0 0;padding:6px 9px;background:#fff;color:#444;font-size:11px;line-height:1.45}
+/* Horário das estações: bolinha vazada = 24h; cheia = 04h–00h, como no mapa do BRT */
+#modal-farmacia .ft-chave{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;padding:7px 10px;border-radius:5px;background:#fff;color:#171717;font-size:12px;font-weight:700}
+#modal-farmacia .ft-chave span{display:flex;align-items:center;gap:7px}
+#modal-farmacia .ft-chave span:before{content:"";width:14px;height:14px;box-sizing:border-box;border:4px solid #3c4043;border-radius:50%;background:#fff}
+#modal-farmacia .ft-chave .ft-chave-dia:before{background:#3c4043}
+#modal-farmacia .ft-horas .ft-ficha-stops{margin:0;background:#fff;color:#171717}
+#modal-farmacia .ft-ficha-card .ft-horas .ft-ficha-stops h4,html.dark #modal-farmacia .ft-ficha-card .ft-horas .ft-ficha-stops h4{color:#202124;margin:8px 0 2px;font-size:11px;font-weight:800;text-transform:uppercase}
+#modal-farmacia .ft-horas .ft-ficha-stops p{margin:0;font-size:12px;line-height:1.6}
+#modal-farmacia .ft-horas .ft-ficha-stops ol li.is-noite:after{background:var(--ficha-accent)}
+#modal-farmacia .ft-hora{margin-left:auto;font-size:11px;font-weight:700;color:#55585c}

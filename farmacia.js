@@ -2028,7 +2028,7 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
     var outrosAnexos = anexos.filter(function (a) { return !(a.imagem && a.arquivo); }).length;
     var nota = (opts && opts.opcao) ? '<p class="farma-source">' + esc(tr('Essa opção ainda está em preparação. Por enquanto, só respondo perguntas escritas.')) + '</p>'
       : (anexos.length && (outrosAnexos || (imgsLer.length && !ocrOk))) ? '<p class="farma-source">' + esc(tr(outrosAnexos ? 'Leio o texto de imagens, mas ainda não leio PDF nem outros arquivos anexados.' : 'Este navegador não consegue ler imagens. Escreva sua dúvida em texto que eu respondo.')) + '</p>' : '';
-    var preOCR = '', veioDeImagem = false;
+    var preOCR = '', veioDeImagem = false, avisoCorr = '';
     window.setTimeout(function () {
       if (meu !== runId) return;
       var preFala = '';   // declarada aqui: no caminho "só anexos" ela ainda não existia e virava o texto "undefined" antes da resposta
@@ -2036,7 +2036,7 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
         if (meu !== runId) return;
         typing.remove(); typingAtual = null;
         try { if (window.FarmaDialogo && r) window.FarmaDialogo.confirmar(r.html); } catch (_) {}
-        if (r) { var h = (r.pre === false ? '' : preFala) + r.html + nota, bd = addBot(h); setChips(r.chips); if (window.FarmaVisual) { var kB = window.FarmaVisual.registrarResposta(h, r.chips); if (kB && bd) { bd.setAttribute('data-k', kB); bd.setAttribute('data-ts', String(Date.now())); } } }
+        if (r) { var h = avisoCorr + (r.pre === false ? '' : preFala) + r.html + nota, bd = addBot(h); setChips(r.chips); if (window.FarmaVisual) { var kB = window.FarmaVisual.registrarResposta(h, r.chips); if (kB && bd) { bd.setAttribute('data-k', kB); bd.setAttribute('data-ts', String(Date.now())); } } }
         setPlaceholder();
         busy = false; avisarOcupado();
       };
@@ -2047,6 +2047,11 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
           finishNota(R(falaMidia(nMidias || 1), []));
           return;
         }
+        // Corretor de pequenos erros (farmacia-dialogo.js): vale para qualquer assunto e a resposta diz o que foi entendido.
+        try {
+          var corr = (!viaIA && !awaiting && !tema && !veioDeImagem && window.FarmaDialogo && window.FarmaDialogo.corrigir) ? window.FarmaDialogo.corrigir(q) : null;
+          if (corr && corr.mudou) { q = corr.texto; avisoCorr = '<p class="farma-entendi">' + esc(tr('Entendi:')) + ' <strong>“' + esc(q) + '”</strong>. ' + esc(tr('Se não era isso, escreva a pergunta de outro jeito.')) + '</p>'; }
+        } catch (errK) { console.warn('FarmacIA corretor:', errK); }
         var res, calculado = null, qc = q, qCalc = q, dialogoIA = null;
         preFala = preOCR;
         // Comandos que mexem no próprio site (tema, timer, cronômetro, grade atual, faltômetro, calendário): farmacia-acoes.js.
@@ -2058,7 +2063,7 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
         // Trens, metrô, VLT, quadro do corredor e linha 28 (farmacia-transporte-fichas.js): antes da conversa, que senão tomaria "extensão Guapimirim" por extensão universitária.
         try {
           var trilho = (!viaIA && !awaiting && !tema && !veioDeImagem && window.FarmaTransporteLinhas && window.FarmaTransporteLinhas.responderCedo) ? window.FarmaTransporteLinhas.responderCedo(q) : null;
-          if (trilho) { finishNota(R(trilho.html, trilho.chips || [])); return; }
+          if (trilho) { if (window.FarmaDialogo && window.FarmaDialogo.completar) window.FarmaDialogo.completar(q); finishNota(R(trilho.html, trilho.chips || [])); return; }
         } catch (errT) { console.warn('FarmacIA trilhos:', errT); }
         // Memória das últimas 5 mensagens: "e a farmacodinâmica?" vira a pergunta completa (o balão do aluno não muda).
         try {

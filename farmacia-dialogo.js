@@ -130,14 +130,53 @@
       var antes = janela[i].replace(/\s*[?!.]+$/, '');
       if (dia) { if (DIA.test(antes)) return antes.replace(DIA, item); continue; }
       if (numero) {
+        if ((antes.match(/\d+(?:[.,]\d+)?/g) || []).length === 1) return antes.replace(/\d+(?:[.,]\d+)?%?/, function (v) { return /%$/.test(v) && !/%$/.test(item) ? item + '%' : item; });
         var re = /(\bde\s+)\d+(?:[.,]\d+)?(?!.*\bde\s+\d)/i;
         if (/\d%? de \d/i.test(antes)) return /%$/.test(item) ? antes.replace(/\d+(?:[.,]\d+)?%/, item) : antes.replace(re, '$1' + item);
         continue;
       }
       if (achar(norm(item)).length && achar(norm(antes)).length) return null;   // elemento/composto: a elipse valida
       for (var k = 0; k < MOLDES.length; k++) { var x = MOLDES[k].exec(antes); if (x) return x[1] + item + '?'; }
+      // "e da Bioquímica?": troca o complemento da pergunta anterior
+      if (/^(?:e|agora|mas|ent[ãa]o)\s+(?:de|da|do|no|na)\s/i.test(q)) { var y = /^(.*\b(?:de|do|da|sobre|no|na) )(.+)$/i.exec(antes); if (y) return y[1] + item + '?'; }
     }
     return null;
+  }
+  /* ---------- 2c. corretor de pequenos erros ----------
+   * Só corrige para palavras que o app conhece (lista abaixo e nomes de estações), com 1 letra de diferença
+   * (2 em palavras longas) e a mesma inicial. Palavras comuns do português ficam como estão. */
+  var ALVOS = ('linhas linha terminal estacao estacoes metro paradora parador expresso expressa ramal horario horarios funcionamento cardapio bandejao disciplina disciplinas requisito requisitos ' +
+    'creditos periodo ementa molecula atomo estrutura massa molar farmacocinetica farmacodinamica farmacologia bioquimica fisiologia anatomia quimica integracao corredor transbrasil transcarioca transoeste transolimpica ' +
+    'grafico tabela porcentagem calcule desenhe coordenacao comunicados calendario cronometro faltometro escuro quero preciso chegar').split(' ');
+  var ACENTO = { estacao: 'estação', estacoes: 'estações', metro: 'metrô', horario: 'horário', horarios: 'horários', cardapio: 'cardápio', bandejao: 'bandejão', creditos: 'créditos', periodo: 'período', molecula: 'molécula', atomo: 'átomo', farmacocinetica: 'farmacocinética', farmacodinamica: 'farmacodinâmica', bioquimica: 'bioquímica', quimica: 'química', integracao: 'integração', grafico: 'gráfico', coordenacao: 'coordenação', calendario: 'calendário', cronometro: 'cronômetro', faltometro: 'faltômetro' };
+  var COMUNS = {};
+  ('linda lindo lindas lindos ninhas minha minhas tinha vinha linho lenha pinha cinza conta contas conto canto forma norma coisa coisas massas missa maca mansa pasta posto ponto pontos porto parte partes perto certo certa carta cara caro casa casas caso causa calma cama mesa meta nota notas rota gosta gosto festa resta besta tarde parada paradas pagar parar passa passo passar pessoa peso preso prova provas provar tema temas termo termos morar molhar dinheiro trabalho estudo estudar estado esta este isso essa aula aulas data datas hora horas maior menor melhor pior quando quanto quantos quantas qual quais como onde porque sobre entre ainda agora antes depois muito pouco tudo nada algo alguem sempre nunca hoje ontem amanha semana final inicio querer quero queria gostar gostaria saber fazer vendo tendo sendo indo vindo chega cheguei chegou quarto quarta quinta sexta sabado domingo segunda terca feira ferias verdade vontade cidade idade metade mente menta musica rapido lento grande pequeno novo nova velho bonito feio triste feliz raiva medo sono fome sede frio calor tempo vida morte amor amigo amiga mano irmao pai mae filho filha professor professora aluno aluna colega faculdade curso escola livro texto ajuda ajudar explica explicar entender entendi obrigado obrigada valeu beleza legal massa lembrar esquecer comer beber dormir acordar estar ficar passei fiquei estou estava tava vou fui ser sou').split(' ').forEach(function (w) { COMUNS[w] = 1; });
+  function corrigir(texto) {
+    var q = String(texto || ''), nq = sa(q), igual = { texto: q, mudou: false };
+    if (!q || nq.split(/\s+/).length > 30) return igual;
+    var alvos = ALVOS.slice(), conhecidas = {};
+    alvos.forEach(function (w) { conhecidas[w] = 1; });
+    var transporte = /\b(linh\w*|estac\w*|termin\w*|metro|brt|trem|vlt|ramal|chego|chegar|estou|ir)\b/.test(nq), nomes = {};
+    var T = root.FarmaTransporteLinhas;
+    if (transporte && T && T.nomesDeEstacoes) T.nomesDeEstacoes().forEach(function (nome) {
+      nome.split(/[^A-Za-zÀ-ÿ]+/).forEach(function (w) { var k = sa(w); if (k.length >= 5 && !conhecidas[k]) { conhecidas[k] = 1; nomes[k] = w; alvos.push(k); } });
+    });
+    var mudou = false;
+    var novo = q.replace(/[A-Za-zÀ-ÿ]+/g, function (w) {
+      var k = sa(w);
+      if (k.length < 5 || conhecidas[k] || COMUNS[k] || COMUNS[k.replace(/s$/, '')] || conhecidas[k.replace(/s$/, '')] || conhecidas[k + 's']) return w;
+      var lim = k.length >= 10 ? 2 : 1, melhor = null, dist = 9;
+      for (var i = 0; i < alvos.length; i++) {
+        var a = alvos[i];
+        if (a.charAt(0) !== k.charAt(0) || Math.abs(a.length - k.length) > lim) continue;
+        var d = distancia(k, a); if (d <= lim && d < dist) { melhor = a; dist = d; }
+      }
+      if (!melhor) return w;
+      mudou = true;
+      var certo = nomes[melhor] || ACENTO[melhor] || melhor;
+      return /^[A-ZÀ-Ý]/.test(w) ? certo.charAt(0).toUpperCase() + certo.slice(1) : certo.toLowerCase();
+    });
+    return { texto: novo, mudou: mudou };
   }
   function completar(q) {
     var novo = seguir(String(q || '').trim());
@@ -321,6 +360,6 @@
     return { html: p('Reconheci <strong>' + r + '</strong> (' + (e0.tipo === 'elemento' ? 'elemento químico' : 'substância') + '), mas não entendi o que você quer dele.') + p('Quer ver uma destas opções?'), chips: chips.slice(0, 3) };
   }
 
-  root.FarmaDialogo = { versao: '1.0.0', analisar: analisar, completar: completar, lembrar: lembrar, confirmar: confirmar, esclarecimento: esclarecimento, reset: reset, achar: function (t) { return achar(norm(t)); }, estado: function () { return { pedidos: mem.pedidos.length, relato: !!mem.relato, n: mem.n }; }, _norm: norm };
+  root.FarmaDialogo = { versao: '1.0.0', analisar: analisar, completar: completar, corrigir: corrigir, lembrar: lembrar, confirmar: confirmar, esclarecimento: esclarecimento, reset: reset, achar: function (t) { return achar(norm(t)); }, estado: function () { return { pedidos: mem.pedidos.length, relato: !!mem.relato, n: mem.n }; }, _norm: norm };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.FarmaDialogo;
 })(typeof window !== 'undefined' ? window : globalThis);

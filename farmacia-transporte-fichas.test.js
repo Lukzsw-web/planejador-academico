@@ -93,7 +93,8 @@ for(const [id,n,de,ate] of [['17',25,'Terminal Santa Cruz','Terminal Campo Grand
  const p=L.paradasPorLinha[id].p;assert.deepEqual([p[0],p[p.length-1]],[de,ate],id);assert.ok(p.length>=n-2,id+' '+p.length);
 }
 // Listas estimadas ficam identificadas como tal.
-assert.match(L.responder('Qual o horário da linha 12?').html,/Lista estimada/);
+// Notas sob a legenda removidas a pedido (25/12/2026).
+assert.doesNotMatch(L.responder('Qual o horário da linha 12?').html,/Lista estimada|ft-ficha-stops-note/);
 assert.doesNotMatch(L.responder('Qual o horário da linha 10?').html,/Lista estimada/);
 // Nenhuma lista tem estação repetida em sequência nem nome vazio.
 for(const [id,d] of Object.entries(L.paradasPorLinha)){
@@ -196,7 +197,7 @@ assert.deepEqual(brtDe('trem','Ramos'),['42','80']);
 const bal=L.balaoEstacao('trem','Madureira','santa-cruz');
 assert.doesNotMatch(bal,/aria-pressed="true"/);
 assert.ok(bal.includes('</svg>04h20–23h20</span>'));
-assert.ok(L.balaoEstacao('brt','Santa Eugênia','17').includes('linha 17'));
+assert.ok(L.balaoEstacao('brt','Santa Eugênia','17').includes('</svg>24h</span>'));
 assert.ok(L.balaoEstacao('brt','General Olímpio','17').includes('</svg>04h–00h</span>'));
 assert.ok(L.balaoEstacao('brt','Terminal Santa Cruz','17').includes('</svg>24h</span>'));
 // Central -> destino: último trem.
@@ -219,10 +220,28 @@ limpo();assert.equal(rotulo(cedo('ramal gramacho')),'Trem, Ramal Saracuruna');
 limpo();assert.equal(rotulo(cedo('quais linhas passam no terminal alvorada')),'Linhas em Terminal Alvorada');
 limpo();assert.equal(rotulo(cedo('linhas do galeão')),'Linhas em Estação Galeão');
 assert.ok(L.paradasPorLinha['60'].p.join('>').includes('Vasco da Gama>Caju (Bonfim)>INTO'));
-assert.ok(L.balaoEstacao('brt','Caju (Bonfim)','60').includes('00h–04h'));
+assert.ok(L.balaoEstacao('brt','Caju (Bonfim)','60').includes('04h–00h'));
 for(const n of ['Alvorada','Central do Brasil','Gentileza','Deodoro'])assert.ok(L.cartaoEstacao(n).length<24000,n);
 const D=require('./farmacia-dialogo.js');D.reset();D.completar('o que é farmacocinética?');
 assert.equal(D.completar('e farmacodinâmica?'),'o que é farmacodinâmica?');
 D.reset();D.completar('20% de 150');assert.equal(D.completar('e de 300?'),'20% de 300');assert.equal(D.completar('e aí?'),null);
 console.log('trens, metrô, VLT e integrações: aprovados.');
+// Mapa do Sistema de BRT (25/12/2026): vazada = 24h, cheia = 04h–00h.
+const selo=(n)=>L.balaoEstacao('brt',n).match(/<\/svg>([^<]+)<\/span>/)[1];
+for(const n of ['Gastão Rangel','Riomar','Novo Leblon','Barra Shopping','Campinho','Penha','Santa Luzia','Olaria','Rio 2','Vigário Geral - Praça Dois','Terminal Gentileza'])assert.equal(selo(n),'24h',n);
+for(const n of ['Cesarão II','Aracy Cabral','Parque Olímpico','Marinha Mercante','INTO','Benfica','Terminal Sulacap'])assert.equal(selo(n),'04h–00h',n);
+for(const d of Object.entries(L.paradasPorLinha))if(!['28','31','54','91','95'].includes(d[0]))for(const e of d[1].p)if(!/^Ceasa/.test(e))assert.doesNotMatch(L.balaoEstacao('brt',e),/Estação sem horário|não cadastrado/,e);
+const limpa=()=>L.limparContexto(),ask=(q)=>{const r=L.responderCedo(q);return r?r.html:'';};
+const texto=(h)=>h.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+L.definirRelogio(()=>new Date('2026-12-23T15:00:00-03:00'));
+for(const q of ['horários das estações','quais estações do BRT ficam abertas 24h?','horário das estações da TransCarioca']){limpa();const h=ask(q);assert.match(h,/ft-horarios/,q);assert.ok(h.length<24000,q);}
+limpa();assert.match(ask('estou no terminal fundão e quero ir até a Maria Mercante'),/Entendi que você quer ir de[^]*Pegue BRT 90[^]*Pegue BRT 60 ou 70[^]*Você chega em/);
+limpa();assert.match(ask('quero ir para Marinha Mercante'),/estação ou terminal/);assert.match(texto(ask('tô no terminal Fundão')),/SEU CAMINHO/);
+L.definirRelogio(()=>new Date('2026-12-23T02:00:00-03:00'));
+limpa();assert.match(texto(ask('estou no fundão e quero ir até a marinha mercante')),/Fechadas agora \(abrem às 04h\): Marinha Mercante/);
+limpa();assert.doesNotMatch(texto(ask('estou em deodoro e quero ir até o jardim oceânico')),/Pegue (Trem|Metrô)/);
+L.definirRelogio(()=>new Date());
+limpa();assert.match(texto(ask('a 70 para na estação Caju?')),/Não, a 70 não para/);assert.match(texto(ask('e a 60?')),/Sim, a 60 para.*das 04h à 00h/);
+for(const [m,l,e,c] of [['brt','10','Terminal Alvorada','transcarioca'],['brt','51','Terminal Recreio','transolimpica']])assert.ok(L.integracoesDe(m,l,e).some(x=>x.corredor===c),e);
+assert.match(D.corrigir('Linhae do Terminal Alvorada').texto,/linhas? do Terminal Alvorada/i);
 console.log('fichas BRT: '+perguntas.length+' formulações e verificações adicionais aprovadas.');
