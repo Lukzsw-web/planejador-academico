@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'farmacia-transporte*.js'
+      - 'farmacia-movit*'
       - 'farmacia-transporte*.css'
       - 'index.html'
       - 'supabase/functions/powerbi-jae-consultar/**'
@@ -11,6 +12,7 @@ on:
     branches: [main]
     paths:
       - 'farmacia-transporte*.js'
+      - 'farmacia-movit*'
       - 'supabase/functions/powerbi-jae-consultar/**'
       - '.github/workflows/test-transporte.yml'
 permissions:
@@ -31,3 +33,5 @@ jobs:
         run: node farmacia-transporte-linhas.test.js
       - name: Testar fichas BRT e variações de perguntas
         run: node farmacia-transporte-fichas.test.js
+      - name: Testar rotas com mapa (Movit)
+        run: node farmacia-movit.test.js

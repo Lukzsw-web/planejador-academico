@@ -1144,6 +1144,8 @@ function horarioDoSentido(l,de,para){
  previous.trilhos=MODAIS;
  previous.integracoes=integracoes;
  previous.integracoesDe=integracoesDe;
+ // Peças do cálculo de rota, usadas pelas Rotas com mapa (farmacia-movit.js).
+ previous.motor={rede:rede,vizinhosHub:vizinhosHub,chaveNo:chaveNo,trechos:trechos,lugar:lugar,brtKey:brtKey,nomeOpcoes:nomeOpcoes,corDaPerna:corDaPerna,agoraRio:agoraRio,fechadasAgora:fechadasAgora,pedidoDeRota:pedidoDeRota};
  root.FarmaTransporteLinhas=previous;
  if(root.document&&root.document.head){
   trens.forEach(function(l){trajetoHtml('trem',l.id,l.p);});
