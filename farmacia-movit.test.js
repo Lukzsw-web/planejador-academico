@@ -67,3 +67,18 @@ const rota = async (a, b) => MV.calcular(await MV.resolver(a), await MV.resolver
   });
   console.log(ok + ' testes do Movit passaram');
 })().catch((e) => { console.error(e); process.exit(1); });
+
+// Nome solto, apelidos e logos de integração (25/12/2026).
+(() => {
+  const ficha = (q) => { T.limparContexto(); const r = T.responderCedo(q); const m = r && /aria-label="Linhas em ([^"]*)"/.exec(r.html); return m ? m[1] : null; };
+  assert.strictEqual(ficha('fundão'), 'Terminal Fundão');
+  assert.strictEqual(ficha('caxias'), 'Estação Duque de Caxias');
+  assert.strictEqual(ficha('caxas'), 'Estação Duque de Caxias');
+  assert.strictEqual(ficha('Jd. Oceânico'), 'Terminal Jardim Oceânico');
+  ['senha', 'média', 'bom dia', 'carioca', 'anil', 'aula', 'maria'].forEach((q) => assert.strictEqual(ficha(q), null, q));
+  const selos = (linha, nome) => T.integracoesDe('brt', linha, nome).map((i) => i.corredor).filter(Boolean);
+  assert.deepStrictEqual(selos('90', 'Terminal Fundão'), ['transcarioca', 'transbrasil', 'conexao']);
+  assert.deepStrictEqual(selos('22', 'Terminal Jardim Oceânico'), ['transoeste', 'transolimpica']);
+  assert.deepStrictEqual(selos('10', 'Terminal Alvorada'), ['transoeste', 'transcarioca', 'transolimpica']);
+  console.log('ok - nome solto, apelidos e logos de integração');
+})();

@@ -291,7 +291,10 @@
   var proprio=modo==='brt'?corredorDaLinha(linhaId):null;
   var chaves=linhasNaEstacao(modo,estacao).map(corredorDaLinha).concat(h&&h.corredor||[]);
   var fixo={alvorada:'transcarioca',recreio:'transolimpica'}[brtKey(estacao)]||null;
-  var achados=ORDEM_CORREDORES.filter(function(k){return k===fixo||(k!==proprio&&chaves.indexOf(k)>=0);});
+  // Terminal, ou ponto atendido por 2+ corredores, mostra todos eles (inclusive o da própria linha).
+  var servem=ORDEM_CORREDORES.filter(function(k){return k===fixo||chaves.indexOf(k)>=0;});
+  var todosDaqui=servem.length>1||TERMINAIS.indexOf(brtKey(estacao))>=0;
+  var achados=servem.filter(function(k){return k===fixo||todosDaqui||k!==proprio;});
   achados.forEach(function(k){out.push({modo:'brt',linha:null,corredor:k});});
   if(modo!=='brt'&&!achados.length&&h&&(h.brt||(h.tambem&&h.tambem.indexOf('brt')>=0)))out.push({modo:'brt',linha:null,corredor:null});
   return out;
@@ -525,8 +528,22 @@ function horarioDoSentido(l,de,para){
   if(indice.manaceia)indice.manaceia.nome='Madureira (Manaceia)';
   return indice;
  }
+ // Como as pessoas escrevem de verdade. Cada troca pode ser aplicada de novo sem alterar o resultado.
+ var ABREVIACOES=[
+  [/\bjd\b\.?/g,'jardim'],[/\bsta\b\.?/g,'santa'],[/\bsto\b\.?/g,'santo'],[/\b(?:pca|pc)\b\.?/g,'praca'],[/\bvl\b\.?/g,'vila'],[/\bgal\b\.?/g,'general'],
+  [/\bterm\b\.?/g,'terminal'],[/\bmal\b\.? (?=hermes|fontenelle|mallet)/g,'marechal '],
+  [/\b(?:duque (?:de )?)?caxias\b/g,'duque de caxias'],[/\b(?:jardim )?oceanico\b/g,'jardim oceanico'],[/\bmaraca\b/g,'maracana'],[/\bsao cris\b/g,'sao cristovao'],
+  [/\bv\.? de carvalho\b/g,'vicente de carvalho'],[/\bp\.? da portela\b/g,'paulo da portela'],[/\bbelford\b(?! roxo)/g,'belford roxo'],[/\b(?:nova )?iguacu\b/g,'nova iguacu'],
+  [/\bbonsuca\b/g,'bonsucesso'],[/\bbarrashopping\b/g,'barra shopping'],[/\baeroporto (?:do )?galeao\b/g,'galeao']];
+ // Formas curtas que aceitam um erro de digitação ("caxas").
+ var CURTOS={caxias:'duque de caxias',oceanico:'jardim oceanico',maraca:'maracana'};
+ function apelidar(n){
+  ABREVIACOES.forEach(function(x){n=n.replace(x[0],x[1]);});
+  return n.replace(/\s+/g,' ').trim();
+ }
  // Maior nome de estação citado no texto.
  function acharEstacao(n){
+  n=apelidar(n);
   var ix=indiceEstacoes(),t=' '+n.replace(/\bterminal\b/g,' ').replace(/\s+/g,' ').trim()+' ',melhor=null,tam=0,trecho='';
   Object.keys(ix).forEach(function(k){
    var formas=[k];if(k==='manaceia')formas.push('madureira');if(k==='central do brasil')formas.push('central');
@@ -585,14 +602,33 @@ function horarioDoSentido(l,de,para){
  }
  var RUIDO_ESTACAO=/\b(quais|qual|que|sao|linhas?|onibus|passa\w*|param?|para|tem|atende\w*|no|na|em|da|do|de|dos|das|o|a|os|as|estac(ao|oes)|terminal|brt|metro|trem|trens|vlt|me|mostr\w*|manda\w*|ver|quero|queria|saber|sobre|pela|pelo|por|favor|la|aqui|e|agora|integr\w*|todas|ficha|horarios?)\b/g;
  function responderEstacao(raw,continuacao){
-  var n=norm(raw);
+  var n=apelidar(norm(raw));
   if(n.split(' ').length>14)return null;
+  var pediu=continuacao||/\b(estac\w*|terminal|linhas?|passa\w*|param?|atende\w*|onibus)\b/.test(n);
+  if(!pediu)return nomeSolto(n);
   var a=acharEstacao(n);if(!a)return null;
-  if(!continuacao&&!/\b(estac\w*|terminal|linhas?|passa\w*|param?|atende\w*|onibus)\b/.test(n))return null;
   var resto=(' '+n.replace(/\bterminal\b/g,' ').replace(/\s+/g,' ')+' ').replace(' '+a.trecho+' ',' ').replace(RUIDO_ESTACAO,'').replace(/[^a-z0-9]/g,'');
   if(resto)return null;
   var html=cartaoEstacao(a.e);
   return html?{id:'topic',html:html,chips:[]}:null;
+ }
+ // Só o nome ("fundão", "jd oceânico", "caxas") já pede a ficha. Nomes que também são palavras comuns ficam de fora.
+ var PALAVRA_COMUM=['carioca','tanque','anil','harmonia','providencia','colombo','tiradentes','saara','ventura','minha praia','asa branca'];
+ function nomeSolto(n){
+  var t=n.replace(/[?!.,]+/g,' ').replace(/^(?:(?:e|o|a|no|na|em|do|da) )+/,'').replace(/\s+/g,' ').trim();
+  if(!t||t.split(' ').length>4||PALAVRA_COMUM.indexOf(t)>=0)return null;
+  var a=acharEstacao(t),e=a&&a.trecho===t?a.e:null,entendi=false;
+  if(!e){
+   // Correção só para textos longos o bastante: "senha" não pode virar "Penha".
+   var l=t.length>=6?lugar(t):null;
+   if(!l){var c=Object.keys(CURTOS).find(function(x){return t.length>=5&&distancia(t,x)===1;});if(c)l=lugar(CURTOS[c]);}
+   if(!l||PALAVRA_COMUM.indexOf(l.e.k)>=0)return null;
+   var alvos=[l.e.k].concat(Object.keys(CURTOS).filter(function(x){return CURTOS[x]===l.e.k;}));
+   if(!alvos.some(function(x){return distancia(t,x)<=(t.length>=9?2:1);}))return null;
+   e=l.e;entendi=true;
+  }
+  var html=cartaoEstacao(e);
+  return html?{id:'topic',html:(entendi?p('Entendi '+b(e.nome)+'.'):'')+html,chips:[]}:null;
  }
  // ---------- Paradora, expressa e "a 73 para em…?" ----------
  var relogio=function(){return new Date();};
@@ -791,8 +827,11 @@ function horarioDoSentido(l,de,para){
  // Estação num trecho de frase; aceita um ou dois erros de digitação e avisa o que entendeu.
  function lugar(txt){
   var t=norm(txt).replace(/\b(o|a|no|na|em|do|da|de|para|pro|pra|ate|estacao|terminal|brt|metro|trem|vlt|la|aqui|agora|favor|por|estou|to|indo)\b/g,' ').replace(/\s+/g,' ').trim();
+  t=apelidar(t);
   if(!t)return null;
+  var curto1=Object.keys(CURTOS).find(function(c){return t!==c&&t.length>=5&&distancia(t,c)===1;});
   var a=acharEstacao(t);
+  if(curto1&&!a){var alvoC=acharEstacao(CURTOS[curto1]);if(alvoC)return {e:alvoC.e,corrigido:true};}
   if(a&&a.trecho===t)return {e:a.e,corrigido:false};
   var ix=indiceEstacoes(),melhor=null,dist=9,empate=false;
   Object.keys(ix).forEach(function(k){
