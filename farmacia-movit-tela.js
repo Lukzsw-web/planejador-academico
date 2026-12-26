@@ -204,7 +204,8 @@
       var sentidos = t.opcoes.map(function (o) { return o.sentido.replace(/^Terminal /, ''); }).filter(function (x, k, a) { return a.indexOf(x) === k; });
       var meio = t.seg.slice(1, -1), sobe = t.seg[0], desce = t.seg[t.seg.length - 1];
       if (i) { var antes = op.legs[i - 1].seg[op.legs[i - 1].seg.length - 1]; if (antes !== sobe) passos += '<li class="mv-caminhada">Integração a pé até <strong>' + esc(sobe) + '</strong></li>'; }
-      passos += '<li class="mv-perna" style="--mv-cor:' + M.corDaPerna(t) + '"><p class="mv-pegue">' + esc(M.nomeOpcoes(t)) + '</p><p class="mv-sentido">Sentido ' + esc(sentidos.join(' ou ')) + '</p>' +
+      var duas = M.duasCores(t);
+      passos += '<li class="mv-perna' + (duas ? ' mv-duas" style="--mv-cor:' + duas[0] + ';--mv-fim:' + duas[1] : '" style="--mv-cor:' + M.corDaPerna(t)) + '"><p class="mv-pegue">' + esc(M.nomeOpcoes(t)) + '</p><p class="mv-sentido">Sentido ' + esc(sentidos.join(' ou ')) + '</p>' +
         '<p class="mv-parada">' + esc(sobe) + '</p>' +
         (meio.length ? '<details><summary>' + meio.length + (meio.length === 1 ? ' parada' : ' paradas') + ' no caminho</summary><ul>' + meio.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul></details>' : '<p class="mv-sentido">' + (t.linha.semLista ? 'Paradas intermediárias não cadastradas' : 'Próxima parada') + '</p>') +
         '<p class="mv-parada">' + esc(desce) + '</p></li>';
@@ -223,7 +224,10 @@
     var trechos = [], pontos = [], faltou = false;
     op.legs.forEach(function (t) {
       var pts = t.seg.map(function (n) { var c = MV.coordenada(t.linha.modo, n); if (!c) faltou = true; else pontos.push({ ponto: c, nome: n, tipo: 'parada' }); return c; }).filter(Boolean);
-      if (pts.length > 1) trechos.push({ cor: M.corDaPerna(t), pontos: pts });
+      var duas = M.duasCores(t), meio = t.seg.indexOf('General Osório'), virada = duas ? MV.coordenada(t.linha.modo, 'General Osório') : null;
+      var corte = virada ? pts.findIndex(function (c) { return c[0] === virada[0] && c[1] === virada[1]; }) : -1;
+      if (meio > 0 && corte >= 0) trechos.push({ cor: duas[0], pontos: pts.slice(0, corte + 1) }, { cor: duas[1], pontos: pts.slice(corte) });
+      else if (pts.length > 1) trechos.push({ cor: M.corDaPerna(t), pontos: pts });
       if (pts.length) pontos.push({ ponto: pts[0], nome: t.seg[0], tipo: 'ponta' }, { ponto: pts[pts.length - 1], nome: t.seg[t.seg.length - 1], tipo: 'ponta' });
     });
     if (!de.estacao && de.ponto && trechos.length) trechos.unshift({ aPe: true, pontos: [de.ponto, trechos[0].pontos[0]] });

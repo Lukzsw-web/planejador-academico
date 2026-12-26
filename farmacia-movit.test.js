@@ -82,3 +82,24 @@ const rota = async (a, b) => MV.calcular(await MV.resolver(a), await MV.resolver
   assert.deepStrictEqual(selos('10', 'Terminal Alvorada'), ['transoeste', 'transcarioca', 'transolimpica']);
   console.log('ok - nome solto, apelidos e logos de integração');
 })();
+
+// Linhas 1 e 4 do metrô são uma só (25/12/2026).
+(() => {
+  T.definirRelogio(() => new Date('2026-12-23T14:00:00-03:00'));
+  const html = (q) => { T.limparContexto(); return T.responderCedo(q).html; };
+  const um = html('linha 1 do metrô'), quatro = html('linha 4 do metrô');
+  assert.strictEqual(um, quatro);
+  assert.strictEqual(um, html('linha bicolor do metrô'));
+  assert.match(um, /data-ft-cor="BICOLOR"/);
+  assert.match(um, /Linha Bicolor/);
+  assert.match(um, /Atenção:<\/strong> Não é necessário fazer baldeação/);
+  assert.strictEqual((um.match(/<li/g) || []).length >= 25, true);
+  assert.match(um, /<li class="ft-bi">[^]*?General Osório/);
+  assert.match(um, /<li class="ft-l1">[^]{0,200}Cantagalo/);
+  const rota = html('como ir do uruguai até o jardim oceânico');
+  assert.strictEqual((rota.match(/ft-grupo ft-perna/g) || []).length, 1);
+  assert.doesNotMatch(rota, /Troque de linha/);
+  const volta = html('como ir do jardim oceanico até o uruguai');
+  assert.match(volta, /ft-bi ft-bi-volta/);
+  console.log('ok - Linha Bicolor: um cartão e nenhuma troca em General Osório');
+})();

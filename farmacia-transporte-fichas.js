@@ -163,8 +163,21 @@
  metros.forEach(function(l){
   l.horario=[['Seg–sáb','05h00–00h00'],['Dom e feriados','07h00–23h00']];
   if(l.id==='2')l.trechoHorario=['Pavuna','Botafogo'];
-  else {l.trechoHorario=['Uruguai','Jardim Oceânico'];l.intervalo='Os horários informados tratam as linhas 1 e 4 como uma operação só, de Uruguai a Jardim Oceânico.';}
+  else {l.trechoHorario=['Uruguai','Jardim Oceânico'];l.alerta='Não é necessário fazer baldeação entre as linhas 1 e 4, pois ambas fazem parte da mesma linha.';}
  });
+ // Linhas 1 e 4: um trem só, de Uruguai a Jardim Oceânico. Um cartão, um trajeto e nenhuma troca em General Osório.
+ var L1=metros[0],L4=metros[2];
+ var BICOLOR={id:'1',nome:'Linha Bicolor (1/4)',cor:L1.cor,horario:L1.horario,trechoHorario:L1.trechoHorario,alerta:L1.alerta,p:L1.p.concat(L4.p.slice(1))};
+ function ehBicolor(modo,id){return modo==='metro'&&(id==='1'||id==='4');}
+ // Em qual das duas cores a estação fica, dentro da lista mostrada. General Osório é meio a meio quando a lista passa por ela.
+ function ladosDe(estacoes){
+  var so1=estacoes.some(function(s){return s!=='General Osório'&&L1.p.indexOf(s)>=0;}),so4=estacoes.some(function(s){return s!=='General Osório'&&L4.p.indexOf(s)>=0;});
+  return {cruza:so1&&so4,classe:function(s,i){
+   if(s!=='General Osório')return L1.p.indexOf(s)>=0?'ft-l1':'ft-l4';
+   if(!(so1&&so4))return so4?'ft-l4':'ft-l1';
+   var antes=estacoes[i-1];return antes&&L4.p.indexOf(antes)>=0?'ft-bi ft-bi-volta':'ft-bi';
+  }};
+ }
  var HV={'1':[[['Seg–sex','05h00–23h02'],['Sábado','05h02–23h12'],['Domingo','05h02–23h12'],['Feriados','05h00–23h00']],'Intervalo: 8 min em dias úteis; 15 min nos fins de semana.'],
   '2':[[['Seg–sex','06h33–22h33','Praia Formosa'],['Sábado','06h28–22h28'],['Domingo','06h28–22h28'],['Feriados','05h00–23h00']],'Intervalo informado: 56 min.'],
   '3':[[['Todos os dias e feriados','05h00–23h00']],'Intervalo: até 8 min em operação normal.'],
@@ -357,12 +370,13 @@
  function chaveInt(x){return x.modo+':'+(x.corredor||'')+':'+(x.trens?x.trens.map(function(t){return t.id;}).join():x.linha?x.linha.id:'');}
  // Uma linha do trajeto: bolinha centrada no trilho, nome (toque abre o balão) e integrações.
  function trajetoHtml(modo,linhaId,estacoes,terminais){
-  var usados=[];
+  var usados=[],lados=ehBicolor(modo,linhaId)?ladosDe(estacoes):null;
   var itens=estacoes.map(function(s,i){
-   var ints=agrupar(integracoesDe(modo,linhaId,s));
+   var ints=agrupar(integracoesDe(modo,linhaId,s).filter(function(x){return !(lados&&x.linha&&ehBicolor(x.modo,x.linha.id));}));
    ints.forEach(function(x){if(!usados.some(function(u){return chaveInt(u)===chaveInt(x);}))usados.push(x);});
    var cheia=i===0||i===estacoes.length-1||(terminais||[]).indexOf(s)>=0;
-   return '<li'+(cheia?' class="is-end"':'')+'><button type="button" data-ft-estacao="'+esc(s)+'" data-ft-modo="'+modo+'" aria-expanded="false" class="ft-parada">'+esc(s)+'</button>'+
+   var classes=[cheia?'is-end':'',lados?lados.classe(s,i):''].filter(Boolean).join(' ');
+   return '<li'+(classes?' class="'+classes+'"':'')+'><button type="button" data-ft-estacao="'+esc(s)+'" data-ft-modo="'+modo+'" aria-expanded="false" class="ft-parada">'+esc(s)+'</button>'+
     (ints.length?'<span class="ft-int"><span class="ft-sr">Integração: </span>'+ints.map(icone).join('')+'</span>':'')+'</li>';
   }).join('');
   var ordem=['trem','metro','vlt','brt'];
@@ -377,6 +391,7 @@
  }
  // Mesma ficha do BRT: faixa com o nome da linha pela cor, bloco do número (ou do ramal) e os dois sentidos.
  function cartaoTrilho(modo,l){
+  var bi=ehBicolor(modo,l.id);if(bi)l=BICOLOR;
   var m=MODAIS[modo],ini=l.p[0],fim=l.p[l.p.length-1],tinta=l.escuro?'#1a1a1a':'#fff';
   var tipo=modo!=='trem'?'Linha':/^Extensão /.test(l.nome)?'Extensão':'Ramal';
   var destaque=modo==='trem'?l.nome.replace(/^(Ramal|Extensão) /,''):'0'+l.id;
@@ -387,11 +402,12 @@
   }).join('');
   var avisos=[l.intervalo||''].filter(Boolean)
    .map(function(a){return '<p class="ft-ficha-sub">'+esc(a)+'</p>';}).join('');
+  if(l.alerta)avisos+='<p class="ft-alerta"><strong>Atenção:</strong> '+esc(l.alerta)+'</p>';
   var sanfona=sanfonaHtml('Estações em que para',l.p,trajetoHtml(modo,l.id,l.p,l.terminais),l.nota||'');
-  return '<article class="ft-ficha-card ft-trilho" data-ft-cor="'+l.cor.slice(1)+'" style="--ficha-accent:'+l.cor+';--ficha-number-ink:'+tinta+';--ficha-orange:'+l.cor+'" aria-label="'+esc(m.rotulo+', '+l.nome)+'">'+
+  return '<article class="ft-ficha-card ft-trilho" data-ft-cor="'+(bi?'BICOLOR':l.cor.slice(1))+'" style="--ficha-accent:'+l.cor+';--ficha-number-ink:'+tinta+';--ficha-orange:'+l.cor+'" aria-label="'+esc(m.rotulo+', '+l.nome)+'">'+
    '<header class="ft-ficha-top"><div class="ft-ficha-heading"><span>FUNCIONAMENTO</span></div></header>'+
-   '<div class="ft-ficha-corridor">Linha '+esc(l.corNome)+'</div>'+
-   '<div class="ft-ficha-layout"><div class="ft-ficha-number"><span>'+tipo+'</span><strong'+(modo==='trem'?' class="is-nome"':'')+'>'+esc(destaque)+'</strong><span>'+esc(m.operadora)+'</span></div>'+
+   '<div class="ft-ficha-corridor">Linha '+esc(bi?'Bicolor':l.corNome)+'</div>'+
+   '<div class="ft-ficha-layout"><div class="ft-ficha-number"><span>'+tipo+'</span><strong'+(modo==='trem'?' class="is-nome"':bi?' class="is-bi"':'')+'>'+(bi?'<b>1</b><i>/</i><b>4</b>':esc(destaque))+'</strong><span>'+esc(m.operadora)+'</span></div>'+
    '<div class="ft-ficha-directions">'+sentidos+'</div></div>'+avisos+sanfona+'</article>';
  }
  // Itens de um sentido. Só entra o que foi informado para aquela saída.
@@ -408,7 +424,8 @@ function horarioDoSentido(l,de,para){
   return {r:'',itens:l.horario.map(function(h){return item(h[0],h[2]&&h[2]!==para?'não informado':h[1]);}).join('')};
  }
   var NOMES_TREM=[['paracambi',/\bparacambi\b/],['vila-inhomirim',/\b(vila )?i(n?h)?omirim\b/],['guapimirim',/\bguapimirim\b/],['deodoro',/\bdeodoro\b/],['santa-cruz',/\bsanta cruz\b/],['japeri',/\bjaperi\b/],['belford-roxo',/\bbelford rox[oa]\b/],['saracuruna',/\b(saracuruna|saracruna|gramacho)\b/]];
- function chipsDe(modo){return MODAIS[modo].linhas.map(function(l){return {label:l.nome,q:modo==='trem'?l.nome:l.nome+' do '+(modo==='metro'?'metrô':'VLT')};});}
+ function chipsDe(modo){return MODAIS[modo].linhas.filter(function(l){return !(modo==='metro'&&l.id==='4');}).map(function(l){
+  return {label:ehBicolor(modo,l.id)?'Linhas 1 e 4':l.nome,q:modo==='trem'?l.nome:l.nome+' do '+(modo==='metro'?'metrô':'VLT')};});}
  function responderTrilho(raw){
   var n=norm(raw);
   if(n.split(' ').length>12)return null; // relato longo que só menciona o transporte segue para a conversa
@@ -423,6 +440,7 @@ function horarioDoSentido(l,de,para){
    if(pos.length){var id=pos[pos.length-1].id;achadas=[trens.find(function(l){return l.id===id;})];}
   }else{
    var r=/\b(?:linha|l|vlt)\s*([1-4])\b/.exec(n)||/^(?:o )?metro ([124])$/.exec(n);
+   if(!r&&modo==='metro'&&/\bbicolor\b/.test(n))r=[0,'1'];
    if(r)achadas=MODAIS[modo].linhas.filter(function(l){return l.id===r[1];});
   }
   if(achadas.length)return {id:'topic',html:cartaoTrilho(modo,achadas[0]),chips:[]};
@@ -567,9 +585,10 @@ function horarioDoSentido(l,de,para){
   return out;
  }
  function caixaTrilho(modo,l){
+  var bi=ehBicolor(modo,l.id);if(bi)l=BICOLOR;
   var trecho=l.trechoHorario||[l.p[0],l.p[l.p.length-1]];
-  var nome=modo==='trem'?l.nome.replace(/^(Ramal|Extensão) /,''):'L'+l.id;
-  var q=modo==='trem'?l.nome:l.nome+' do '+(modo==='metro'?'metrô':'VLT');
+  var nome=modo==='trem'?l.nome.replace(/^(Ramal|Extensão) /,''):bi?'1/4':'L'+l.id;
+  var q=modo==='trem'?l.nome:bi?'Linha 1 do metrô':l.nome+' do '+(modo==='metro'?'metrô':'VLT');
   var dirs=[trecho,[trecho[1],trecho[0]]].map(function(t){
    var h;
    if(modo!=='trem')h=l.horario.map(function(x){return x[0]+': '+x[1];});
@@ -590,15 +609,18 @@ function horarioDoSentido(l,de,para){
    var ids=ls.brt.filter(function(id){return corredorDaLinha(id)===k;});
    if(ids.length)grupos.push({rotulo:k==='conexao'?'Conexão BRT':'BRT · '+CORREDORES[k].nome,cor:CORREDORES[k].cor,html:ids.map(function(id){return caixa(fichaDe(id));}).join('')});
   });
-  ['trem','metro','vlt'].forEach(function(m){ls[m].forEach(function(l){grupos.push({rotulo:MODAIS[m].rotulo+' · '+l.nome,cor:l.cor,escuro:l.escuro,html:caixaTrilho(m,l)});});});
+  ['trem','metro','vlt'].forEach(function(m){var jaBi=false;ls[m].forEach(function(l){
+   var bi=ehBicolor(m,l.id);if(bi){if(jaBi)return;jaBi=true;l=BICOLOR;}
+   grupos.push({rotulo:MODAIS[m].rotulo+' · '+l.nome,cor:l.cor,data:bi?'BICOLOR':null,escuro:l.escuro,html:caixaTrilho(m,l)});
+  });});
   if(!grupos.length)return null;
-  var unica=grupos.every(function(g){return g.cor===grupos[0].cor;}),cor=unica?grupos[0].cor:'#1F5438';
+  var unica=grupos.every(function(g){return g.cor===grupos[0].cor&&g.data===grupos[0].data;}),cor=unica?grupos[0].cor:'#1F5438';
   var tinta=unica&&(cor==='#F7AB18'||grupos[0].escuro)?'#202020':'#fff';
   var titulo=tituloEstacao(e);
-  return '<article class="ft-ficha-card ft-quadro ft-estacao" data-ft-cor="'+cor.slice(1)+'" style="--ficha-accent:'+cor+';--ficha-number-ink:'+tinta+'" aria-label="'+esc('Linhas em '+titulo)+'">'+
+  return '<article class="ft-ficha-card ft-quadro ft-estacao" data-ft-cor="'+(unica&&grupos[0].data||cor.slice(1))+'" style="--ficha-accent:'+cor+';--ficha-number-ink:'+tinta+'" aria-label="'+esc('Linhas em '+titulo)+'">'+
    '<header class="ft-ficha-top"><div class="ft-ficha-heading"><span>FUNCIONAMENTO</span></div></header>'+
    '<div class="ft-ficha-corridor">'+esc(titulo)+'</div>'+
-   grupos.map(function(g){return '<section class="ft-grupo" data-ft-cor="'+g.cor.slice(1)+'"><h3>'+esc(g.rotulo)+'</h3><div class="ft-caixas">'+g.html+'</div></section>';}).join('')+'</article>';
+   grupos.map(function(g){return '<section class="ft-grupo" data-ft-cor="'+(g.data||g.cor.slice(1))+'"><h3>'+esc(g.rotulo)+'</h3><div class="ft-caixas">'+g.html+'</div></section>';}).join('')+'</article>';
  }
  var RUIDO_ESTACAO=/\b(quais|qual|que|sao|linhas?|onibus|passa\w*|param?|para|tem|atende\w*|no|na|em|da|do|de|dos|das|o|a|os|as|estac(ao|oes)|terminal|brt|metro|trem|trens|vlt|me|mostr\w*|manda\w*|ver|quero|queria|saber|sobre|pela|pelo|por|favor|la|aqui|e|agora|integr\w*|todas|ficha|horarios?)\b/g;
  function responderEstacao(raw,continuacao){
@@ -863,7 +885,10 @@ function horarioDoSentido(l,de,para){
  }
  function rede(somenteAbertas){
   var t=agoraRio(),linhas=[];
-  ['trem','metro','vlt'].forEach(function(m){MODAIS[m].linhas.forEach(function(l){if(somenteAbertas&&!trilhoAberto(l,t))return;linhas.push({modo:m,id:l.id,l:l,p:l.p});});});
+  ['trem','metro','vlt'].forEach(function(m){MODAIS[m].linhas.forEach(function(l){
+   if(m==='metro'&&l.id==='4')return;
+   if(ehBicolor(m,l.id))l=BICOLOR;
+   if(somenteAbertas&&!trilhoAberto(l,t))return;linhas.push({modo:m,id:l.id,l:l,p:l.p});});});
   idsBrt().forEach(function(id){
    if(id==='28')return;
    var f=fichaDe(id);if(somenteAbertas&&!f.direcoes.some(function(d){return abertaAgora(d[1],t);}))return;
@@ -916,7 +941,16 @@ function horarioDoSentido(l,de,para){
    return {modo:L.modo,linha:L,seg:seg,opcoes:opcoes};
   });
  }
- function corDaPerna(t){return t.modo==='brt'?CORREDORES[corredorDaLinha(t.linha.id)].cor:t.linha.l.cor;}
+ function corDaPerna(t){
+  if(t.modo==='brt')return CORREDORES[corredorDaLinha(t.linha.id)].cor;
+  if(ehBicolor(t.modo,t.linha.id)&&t.seg.every(function(s){return L4.p.indexOf(s)>=0;}))return L4.cor;
+  return t.linha.l.cor;
+ }
+ // Trecho que passa da Linha 1 para a 4 sem trocar de trem: devolve as cores na ordem da viagem.
+ function duasCores(t){
+  if(!ehBicolor(t.modo,t.linha.id)||!ladosDe(t.seg).cruza)return null;
+  return L1.p.indexOf(t.seg[0])>=0&&t.seg[0]!=='General Osório'?[L1.cor,L4.cor]:[L4.cor,L1.cor];
+ }
  function nomeOpcoes(t){
   if(t.modo==='brt'){var ids=t.opcoes.map(function(o){return o.id;});return 'BRT '+(ids.length>1?ids.slice(0,-1).join(', ')+' ou '+ids[ids.length-1]:ids[0]);}
   if(t.modo==='trem')return 'Trem · '+listaE(t.opcoes.map(function(o){return o.l.nome;}));
@@ -935,7 +969,7 @@ function horarioDoSentido(l,de,para){
    var troca='';
    if(i){var antes=legs[i-1].seg[legs[i-1].seg.length-1];
     troca='<div class="ft-baldeacao"><p>'+(brtKey(antes)===brtKey(sobe)?'Troque de linha em <strong>'+esc(sobe)+'</strong>':'Vá a pé de <strong>'+esc(antes)+'</strong> até <strong>'+esc(sobe)+'</strong> (integração)')+'</p></div>';}
-   return troca+'<section class="ft-grupo ft-perna" data-ft-cor="'+c.slice(1)+'">'+
+   return troca+'<section class="ft-grupo ft-perna" data-ft-cor="'+(duasCores(t)?'BICOLOR':c.slice(1))+'">'+
     '<div class="ft-perna-topo"><span class="ft-perna-num'+(numero.length>3?' is-longo':'')+'">'+esc(numero)+'</span>'+
     '<div><h3>'+esc('Pegue '+nomeOpcoes(t))+'</h3><p class="ft-perna-info">Sentido '+esc(sentidos.join(' / '))+' · '+n+(n===1?' parada':' paradas')+(t.linha.semLista?' · paradas intermediárias não cadastradas':'')+'</p></div></div>'+
     '<div class="ft-ficha-stops">'+ol+'</div></section>';
@@ -1065,12 +1099,17 @@ function horarioDoSentido(l,de,para){
     itens+=soCorredor.map(function(k){return '<div class="ft-balao-linha">'+icone({modo:'brt',corredor:k})+'<div><strong>Corredor '+esc(CORREDORES[k].nome)+'</strong><span>Integração indicada; as linhas deste ponto ainda não estão cadastradas.</span></div></div>';}).join('');
     if(!itens&&h&&h.tambem&&h.tambem.indexOf('brt')>=0)itens='<div class="ft-balao-linha"><div><strong>BRT</strong><span>Integração indicada; linhas e horários não cadastrados.</span></div></div>';
    }else{
-    var ls=MODAIS[m].linhas.filter(function(l){return nomes.some(function(x){return l.p.indexOf(x)>=0;});});total=ls.length;
+    var ls=MODAIS[m].linhas.filter(function(l){return nomes.some(function(x){return l.p.indexOf(x)>=0;});}),icones=null;
+    if(m==='metro'){
+     var bis=ls.filter(function(l){return ehBicolor(m,l.id);});
+     if(bis.length){icones=icone({modo:m,linha:L1})+icone({modo:m,linha:L4});ls=[BICOLOR].concat(ls.filter(function(l){return !ehBicolor(m,l.id);}));}
+    }
+    total=ls.length;
     itens=ls.map(function(l){
      var u=m==='trem'&&ULTIMO[l.id];
      var rot=u?'<span class="ft-balao-ref">Último trem saindo da Central</span>':l.terminalHorario&&l!==DEODORO?'<span class="ft-balao-ref">Estação '+esc(l.terminalHorario)+'</span>':'';
      var horas=u?DIAS.map(function(d,i){return [d,u[i]];}):l.horario;
-     return '<div class="ft-balao-linha">'+icone({modo:m,linha:l})+'<div><strong>'+esc(l.nome)+'</strong>'+rot+horarioTexto(horas)+'</div></div>';
+     return '<div class="ft-balao-linha">'+(l===BICOLOR?'<span class="ft-int">'+icones+'</span>':icone({modo:m,linha:l}))+'<div><strong>'+esc(l.nome)+'</strong>'+rot+horarioTexto(horas)+'</div></div>';
     }).join('');
     if(!itens&&h&&h.tambem&&h.tambem.indexOf(m)>=0)itens='<div class="ft-balao-linha"><div><strong>'+MODAIS[m].rotulo+'</strong><span>Integração indicada; linhas não cadastradas.</span></div></div>';
    }
@@ -1184,7 +1223,7 @@ function horarioDoSentido(l,de,para){
  previous.integracoes=integracoes;
  previous.integracoesDe=integracoesDe;
  // Peças do cálculo de rota, usadas pelas Rotas com mapa (farmacia-movit.js).
- previous.motor={rede:rede,vizinhosHub:vizinhosHub,chaveNo:chaveNo,trechos:trechos,lugar:lugar,brtKey:brtKey,nomeOpcoes:nomeOpcoes,corDaPerna:corDaPerna,agoraRio:agoraRio,fechadasAgora:fechadasAgora,pedidoDeRota:pedidoDeRota};
+ previous.motor={rede:rede,vizinhosHub:vizinhosHub,chaveNo:chaveNo,trechos:trechos,lugar:lugar,brtKey:brtKey,nomeOpcoes:nomeOpcoes,corDaPerna:corDaPerna,duasCores:duasCores,agoraRio:agoraRio,fechadasAgora:fechadasAgora,pedidoDeRota:pedidoDeRota};
  root.FarmaTransporteLinhas=previous;
  if(root.document&&root.document.head){
   trens.forEach(function(l){trajetoHtml('trem',l.id,l.p);});

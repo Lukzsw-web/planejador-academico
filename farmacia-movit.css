@@ -75,3 +75,6 @@ html.dark .mv-blocos img { filter: invert(1) hue-rotate(180deg) brightness(.85) 
   .mv-painel { order: 1; width: 420px; flex: 0 0 420px; overflow-y: auto; border-right: 1px solid var(--pa-line); }
   .mv-mapa { order: 2; flex: 1; border-bottom: 0; }
 }
+/* Linha Bicolor: metade de cada cor no mesmo trecho. */
+.mv-duas::before { background: linear-gradient(var(--mv-cor) 50%, var(--mv-fim) 50%); }
+.mv-duas .mv-parada:last-of-type::before { border-color: var(--mv-fim); }

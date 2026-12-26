@@ -246,3 +246,32 @@ html.dark #modal-farmacia .ft-ficha-card .ft-grupo>h3{color:#202124}
 #modal-farmacia .ft-horas .ft-ficha-stops p{margin:0;font-size:12px;line-height:1.6}
 #modal-farmacia .ft-horas .ft-ficha-stops ol li.is-noite:after{background:var(--ficha-accent)}
 #modal-farmacia .ft-hora{margin-left:auto;font-size:11px;font-weight:700;color:#55585c}
+
+/* Linha Bicolor (metrô 1 e 4): laranja e amarelo divididos em diagonal. As divisões são desenhos SVG
+   de fundo para saírem também na imagem compartilhada. Texto escuro: lê-se bem nas duas cores. */
+#modal-farmacia .ft-ficha-card[data-ft-cor="BICOLOR"],#modal-farmacia .ft-grupo[data-ft-cor="BICOLOR"]{--ficha-accent:#EB5900;--ficha-number-ink:#1a1a1a;--ficha-orange:#EB5900}
+#modal-farmacia .ft-ficha-card[data-ft-cor="BICOLOR"] .ft-ficha-heading,#modal-farmacia .ft-ficha-card[data-ft-cor="BICOLOR"] .ft-ficha-corridor,#modal-farmacia .ft-ficha-card[data-ft-cor="BICOLOR"] .ft-ficha-number{background-color:#F2E300;background-size:100% 100%;background-repeat:no-repeat;color:#1a1a1a}
+#modal-farmacia .ft-ficha-card[data-ft-cor="BICOLOR"] .ft-ficha-heading{background-image:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='100'%20height='100'%20viewBox='0%200%20100%20100'%20preserveAspectRatio='none'%3E%3Cpath%20d='M0%200H100V100H0Z'%20fill='%23F2E300'/%3E%3Cpath%20d='M0%200L100%20100H0Z'%20fill='%23EB5900'/%3E%3C/svg%3E")}
+#modal-farmacia .ft-ficha-card[data-ft-cor="BICOLOR"] .ft-ficha-corridor{background-image:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='100'%20height='100'%20viewBox='0%200%20100%20100'%20preserveAspectRatio='none'%3E%3Cpath%20d='M0%200H100V100H0Z'%20fill='%23F2E300'/%3E%3Cpath%20d='M0%200H100L0%20100Z'%20fill='%23EB5900'/%3E%3C/svg%3E")}
+#modal-farmacia .ft-ficha-card[data-ft-cor="BICOLOR"] .ft-ficha-number{background-image:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='100'%20height='100'%20viewBox='0%200%20100%20100'%20preserveAspectRatio='none'%3E%3Cpath%20d='M0%200H100V100H0Z'%20fill='%23F2E300'/%3E%3Cpath%20d='M0%200H100V37L0%2063Z'%20fill='%23EB5900'/%3E%3C/svg%3E")}
+#modal-farmacia .ft-ficha-number strong.is-bi{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:104px;font-size:clamp(40px,11vw,66px)}
+#modal-farmacia .ft-ficha-number strong.is-bi b{font-weight:900}
+#modal-farmacia .ft-ficha-number strong.is-bi i{font-style:normal;font-weight:400;opacity:.55}
+#modal-farmacia .ft-grupo[data-ft-cor="BICOLOR"] .ft-caixa-num,#modal-farmacia .ft-grupo[data-ft-cor="BICOLOR"] .ft-perna-num{background-color:#F2E300;background-image:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='100'%20height='100'%20viewBox='0%200%20100%20100'%20preserveAspectRatio='none'%3E%3Cpath%20d='M0%200H100V100H0Z'%20fill='%23F2E300'/%3E%3Cpath%20d='M0%200H100L0%20100Z'%20fill='%23EB5900'/%3E%3C/svg%3E");background-size:100% 100%;color:#1a1a1a}
+#modal-farmacia .ft-grupo[data-ft-cor="BICOLOR"] .ft-caixa{border-color:#EB5900}
+/* Trajeto: cada estação na cor da sua linha; em General Osório a bolinha é metade de cada. */
+#modal-farmacia .ft-ficha-stops ol li.ft-l1:before{background:#EB5900}
+#modal-farmacia .ft-ficha-stops ol li.ft-l4:before{background:#F2E300}
+#modal-farmacia .ft-ficha-stops ol li.ft-l1:after{border-color:#EB5900}
+#modal-farmacia .ft-ficha-stops ol li.ft-l4:after{border-color:#F2E300}
+#modal-farmacia .ft-ficha-stops ol li.is-end.ft-l1:after{background:#EB5900}
+#modal-farmacia .ft-ficha-stops ol li.is-end.ft-l4:after{background:#F2E300}
+#modal-farmacia .ft-ficha-stops ol li.ft-bi:before{background:linear-gradient(#EB5900 50%,#F2E300 50%)}
+#modal-farmacia .ft-ficha-stops ol li.ft-bi.ft-bi-volta:before{background:linear-gradient(#F2E300 50%,#EB5900 50%)}
+#modal-farmacia .ft-ficha-stops ol li.ft-bi:after{border:0;background:radial-gradient(circle,#fff 0 4px,transparent 4.5px),linear-gradient(#EB5900 50%,#F2E300 50%)}
+#modal-farmacia .ft-ficha-stops ol li.ft-bi.ft-bi-volta:after{background:radial-gradient(circle,#fff 0 4px,transparent 4.5px),linear-gradient(#F2E300 50%,#EB5900 50%)}
+#modal-farmacia .ft-ficha-stops ol li.ft-bi.is-end:after{background:linear-gradient(#EB5900 50%,#F2E300 50%)}
+#modal-farmacia .ft-ficha-stops ol li.ft-bi.ft-bi-volta.is-end:after{background:linear-gradient(#F2E300 50%,#EB5900 50%)}
+/* Aviso em caixa vermelha */
+#modal-farmacia .ft-alerta{margin:10px 0 0;padding:11px 13px;border-radius:6px;background:#B8101F;color:#fff;font-size:clamp(12.5px,2.6vw,15px);line-height:1.45;text-align:center}
+#modal-farmacia .ft-alerta strong{font-weight:900;text-transform:uppercase}

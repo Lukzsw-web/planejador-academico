@@ -108,12 +108,15 @@ for(const [modo,q] of [['trem',l=>'quais as estações do '+(l.nome.startsWith('
  for(const l of M[modo].linhas){
   const r=L.responder(q(l));
   assert.ok(r,q(l));
-  assert.match(r.html,new RegExp('aria-label="'+M[modo].rotulo+', '+l.nome+'"'),q(l));
-  assert.equal((r.html.match(/class="ft-parada"/g)||[]).length,l.p.length,q(l));
-  assert.equal((r.html.match(/<li class="is-end">/g)||[]).length,l.id==='saracuruna'?3:2,q(l));
+  // Metrô 1 e 4 são uma operação só: o mesmo cartão "Linha Bicolor", com o trajeto completo.
+  const bi=modo==='metro'&&l.id!=='2';
+  const paradas=bi?M.metro.linhas[0].p.concat(M.metro.linhas[2].p.slice(1)):l.p;
+  assert.ok(r.html.includes('aria-label="'+M[modo].rotulo+', '+(bi?'Linha Bicolor (1/4)':l.nome)+'"'),q(l));
+  assert.equal((r.html.match(/class="ft-parada"/g)||[]).length,paradas.length,q(l));
+  assert.equal((r.html.match(/<li class="is-end\b/g)||[]).length,l.id==='saracuruna'?3:2,q(l));
   // mesmo molde da ficha do BRT
   for(const c of ['ft-ficha-top','ft-ficha-corridor','ft-ficha-number','ft-ficha-directions','<details class="ft-ficha-stops"'])assert.ok(r.html.includes(c),l.nome+' '+c);
-  assert.ok(r.html.includes('>Linha '+l.corNome+'<'),l.nome);
+  assert.ok(r.html.includes('>Linha '+(bi?'Bicolor':l.corNome)+'<'),l.nome);
   assert.equal(new Set(l.p).size,l.p.length,'estação repetida em '+l.nome);
  }
 }
@@ -131,7 +134,8 @@ assert.deepEqual(chave('brt','60','Irajá'),[]);
 assert.equal(L.responderTrilho('Quantos passageiros o VLT linha 1 transportou?'),null);
 assert.equal(L.responderTrilho('Qual o horário do BRT para Santa Cruz?'),null);
 assert.equal(L.responderTrilho('Qual o horário da linha 46?'),null);
-assert.equal(L.responder('metrô').chips.length,3);
+// Linhas 1 e 4 viram um atalho só.
+assert.equal(L.responder('metrô').chips.length,2);
 assert.equal(L.responderTrilho('quanto é 1 metro 3 em centímetros'),null);
 assert.equal(L.responderTrilho('hoje o metrô linha 1 estava tão cheio que eu quase perdi a prova de farmacologia'),null);
 // Quadros de linha das imagens do VLT: para cada parada, as outras linhas indicadas.

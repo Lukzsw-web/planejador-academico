@@ -227,6 +227,12 @@
     var m = /^matrix\(([^)]+)\)/.exec(ps.transform);
     if (m) { var k = m[1].split(',').map(Number), o = ps.transformOrigin.split(' ').map(parseFloat); ctx.translate(x + o[0], y + o[1]); ctx.transform(k[0], k[1], k[2], k[3], k[4], k[5]); ctx.translate(-x - o[0], -y - o[1]); }
     if (ps.backgroundColor && ps.backgroundColor !== 'rgba(0, 0, 0, 0)') { forma(0); ctx.fillStyle = ps.backgroundColor; ctx.fill(); }
+    // Meio a meio (Linha Bicolor): linear-gradient de duas cores, com miolo branco quando é anel.
+    var meio = /linear-gradient\((rgb\([^)]*\)) 50%, (rgb\([^)]*\)) 50%\)/.exec(ps.backgroundImage || '');
+    if (meio) {
+      ctx.save(); forma(0); ctx.clip(); ctx.fillStyle = meio[1]; ctx.fillRect(x, y, w, h / 2); ctx.fillStyle = meio[2]; ctx.fillRect(x, y + h / 2, w, h / 2); ctx.restore();
+      if (/radial-gradient/.test(ps.backgroundImage)) { ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, 4.2, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); }
+    }
     if (bt && bl) { forma(bt / 2); ctx.lineWidth = bt; ctx.strokeStyle = ps.borderTopColor; ctx.stroke(); }
     else {
       if (bt) { ctx.fillStyle = ps.borderTopColor; ctx.fillRect(x, y, w, bt); }
