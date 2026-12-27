@@ -17,8 +17,8 @@ const ent = (id, extra = {}, pos = {}) => ({ id, vehicle: Object.assign({
   const gtfs = N.indiceGtfs('\uFEFFroute_id,route_short_name,route_long_name\r\nR1,474,"Jacaré - ""Jardim"", Alah"\r\nR2,50,Centro\r\n',
     'route_id,trip_id,trip_headsign\nR1,T1,Jardim de Alah\n');
 
-  await caso('velocidade em km/h: mantida, ausente vira nula, absurda é descartada', () => {
-    const r = N.extrair({ entity: [ent('a', {}, { speed: 36 }), ent('b'), ent('c', {}, { speed: 300 }), ent('d', {}, { speed: 0 })] }, 'onibus', AGORA);
+  await caso('velocidade: m/s do feed vira km/h, ausente vira nula, absurda é descartada', () => {
+    const r = N.extrair({ entity: [ent('a', {}, { speed: 10 }), ent('b'), ent('c', {}, { speed: 90 }), ent('d', {}, { speed: 0 })] }, 'onibus', AGORA);
     assert.deepStrictEqual(r.veiculos.map((v) => v.vel), [36, null, null, 0]);
   });
   await caso('posição antiga, futura, sem horário ou fora do Rio não é enviada', () => {
@@ -101,7 +101,7 @@ const ent = (id, extra = {}, pos = {}) => ({ id, vehicle: Object.assign({
     assert.deepStrictEqual(v.vehicle, { id: 'id-1', label: 'E90001' });
     assert.ok(Math.abs(v.position.latitude + 22.87) < 1e-4 && v.position.speed === 34);
     const r = N.extrair(f, 'brt', 1798340400);
-    assert.deepStrictEqual(r.veiculos.map((x) => [x.id, x.vel, x.ts]), [['E90001', 34, 1798340390]]);
+    assert.deepStrictEqual(r.veiculos.map((x) => [x.id, x.vel, x.ts]), [['E90001', null, 1798340390]]);
     assert.throws(() => N.decodificarFeed(bytes.subarray(0, bytes.length - 3)), /truncado/);
     assert.throws(() => N.decodificarFeed(new TextEncoder().encode('<html>erro</html>')));
   });

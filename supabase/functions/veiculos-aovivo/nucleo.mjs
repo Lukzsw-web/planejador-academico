@@ -63,7 +63,8 @@ export function decodificarFeed(bytes) {
   return feed;
 }
 
-// Recebe o FeedMessage já decodificado. A velocidade destes feeds é tratada como km/h (não m/s).
+// Recebe o FeedMessage já decodificado. A velocidade vem em m/s, como manda o GTFS-Realtime: medido
+// nos feeds reais em 27/12/2026 (publicado / deslocamento em km/h = 0,30 em 190 veículos).
 export function extrair(mensagem, modo, agoraS) {
   const porId = new Map();
   const fora = { semHorario: 0, antigas: 0, semPosicao: 0 };
@@ -77,7 +78,7 @@ export function extrair(mensagem, modo, agoraS) {
     if (agoraS - ts > DESCARTE_S) { fora.antigas++; continue; }
     const id = texto(v.vehicle?.label) || texto(v.vehicle?.id) || texto(v.vehicle?.licensePlate);
     if (!id) continue;
-    const vel = tem(p, "speed") ? Number(p.speed) : NaN;
+    const vel = tem(p, "speed") ? Number(p.speed) * 3.6 : NaN;
     const atual = porId.get(id);
     if (atual && atual.ts >= ts) continue;
     porId.set(id, {

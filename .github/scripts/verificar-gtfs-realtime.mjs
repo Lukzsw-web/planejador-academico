@@ -52,4 +52,4 @@ for (const a of antes) {
 razoes.sort((x, y) => x - y);
 const med = razoes[Math.floor(razoes.length / 2)];
 console.log(razoes.length < 30 ? "velocidade: amostra pequena demais"
-  : `velocidade: publicado / observado (mediana) = ${med.toFixed(2)} em ${razoes.length} veículos. Perto de 1 = km/h; perto de 0,3 = m/s.`);
+  : `velocidade: publicado / observado (mediana) = ${med.toFixed(2)} em ${razoes.length} veículos. Já convertida para km/h: o esperado é perto de 1.`);
