@@ -24,7 +24,7 @@
   /* ---------- 1. normalização central ---------- */
   var ABREV = { oq: 'o que', oque: 'o que', oq_: 'o que', 'o q': 'o que', pq: 'por que', vc: 'voce', vcs: 'voces', tb: 'tambem', tbm: 'tambem', td: 'tudo',
     n: 'nao', nn: 'nao', naum: 'nao', nd: 'nada', mt: 'muito', mto: 'muito', pra: 'para', qnt: 'quanto', qto: 'quanto', dps: 'depois', hj: 'hoje', blz: 'beleza',
-    vlw: 'valeu', obg: 'obrigado', flw: 'falou', dnv: 'de novo', msm: 'mesmo', tmb: 'tambem', cmo: 'como', xplica: 'explica', explik: 'explica', q: 'que', e: 'e', eh: 'e', ta: 'esta' };
+    vlw: 'valeu', obg: 'obrigado', flw: 'falou', dnv: 'de novo', msm: 'mesmo', tmb: 'tambem', cmo: 'como', xplica: 'explica', explik: 'explica', q: 'que', hr: 'hora', hrs: 'horas', e: 'e', eh: 'e', ta: 'esta' };
   // Alongamento de letras ("oii", "ooi", "obrigadoo", "beem"): letras repetidas, caixa e erro de digitação não mudam o sentido.
   // Três ou mais repetições já são resumidas antes (FarmaGirias); aqui entram as repetições em dobro, que também aparecem em
   // palavras legítimas (carro, passo, massa). Por isso só se reduz quando a palavra NÃO existe como está e a versão reduzida é uma

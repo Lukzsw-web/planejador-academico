@@ -280,8 +280,21 @@
     return '<button type="button" class="mv-abrir" data-movit data-movit-de="' + esc(de || '') + '" data-movit-para="' + esc(para || '') + '"' + (gps ? ' data-movit-gps' : '') + '>' + esc(rotulo) + '</button>';
   }
   function resposta(texto, b) { return { id: 'topic', html: '<p>' + texto + '</p>' + b, chips: [] }; }
+  // "cadê o ônibus 474", "brt 50 ao vivo", "onde está o 415 agora" → botão do mapa ao vivo.
+  function pedidoAoVivo(n) {
+    if (n.split(' ').length > 14) return null;
+    var veiculo = /\b(onibus|brt|busao)\b/.test(n);
+    var aoVivo = /\b(ao vivo|em tempo real|tempo real)\b/.test(n) && (veiculo || /\b(linha|veiculos?)\b/.test(n));
+    var cade = veiculo && /\b(cade|onde (?:esta|estao|ta|tao|anda|andam)|localizacao|localizar|rastrear|posicao)\b/.test(n) && !/\b(ponto|estacao|terminal|parada|rodoviaria)\b/.test(n);
+    if (!aoVivo && !cade) return null;
+    var m = /\b(?:linha|onibus|brt|busao|o|a)\s+((?:sv|sp|sn|sr|lecd)?\d{1,4}[a-z]?)\b/.exec(n);
+    return { linha: m ? m[1].toUpperCase() : '', modo: /\bbrt\b/.test(n) ? 'brt' : /\b(onibus|busao)\b/.test(n) ? 'onibus' : '' };
+  }
   function responder(raw) {
     var n = norm(raw).replace(/[?!.]+/g, ' ').replace(/\s+/g, ' ').trim();
+    var vivo = pedidoAoVivo(n);
+    if (vivo) return resposta('Mostro no mapa as posições enviadas pelos veículos, atualizadas a cada 30 segundos. Precisa de internet.',
+      '<button type="button" class="mv-abrir" data-aovivo data-aovivo-linha="' + esc(vivo.linha) + '" data-aovivo-modo="' + vivo.modo + '">' + (vivo.linha ? 'Ver a linha ' + esc(vivo.linha) + ' ao vivo' : 'Abrir mapa ao vivo') + '</button>');
     if (/^(?:(?:abrir|abre|ver|mostrar?|quero|me mostra) )?(?:(?:o|a|as) )?(?:movit|rotas?|mapa (?:de |das )?(?:rotas?|transporte|linhas|estacoes)|mapa do transporte|planejador de rotas?|calculadora de rotas?|calcular (?:uma )?rota)(?: (?:de transporte|do rio))?$/.test(n))
       return resposta('Escolha de onde você sai e para onde vai.', botao('Abrir Rotas'));
     if (/\b(estac\w*|brt|metro|trem|vlt)\b.*\b(perto de mim|proxim[ao]s? (?:de mim|daqui)|mais perto daqui|perto daqui)\b/.test(n))

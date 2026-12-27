@@ -1,0 +1,26 @@
+name: Verificar feeds de ônibus ao vivo
+# Manual ou quando a localização ao vivo muda. Não grava nada: lê os feeds e a função publicada.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/functions/veiculos-aovivo/**'
+      - '.github/scripts/verificar-gtfs-realtime.mjs'
+      - '.github/workflows/verificar-aovivo.yml'
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-audit --no-fund gtfs-realtime-bindings@1.1.1 fflate@0.8.2
+      - run: node .github/scripts/verificar-gtfs-realtime.mjs
+      - name: Conferir a função publicada
+        if: always()
+        run: node .github/scripts/verificar-funcao-aovivo.mjs

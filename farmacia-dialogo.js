@@ -29,7 +29,7 @@
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function p(h) { return '<p>' + h + '</p>'; }
   function sa(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
-  var ABREV = { oq: 'o que', pq: 'por que', vc: 'voce', vcs: 'voces', tb: 'tambem', tbm: 'tambem', n: 'nao', nn: 'nao', q: 'que', mt: 'muito', td: 'tudo', dnv: 'de novo', hj: 'hoje', pra: 'para', msm: 'mesmo' };
+  var ABREV = { oq: 'o que', pq: 'por que', vc: 'voce', vcs: 'voces', tb: 'tambem', tbm: 'tambem', n: 'nao', nn: 'nao', q: 'que', hr: 'hora', hrs: 'horas', mt: 'muito', td: 'tudo', dnv: 'de novo', hj: 'hoje', pra: 'para', msm: 'mesmo' };
   function norm(s) {
     var t = sa(s).replace(/[^a-z0-9%\/.,+\-*^=()\s?!]/g, ' ').replace(/([a-z])\1{2,}/g, '$1$1').replace(/\s+/g, ' ').trim();
     var al = root.FarmaInterp && root.FarmaInterp.alongamento;   // "oii" -> "oi", "obrigadoo" -> "obrigado" (léxico da camada de interpretação)

@@ -1,0 +1,38 @@
+/* Ônibus ao vivo — usa a tela e o mapa das Rotas (farmacia-movit.css). */
+.av-tela { z-index: 4010; }
+.av-filtros { display: flex; gap: .75rem; align-items: stretch; padding: 0 1rem; border-bottom: 1px solid var(--pa-line); }
+.av-modos { display: flex; flex: 1; gap: 1rem; }
+.av-modos button { display: flex; align-items: center; gap: .4rem; min-height: 46px; padding: 0; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; background: transparent; color: var(--pa-muted); font: inherit; font-size: .9rem; font-weight: 800; cursor: pointer; }
+.av-modos button[aria-pressed="true"] { border-bottom-color: var(--pa-primary); color: var(--pa-ink); }
+.av-s { display: inline-block; flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: var(--pa-primary); }
+.av-s.av-brt { width: 14px; height: 8px; border-radius: 2px; background: var(--pa-ink); }
+.av-linha { display: flex; align-items: center; margin: 0; border-left: 1px solid var(--pa-line); }
+.av-linha input { width: 6.5rem; height: 44px; border: 0; padding: 0 0 0 .75rem; background: transparent; color: var(--pa-ink); font: inherit; font-size: 16px; font-weight: 800; text-transform: uppercase; }
+.av-linha input::placeholder { font-weight: 600; text-transform: none; color: var(--pa-muted); }
+.av-linha:focus-within { box-shadow: inset 0 -3px 0 var(--pa-primary); }
+.av-linha input:focus { outline: none; }
+.av-limpar { width: 36px; height: 44px; border: 0; background: transparent; color: var(--pa-muted); font-size: 1.3rem; cursor: pointer; }
+.av-limpar[hidden] { display: none; }
+.av-aviso { margin: 0; padding: .55rem 1rem; border-bottom: 2px solid #c98a10; font-size: .84rem; font-weight: 600; }
+.av-aviso:empty { display: none; }
+.av-corpo { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.av-tela .av-mapa { order: 0; flex: 1 1 58%; min-height: 220px; }
+.av-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.av-mapa .mv-zoom, .av-mapa .mv-credito { z-index: 2; }
+.av-painel { flex: 0 1 42%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 1rem calc(1rem + env(safe-area-inset-bottom)); }
+.av-cartao { margin-top: .8rem; padding: 0 0 .7rem .8rem; border-left: 5px solid var(--pa-primary); border-bottom: 1px solid var(--pa-line); }
+.av-cartao p { margin: .15rem 0; font-size: .86rem; }
+.av-cartao .av-topo-cartao { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; }
+.av-topo-cartao strong { font-size: 1.6rem; font-weight: 850; letter-spacing: -.02em; }
+.av-topo-cartao span, .av-quando { color: var(--pa-muted); font-variant-numeric: tabular-nums; }
+.av-velho { border-left-style: dashed; border-left-color: var(--pa-muted); }
+.av-conta { margin: .7rem 0 .1rem; font-size: .8rem; font-weight: 700; color: var(--pa-muted); }
+.av-lista { list-style: none; margin: 0; padding: 0; }
+.av-lista button { display: grid; grid-template-columns: 14px 4.2rem 1fr auto; gap: .6rem; align-items: center; width: 100%; min-height: 46px; border: 0; border-bottom: 1px solid var(--pa-line); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.av-lista button[aria-pressed="true"] strong { color: var(--pa-primary); }
+.av-lista span, .av-lista em { font-size: .8rem; font-style: normal; color: var(--pa-muted); font-variant-numeric: tabular-nums; }
+@media (min-width: 900px) {
+  .av-corpo { flex-direction: row; }
+  .av-tela .av-mapa { order: 2; flex: 1; border-bottom: 0; }
+  .av-painel { order: 1; flex: 0 0 380px; border-right: 1px solid var(--pa-line); }
+}

@@ -4,6 +4,9 @@ on:
     paths:
       - 'farmacia-transporte*.js'
       - 'farmacia-movit*'
+      - 'farmacia-aovivo*'
+      - 'farmacia-horarios.test.js'
+      - 'supabase/functions/veiculos-aovivo/**'
       - 'farmacia-transporte*.css'
       - 'index.html'
       - 'supabase/functions/powerbi-jae-consultar/**'
@@ -13,6 +16,9 @@ on:
     paths:
       - 'farmacia-transporte*.js'
       - 'farmacia-movit*'
+      - 'farmacia-aovivo*'
+      - 'farmacia-horarios.test.js'
+      - 'supabase/functions/veiculos-aovivo/**'
       - 'supabase/functions/powerbi-jae-consultar/**'
       - '.github/workflows/test-transporte.yml'
 permissions:
@@ -35,3 +41,7 @@ jobs:
         run: node farmacia-transporte-fichas.test.js
       - name: Testar rotas com mapa (Movit)
         run: node farmacia-movit.test.js
+      - name: Testar localização ao vivo
+        run: node farmacia-aovivo.test.js
+      - name: Testar horários em texto e apelidos
+        run: node farmacia-horarios.test.js

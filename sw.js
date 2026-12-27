@@ -30,6 +30,8 @@ const FIXED_SHELL = [
   './comunicados-equipe.js',
   './farmacia-conversa.js',   // conversa livre da FarmácIA: carregada pelo farmacia-glossario.js; opcional na instalação
   './dicionario_contextual_ptbr.js',   // glossário de gírias da FarmácIA: carregado sob demanda pelo farmacia-glossario.js; opcional na instalação
+  './farmacia-aovivo.js',   // ônibus ao vivo: carregado só ao abrir; guardado para avisar direito quando não houver rede
+  './farmacia-aovivo.css',
   './banner-ccs.jpg',
   './inter-regular.woff2',
   './inter-bold.woff2',

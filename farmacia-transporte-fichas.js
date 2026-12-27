@@ -69,8 +69,9 @@
  (function(){var p=paradas['60'].p;if(p.indexOf('Caju (Bonfim)')<0)p.splice(p.indexOf('INTO'),0,'Caju (Bonfim)');})();
  function norm(s){
   var n=String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();
-  var abrevs={ql:'qual',hr:'horario',hrs:'horarios',h:'hora',func:'funcionamento',funcion:'funcionamento',q:'que',p:'para', hj:'hoje',amanh:'amanha',sab:'sabado',dom:'domingo',seg:'segunda',ter:'terca',qua:'quarta',qui:'quinta',sex:'sexta',onib:'onibus'};
-  return n.split(' ').map(function(w){return abrevs[w]||w;}).join(' ');
+  var abrevs={ql:'qual',oq:'o que',hr:'hora',hrs:'horas',h:'hora',func:'funcionamento',funcion:'funcionamento',q:'que',p:'para', hj:'hoje',amanh:'amanha',sab:'sabado',dom:'domingo',seg:'segunda',ter:'terca',qua:'quarta',qui:'quinta',sex:'sexta',onib:'onibus'};
+  // "Dom Pedro II" é a Central; só o "dom" solto é domingo.
+  return n.replace(/\b(?:dom|d) pedro (?:ii|2|segundo)\b/g,'central do brasil').replace(/\b(qual(?: e)?(?: [oa])?) hr(s?)\b/g,'$1 horario$2').split(' ').map(function(w){return abrevs[w]||w;}).join(' ');
  }
  function romanToInt(s){
   if(!/^[ivxlcdm]+$/i.test(s))return 0;
@@ -216,7 +217,7 @@
   {metro:['General Osório']},
   {metro:['Carioca'],vlt:['Carioca']},
   {metro:['Cinelândia'],vlt:['Cinelândia']},
-  {vlt:['Saara'],tambem:['metro']},
+  {vlt:['Saara'],tambem:['metro'],passam:{metro:['1','4','2']}},
   {vlt:['Camerino / Rosas Negras'],tambem:['metro']},
   {vlt:['Sete de Setembro','Colombo']},
   // Pares indicados pelos quadros de linha nas imagens do VLT (mesma parada, nomes diferentes por linha).
@@ -285,6 +286,8 @@
   var k=modo==='brt'?brtKey(estacao):null;
   return integracoes.find(function(h){return h[modo]&&h[modo].some(function(n){return modo==='brt'?brtKey(n)===k:n===estacao;});})||null;
  }
+ // Linhas informadas para o ponto, sem estação homônima no outro modal (ex.: metrô no Saara).
+ function passamNo(h,m){var ids=h&&h.passam&&h.passam[m];return ids?ids.map(function(id){return MODAIS[m].linhas.find(function(l){return l.id===id;});}):[];}
  // Nomes da estação em cada modal.
  function nomesEm(modo,estacao,m){
   var h=hubDe(modo,estacao),nomes=h&&h[m]?h[m].slice():[];
@@ -299,6 +302,7 @@
     if(m===modo&&l.id===linhaId)return;
     if(nomes.some(function(n){return l.p.indexOf(n)>=0;})){out.push({modo:m,linha:l});achou=true;}
    });
+   if(m!==modo)passamNo(h,m).forEach(function(l){out.push({modo:m,linha:l});achou=true;});
    if(!achou&&m!==modo&&h&&h.tambem&&h.tambem.indexOf(m)>=0)out.push({modo:m,linha:null});
   });
   var proprio=modo==='brt'?corredorDaLinha(linhaId):null;
@@ -552,7 +556,10 @@ function horarioDoSentido(l,de,para){
   [/\bterm\b\.?/g,'terminal'],[/\bmal\b\.? (?=hermes|fontenelle|mallet)/g,'marechal '],
   [/\b(?:duque (?:de )?)?caxias\b/g,'duque de caxias'],[/\b(?:jardim )?oceanico\b/g,'jardim oceanico'],[/\bmaraca\b/g,'maracana'],[/\bsao cris\b/g,'sao cristovao'],
   [/\bv\.? de carvalho\b/g,'vicente de carvalho'],[/\bp\.? da portela\b/g,'paulo da portela'],[/\bbelford\b(?! roxo)/g,'belford roxo'],[/\b(?:nova )?iguacu\b/g,'nova iguacu'],
-  [/\bbonsuca\b/g,'bonsucesso'],[/\bbarrashopping\b/g,'barra shopping'],[/\baeroporto (?:do )?galeao\b/g,'galeao']];
+  [/\bbonsuca\b/g,'bonsucesso'],[/\bbarrashopping\b/g,'barra shopping'],
+  [/\bvigario(?: geral)?\b/g,'vigario geral'],[/\b(?:parada (?:de )?)?lucas\b/g,'parada de lucas'],[/\bvicente(?: (?:de )?carvalho)?\b/g,'vicente de carvalho'],
+  // "Barra" e "Barra da Tijuca" são o Alvorada; Barra Shopping, Barra Sul e Bosque da Barra continuam eles mesmos.
+  [/(?<!bosque (?:da )?|pontoes (?:\/ )?)\bbarra(?: (?:da )?tijuca\b|\b(?! (?:shopping|sul|de guaratiba|de)\b))/g,'alvorada'],[/\baeroporto (?:do )?galeao\b/g,'galeao']];
  // Formas curtas que aceitam um erro de digitação ("caxas").
  var CURTOS={caxias:'duque de caxias',oceanico:'jardim oceanico',maraca:'maracana'};
  function apelidar(n){
@@ -571,17 +578,23 @@ function horarioDoSentido(l,de,para){
   if(trecho==='madureira'&&ix.madureira)melhor=ix.madureira;
   return melhor?{e:melhor,trecho:trecho}:null;
  }
- // Linhas de cada modal na estação, juntando os nomes ligados pela integração.
- function linhasDaEstacao(e){
-  var nomes={trem:[],metro:[],vlt:[],brt:[]},hub=false;
+ // Nomes da estação em cada modal, seguindo as integrações.
+ function nomesDaEstacao(e){
+  var nomes={trem:[],metro:[],vlt:[],brt:[]};
   Object.keys(e.modos).forEach(function(m){e.modos[m].forEach(function(n){
-   if(hubDe(m,n))hub=true;
    Object.keys(nomes).forEach(function(o){nomesEm(m,n,o).forEach(function(x){if(nomes[o].indexOf(x)<0)nomes[o].push(x);});});
   });});
+  return nomes;
+ }
+ // Linhas de cada modal na estação.
+ function linhasDaEstacao(e){
+  var nomes=nomesDaEstacao(e),hubs=[];
+  Object.keys(e.modos).forEach(function(m){e.modos[m].forEach(function(n){var h=hubDe(m,n);if(h&&hubs.indexOf(h)<0)hubs.push(h);});});
+  var hub=hubs.length>0;
   var fixas=null;
   integracoes.forEach(function(h){if(h.linhas&&Object.keys(nomes).some(function(m){return h[m]&&h[m].some(function(x){return nomes[m].indexOf(x)>=0;});}))fixas=h.linhas;});
   var out={hub:hub,brt:fixas||(nomes.brt.length?linhasBrtEm(nomes.brt):[])};
-  ['trem','metro','vlt'].forEach(function(m){out[m]=MODAIS[m].linhas.filter(function(l){return nomes[m].some(function(x){return l.p.indexOf(x)>=0;});});});
+  ['trem','metro','vlt'].forEach(function(m){out[m]=MODAIS[m].linhas.filter(function(l){return nomes[m].some(function(x){return l.p.indexOf(x)>=0;})||hubs.some(function(h){return passamNo(h,m).indexOf(l)>=0;});});});
   return out;
  }
  function caixaTrilho(modo,l){
@@ -635,7 +648,7 @@ function horarioDoSentido(l,de,para){
   return html?{id:'topic',html:html,chips:[]}:null;
  }
  // Só o nome ("fundão", "jd oceânico", "caxas") já pede a ficha. Nomes que também são palavras comuns ficam de fora.
- var PALAVRA_COMUM=['carioca','tanque','anil','harmonia','providencia','colombo','tiradentes','saara','ventura','minha praia','asa branca'];
+ var PALAVRA_COMUM=['lucas','vicente','carioca','tanque','anil','harmonia','providencia','colombo','tiradentes','saara','ventura','minha praia','asa branca'];
  function nomeSolto(n){
   var t=n.replace(/[?!.,]+/g,' ').replace(/^(?:(?:e|o|a|no|na|em|do|da) )+/,'').replace(/\s+/g,' ').trim();
   if(!t||t.split(' ').length>4||PALAVRA_COMUM.indexOf(t)>=0)return null;
@@ -793,7 +806,7 @@ function horarioDoSentido(l,de,para){
    if(brtOk&&est&&/\b(para\w*|passa\w*|vai)\b/.test(n)){atual.linha=alvo;atual.modo='brt';atual.perg={tipo:'para',est:est};return responderPara(alvo,est);}
   }
   // Continuação da pergunta anterior: outra linha ("e a 80?") ou outra estação ("e na Fiocruz?").
-  if(antes.perg&&/^(e|mas|agora|entao)\b/.test(n)&&antes.linha){
+  if(antes.perg&&antes.perg.tipo!=='hora'&&/^(e|mas|agora|entao)\b/.test(n)&&antes.linha){
    var soLinha=/^(?:e|mas|agora|entao) (?:(?:a|o|na|no|da|do) )*(?:linha )?(\d{2,3})$/.exec(n.replace(/[?!.]+$/,'').trim());
    if(soLinha&&temLinha('brt',soLinha[1])&&soLinha[1]!=='28'){
     atual.linha=soLinha[1];atual.modo='brt';atual.perg=antes.perg;
@@ -849,7 +862,7 @@ function horarioDoSentido(l,de,para){
  // Estação num trecho de frase; aceita um ou dois erros de digitação e avisa o que entendeu.
  function lugar(txt){
   var t=norm(txt).replace(/\b(o|a|no|na|em|do|da|de|para|pro|pra|ate|estacao|terminal|brt|metro|trem|vlt|la|aqui|agora|favor|por|estou|to|indo)\b/g,' ').replace(/\s+/g,' ').trim();
-  t=apelidar(t);
+  t=apelidar(t).replace(/\bcentral brasil\b/,'central do brasil');
   if(!t)return null;
   var curto1=Object.keys(CURTOS).find(function(c){return t!==c&&t.length>=5&&distancia(t,c)===1;});
   var a=acharEstacao(t);
@@ -869,7 +882,7 @@ function horarioDoSentido(l,de,para){
   if((m=/\b(?:estou|to|saindo|partindo) (?:no|na|em|do|da|de) (.+?),? (?:e )?(?:quero|queria|preciso|vou|gostaria de) (?:ir|chegar) (?:(?:ate|para|pro|pra|no|na|em|ao) )+(.+)$/.exec(n)))return {de:m[1],para:m[2]};
   if((m=/\b(?:quero|queria|preciso|vou|gostaria de) (?:ir|chegar) (?:(?:ate|para|pro|pra|no|na|em|ao) )+(.+?),? (?:e )?(?:estou|to|saindo) (?:no|na|em|do|da|de) (.+)$/.exec(n)))return {de:m[2],para:m[1]};
   if((m=/\bcomo (?:eu )?(?:faco para |faco pra )?(?:vou|ir|chego|chegar|se vai) (?:(?:ate|para|pro|pra|no|na|em|ao) )+(.+?),? saindo (?:de|do|da) (.+)$/.exec(n)))return {de:m[2],para:m[1]};
-  if((m=/\bcomo (?:eu )?(?:faco para |faco pra )?(?:vou|ir|chego|chegar|se vai) (?:de|do|da) (.+?) (?:(?:ate|para|pro|pra|ao) )+(.+)$/.exec(n))||(m=/^(?:ir )?(?:de|do|da) (.+?) (?:ate|para|pro|pra) (.+)$/.exec(n)))return {de:m[1],para:m[2]};
+  if((m=/\bcomo (?:eu )?(?:faco para |faco pra )?(?:vou|ir|chego|chegar|se vai) (?:de|do|da) (.+?) (?:(?:ate|para|pro|pra|ao) )+(.+)$/.exec(n))||(m=/^(?:(?:quero|queria|preciso|vou) )?(?:ir )?(?:de|do|da) (.+?) (?:ate|para|pro|pra) (.+)$/.exec(n)))return {de:m[1],para:m[2]};
   if((m=/\bcomo (?:eu )?(?:faco para |faco pra )?(?:vou|ir|chego|chegar|se vai) (?:(?:ate|para|pro|pra|no|na|em|ao) )+(.+)$/.exec(n)))return {para:m[1]};
   if((m=/\b(?:quero|queria|preciso|gostaria de) (?:ir|chegar) (?:(?:ate|para|pro|pra|no|na|em|ao) )+(.+)$/.exec(n)))return {para:m[1]};
   return null;
@@ -1052,14 +1065,175 @@ function horarioDoSentido(l,de,para){
   }
   return null;
  }
+ // ---------- "Que horas fecha / começa / para de passar?" em texto ----------
+ var DIA_NOME=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+ var VERBOS='(?:passar|rodar|circular|funcionar|operar)';
+ var PEDE_FIM=new RegExp('\\b(?:(?:para|param|parar|deixa|termina|acaba|encerra)\\w* (?:de )?'+VERBOS+'|sai\\w* da pista|ultim[oa])\\b');
+ var PEDE_INICIO=new RegExp('\\b(?:(?:comeca|inicia)\\w* (?:a )?'+VERBOS+'|entra\\w* na pista|primeir[oa])\\b');
+ var PEDE_AGORA=/\b(?:(?:esta|ta|estao|tao|estar|continua) (?:passando|rodando|circulando|funcionando|operando|na pista)|na pista)\b/;
+ var RUIDO_HORA=/\b(que|qual|horas?|horarios?|de|da|do|das|dos|a|o|as|os|e|no|na|em|fica\w*|fech\w*|abre\w*|abert\w*|funciona\w*|funcionamento|ate|quando|estacao|terminal|brt|metro|metrorio|vlt|trem|hoje|amanha|sabado|domingo|agora|ta|esta|la|por|favor|me|diz\w*|sabe\w*|voce|vc)\b/g;
+ function diaPedido(n){
+  var t=agoraRio(),d=/\bdomingo\b/.test(n)?0:/\bsabado\b/.test(n)?6:/\bamanha\b/.test(n)?(t.dia+1)%7:t.dia;
+  return {dia:d,rotulo:(d===t.dia?'hoje, ':d===(t.dia+1)%7&&/\bamanha\b/.test(n)?'amanhã, ':'')+DIA_NOME[d]};
+ }
+ function hm(min){var h=Math.floor(min/60)%24,m=min%60;return (h<10?'0':'')+h+'h'+(m?(m<10?'0':'')+m:'');}
+ function janelasDe(texto){
+  var re=/(\d{1,2})h(\d{2})?\s*[–-]\s*(\d{1,2})h(\d{2})?/g,m,out=[];
+  while((m=re.exec(texto)))out.push([m[1]*60+Number(m[2]||0),m[3]*60+Number(m[4]||0)]);
+  return out;
+ }
+ function fraseDeJanelas(js,pede){
+  return js.map(function(j,i){
+   var de=hm(j[0]),ate=j[1]%1440===0?'meia-noite':hm(j[1]),art=ate==='meia-noite'?'à ':'às ';
+   if(pede==='fim')return (i?'e ':'')+'para '+art+ate+(js.length>1&&i<js.length-1?', volta às '+hm(js[i+1][0]):'');
+   if(pede==='inicio')return (i?'e de novo às ':'começa às ')+de;
+   return (i?'e ':'')+'das '+de+' '+art+ate;
+  }).join(' ');
+ }
+ function fraseBrt(textos,dia,pede){
+  var doDia=textos.filter(function(x){return valeNoDia(x,dia);});
+  if(!doDia.length)return 'não roda nesse dia ('+esc(textos.map(curto).join(' · '))+')';
+  if(/24 horas|24h/.test(doDia.join(' ')))return 'roda 24 horas';
+  var js=janelasDe(doDia.join(' · '));
+  return js.length?fraseDeJanelas(js,pede):esc(doDia.map(curto).join(' · '));
+ }
+ function botaoVivo(id){return '<button type="button" class="mv-abrir" data-aovivo data-aovivo-linha="'+esc(id)+'" data-aovivo-modo="'+(temLinha('brt',id)?'brt':'onibus')+'">Ver a linha '+esc(id)+' ao vivo</button>';}
+ function textoLinhaBrt(id,n,pede){
+  if(/^8?28$/.test(id))id='28';
+  var f=fichaDe(id),d=diaPedido(n),nome=id==='TIGxGIG'?'TIG x GIG':id;
+  var cab=p(b('Linha '+nome)+' (BRT, '+nomeTipo(id)+')');
+  if(pede==='agora'){
+   var t=agoraRio(),linhas=f.direcoes.map(function(x){var a=abertaAgora(x[1],t);return p(esc(x[0].replace(' x ',' → '))+': '+(a?'<b>na pista</b>'+(a.ate?' até '+a.ate:', 24 horas'):'<b>fora do horário</b>'));}).join('');
+   return {id:'topic',html:cab+p('Agora ('+t.hora+', '+t.nome+'), pelo horário cadastrado:')+linhas+botaoVivo(id),chips:[chipFicha(id)]};
+  }
+  var corpo=f.direcoes.map(function(x){return p('Saindo de '+esc(x[0].split(' x ')[0])+': <b>'+fraseBrt(x[1],d.dia,pede)+'</b>.');}).join('');
+  return {id:'topic',html:cab+p(d.rotulo.charAt(0).toUpperCase()+d.rotulo.slice(1)+':')+corpo+p('Sem considerar feriados.'),chips:[chipFicha(id)]};
+ }
+ function doDiaTrilho(pares,dia){
+  var re=dia===0?/^(Dom|Todos|Diariamente)/:dia===6?/^(Sáb|Seg–sáb|Todos|Diariamente)/:/^(Seg|Todos|Diariamente)/;
+  return pares.filter(function(h){return re.test(h[0]);});
+ }
+ function frasePares(pares,dia,pede){
+  var doDia=doDiaTrilho(pares,dia),js=janelasDe(doDia.map(function(h){return h[1];}).join(' · '));
+  return js.length?fraseDeJanelas(js,pede):esc(pares.map(function(h){return h[0]+': '+h[1];}).join(' · '));
+ }
+ function textoTrilho(modo,l,n,pede){
+  var d=diaPedido(n),bi=ehBicolor(modo,l.id);if(bi)l=BICOLOR;
+  var nome=modo==='trem'?l.nome:bi?'Linha 1/4 do metrô':l.nome+' do '+(modo==='metro'?'metrô':'VLT');
+  var cab=p(b(nome)+' · '+d.rotulo);
+  if(pede==='agora'){var t=agoraRio(),ab=trilhoAberto(l,t);return {id:'topic',html:cab+p('Agora ('+t.hora+'), pelo horário cadastrado: <b>'+(ab?'na pista':'fora do horário')+'</b>.'),chips:[]};}
+  if(modo!=='trem')return {id:'topic',html:cab+p('<b>'+frasePares(l.horario,d.dia,pede)+'</b>.')+p('Sem considerar feriados.'),chips:[]};
+  var i=d.dia===0?2:d.dia===6?1:0,html='';
+  if(l===DEODORO)html=l.horario.map(function(h){return p(esc(h[0])+': <b>'+fraseDeJanelas(janelasDe(h[1]),pede)+'</b>.');}).join('');
+  else{
+   if(ULTIMO[l.id]&&pede!=='inicio')html+=p('Último trem saindo da Central: <b>'+ULTIMO[l.id][i]+'</b>.');
+   if(l.horario)html+=p('Estação '+esc(l.terminalHorario)+': <b>'+frasePares(l.horario,d.dia)+'</b>.');
+  }
+  return {id:'topic',html:cab+(html||p('Não tenho o horário desse ramal cadastrado.'))+p('Sem considerar feriados.'),chips:[]};
+ }
+ function textoEstacao(e,n,dito){
+  var d=diaPedido(n),nomes=nomesDaEstacao(e),ls=linhasDaEstacao(e),i=d.dia===0?2:d.dia===6?1:0,partes=[];
+  if(nomes.trem.length&&(!dito||dito==='trem')){
+   var h=nomes.trem.map(function(x){return EST_TREM[x];}).find(Boolean),j=h?janelasDe(h[i]):[];
+   partes.push(p(b('Trem')+': '+(j.length?'abre às '+hm(j[0][0])+' e fecha às '+hm(j[0][1])+'.':h?esc(h[i])+'.':'horário não cadastrado.')));
+  }
+  if(nomes.brt.length&&(!dito||dito==='brt')){
+   var hb=horarioBrt(nomes.brt[0]);
+   partes.push(p(b('BRT')+': '+(hb==='24h'?'funciona 24 horas, não fecha.':hb==='04h–00h'?'abre às 04h e fecha à meia-noite.':hb===GALEAO?'Tom Jobim I abre às 04h e fecha à meia-noite; Tom Jobim II funciona 24 horas.':'horário não cadastrado.')));
+  }
+  ['metro','vlt'].forEach(function(m){
+   if(dito&&dito!==m||!ls[m].length)return;
+   var vistos=[];
+   ls[m].forEach(function(l){
+    var bi=ehBicolor(m,l.id),x=bi?BICOLOR:l,texto=frasePares(x.horario,d.dia),igual=vistos.find(function(v){return v.t===texto;}),rot=bi?'1/4':l.id;
+    if(!igual)vistos.push({t:texto,r:[rot]});else if(igual.r.indexOf(rot)<0)igual.r.push(rot);
+   });
+   vistos.forEach(function(v){partes.push(p(b(MODAIS[m].rotulo+' '+(v.r.length>1?'(linhas ':'(linha ')+listaE(v.r)+')')+': '+v.t+'.'));});
+  });
+  if(!partes.length)return null;
+  return {id:'topic',html:p(b(tituloEstacao(e))+' · '+d.rotulo)+partes.join('')+p('Sem considerar feriados.'),chips:[]};
+ }
+ var COMECA=/\b(?:comeca|inicia)\w*\b/,TERMINA=/\b(?:para|parar|param|termina|acaba|encerra|fecha)\b/;
+ function responderHorarioTexto(raw){
+  var n=apelidar(norm(raw).replace(/\bl ?([1-4])\b/g,'linha $1'));
+  if(n.split(' ').length>20||isPassengerQuery(n)||/\b(estacoes|terminais|todas)\b/.test(n))return null;
+  var antes={linha:ultimo('linha'),modo:ultimo('modo'),perg:ultimo('perg')};
+  var hora=antes.perg&&antes.perg.tipo==='hora'?antes.perg:null;
+  var pede=PEDE_FIM.test(n)?'fim':PEDE_INICIO.test(n)?'inicio':PEDE_AGORA.test(n)?'agora':
+   /\b(que horas?|ate quando)\b/.test(n)&&/\b(passa\w*|roda\w*|circul\w*)\b/.test(n)?'janela':null;
+  var pergHora=/\b(que horas?|ate que horas?|quando)\b/.test(n),daLinha=/\blinha \d|\b(ela|essa|esse)\b/.test(n)||hora&&hora.q!=='estacao'&&/^(e |mas |entao )?(que horas? )?(ela )?(comeca|termina|para|acaba)\b/.test(n);
+  if(!pede&&daLinha&&(pergHora||hora))pede=COMECA.test(n)?'inicio':TERMINA.test(n)&&!/\bpara (o|a|onde)\b/.test(n)?'fim':null;
+  var segue=hora&&/^(e|mas|agora|entao)\b/.test(n);
+  var dito=/\bbrt\b/.test(n)?'brt':/\bmetro(rio)?\b/.test(n)?'metro':/\bvlt\b/.test(n)?'vlt':/\b(trem|trens|ramal|ramais|extensao)\b/.test(n)?'trem':null;
+  var m=/\b(?:linha|brt|metro|vlt|onibus|a|o|da|do)\s*(?:numero\s*)?(esp0?1|\d{1,4})\b(?!\s*(?:h\b|horas?|hrs))/.exec(n)||/^(?:e )?(\d{1,4})\b(?!\s*(?:h\b|horas?|hrs))/.exec(n);
+  var num=m?m[1].toUpperCase().replace(/^ESP0?1$/,'TIGxGIG'):null;
+  if(!num&&/\btig ?x ?gig\b/.test(n))num='TIGxGIG';
+  function lembrar(modo,linha,q){janela.push({modo:modo,linha:linha,perg:{tipo:'hora',q:q}});if(janela.length>5)janela.shift();pendente=null;}
+  function linha(modo,id,q){
+   lembrar(modo,id,q);
+   if(modo==='brt')return textoLinhaBrt(id,n,q);
+   return textoTrilho(modo,MODAIS[modo].linhas.find(function(l){return l.id===id;}),n,q);
+  }
+  // Ramal de trem pelo nome.
+  if(!num&&(pede||segue)&&(dito==='trem'||segue&&antes.modo==='trem')){
+   var pos=NOMES_TREM.map(function(x){var r=x[1].exec(n);return r?{id:x[0],i:r.index}:null;}).filter(Boolean).sort(function(a,c){return a.i-c.i;});
+   if(pos.length){
+    var id=pos[pos.length-1].id,q=pede||hora.q;lembrar('trem',null,q);
+    return textoTrilho('trem',trens.find(function(l){return l.id===id;}),n,q);
+   }
+  }
+  // "Ela começa que horas?" e "e a 80?" continuam a pergunta anterior.
+  var alvo=num||(antes.linha&&(segue||pede&&(hora||/\b(ela|essa|esse|ele)\b/.test(n)))?antes.linha:null);
+  if(alvo&&(pede||segue&&/^(?:e|mas|agora|entao) (?:(?:a|o|na|no|da|do) )*(?:linha )?\d{1,3}$|\b(domingo|sabado|amanha)\b/.test(n))){
+   var q2=pede||hora.q,modos=['brt','metro','vlt'].filter(function(c){return temLinha(c,alvo)&&(!dito||dito===c);});
+   if(modos.length>1&&antes.modo&&modos.indexOf(antes.modo)>=0&&!dito&&(segue||!m))modos=[antes.modo];
+   if(modos.length===1)return linha(modos[0],alvo,q2);
+   if(modos.length){
+    var frase={fim:'para de passar',inicio:'começa a passar',agora:'está na pista',janela:'passa'}[q2];
+    lembrar(null,alvo,q2);pendente=alvo;
+    return {id:'topic',html:p(b('L'+alvo)+' de onde?'),chips:modos.map(function(c){return {label:ROTULO_MODO[c],q:'Que horas a linha '+alvo+' do '+ROTULO_MODO[c]+' '+frase+'?'};})};
+   }
+   // Ônibus comum: não há horário cadastrado, mas há posição ao vivo.
+   if(num&&(/\b(linha|onibus)\b/.test(n)||num.length===3)){lembrar('onibus',null,q2);return {id:'topic',html:p('Não tenho o horário da linha '+b(num)+'. Dá para ver se há veículos dela na rua agora.')+botaoVivo(num),chips:[]};}
+   return null;
+  }
+  // Estação ou terminal.
+  if(num)return null;
+  var pergEst=/\b(que horas?|horario|ate quando)\b/.test(n)&&/\b(fech\w*|abre\w*|abert\w*|funciona\w*|estacao|terminal)\b/.test(n)||/\b(fecha|abre)\b.*\bque horas?\b|\b(ta|esta|fica) abert[ao]\b/.test(n);
+  var seguindo=segue&&hora.q==='estacao';
+  if(!pergEst&&!seguindo)return null;
+  var a=acharEstacao(n);if(!a)return null;
+  var resto=(' '+n.replace(/\bterminal\b/g,' ').replace(/\s+/g,' ')+' ').replace(' '+a.trecho+' ',' ').replace(RUIDO_HORA,' ').replace(/[^a-z0-9]/g,'');
+  if(resto)return null;
+  var r=textoEstacao(a.e,n,dito);
+  if(r)lembrar(dito,null,'estacao');
+  return r;
+ }
+ // "To em Lucas", sem destino: guarda a origem e pergunta para onde.
+ var origemPendente=null;
+ function responderOrigem(raw){
+  var n=norm(raw).replace(/[?!.,]+/g,' ').replace(/\s+/g,' ').trim(),de=origemPendente;origemPendente=null;
+  var m=/^(?:oi |ola )?(?:eu )?(?:estou|to) (?:no|na|em) (.+)$/.exec(n);
+  if(m&&m[1].split(' ').length<=4){
+   var l=lugar(m[1]);
+   if(l&&!l.corrigido){origemPendente=l;return {id:'topic',html:p('Certo, você está em '+b(l.e.nome)+'. Para onde quer ir?'),chips:[]};}
+  }
+  if(de&&n.split(' ').length<=6){
+   var para=lugar(n.replace(/^(?:(?:quero|vou) (?:ir )?)?(?:para|pro|pra|ate) /,''));
+   if(para)return montarRota(de.e,para.e,para.corrigido);
+  }
+  return null;
+ }
  function responderCedo(raw){
-  var rt=responderRota(raw)||responderHorarios(raw);if(rt){janela.push({rota:true});if(janela.length>5)janela.shift();return rt;}
+  var rt=rotaPendente?null:responderOrigem(raw);
+  rt=rt||responderRota(raw)||responderHorarios(raw);if(rt){janela.push({rota:true});if(janela.length>5)janela.shift();return rt;}
+  var h=responderHorarioTexto(raw);if(h)return h;
   var c=conversa(raw);if(c)return c;
   var r=responderCorredor(raw)||responder28(raw)||responderTrilho(raw);
   if(r&&janela.length){var t=norm(raw),atual=janela[janela.length-1];if(!atual.modo)atual.modo=/\bramal|\btrem|\bextensao/.test(t)?'trem':/\bmetro/.test(t)?'metro':/\bvlt/.test(t)?'vlt':'brt';}
   return r;
  }
- function limparContexto(){janela=[];pendente=null;rotaPendente=null;}
+ function limparContexto(){janela=[];pendente=null;rotaPendente=null;origemPendente=null;}
  // ---------- Balão da estação ----------
  function horarioTexto(h){return h.map(function(x){return '<span><b>'+esc(x[0])+':</b> '+esc(x[1])+(x[2]?' (sentido '+esc(x[2])+')':'')+'</span>';}).join('');}
  var RELOGIO='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7v5.5l3.5 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
@@ -1099,7 +1273,7 @@ function horarioDoSentido(l,de,para){
     itens+=soCorredor.map(function(k){return '<div class="ft-balao-linha">'+icone({modo:'brt',corredor:k})+'<div><strong>Corredor '+esc(CORREDORES[k].nome)+'</strong><span>Integração indicada; as linhas deste ponto ainda não estão cadastradas.</span></div></div>';}).join('');
     if(!itens&&h&&h.tambem&&h.tambem.indexOf('brt')>=0)itens='<div class="ft-balao-linha"><div><strong>BRT</strong><span>Integração indicada; linhas e horários não cadastrados.</span></div></div>';
    }else{
-    var ls=MODAIS[m].linhas.filter(function(l){return nomes.some(function(x){return l.p.indexOf(x)>=0;});}),icones=null;
+    var ls=MODAIS[m].linhas.filter(function(l){return nomes.some(function(x){return l.p.indexOf(x)>=0;})||passamNo(h,m).indexOf(l)>=0;}),icones=null;
     if(m==='metro'){
      var bis=ls.filter(function(l){return ehBicolor(m,l.id);});
      if(bis.length){icones=icone({modo:m,linha:L1})+icone({modo:m,linha:L4});ls=[BICOLOR].concat(ls.filter(function(l){return !ehBicolor(m,l.id);}));}

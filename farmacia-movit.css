@@ -5,6 +5,7 @@
 html.mv-aberta { overflow: hidden; }
 .mv-topo { display: flex; align-items: center; gap: .35rem; padding: calc(env(safe-area-inset-top, 0px) + .5rem) .75rem .5rem .35rem; border-bottom: 1px solid var(--pa-line); }
 .mv-topo h2 { margin: 0; font-size: 1.25rem; font-weight: 800; letter-spacing: -.02em; }
+.mv-vivo { margin-left: auto; min-height: 44px; padding: 0 .25rem; border: 0; background: transparent; color: var(--pa-primary); font: inherit; font-size: .88rem; font-weight: 800; cursor: pointer; }
 .mv-voltar, .mv-inverter { display: grid; place-items: center; flex: 0 0 auto; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
 .mv-voltar svg, .mv-inverter svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .mv-corpo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; }
@@ -78,3 +79,4 @@ html.dark .mv-blocos img { filter: invert(1) hue-rotate(180deg) brightness(.85) 
 /* Linha Bicolor: metade de cada cor no mesmo trecho. */
 .mv-duas::before { background: linear-gradient(var(--mv-cor) 50%, var(--mv-fim) 50%); }
 .mv-duas .mv-parada:last-of-type::before { border-color: var(--mv-fim); }
+.mv-mapa .mv-zoom, .mv-mapa .mv-credito { z-index: 2; } /* sem isto os blocos do mapa cobrem os botões */

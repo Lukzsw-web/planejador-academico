@@ -32,7 +32,7 @@
   function agora() { return Date.now(); }
   var rnd = Math.random;
   function semente(n) { var a = n >>> 0; rnd = function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-  var ABREV = { vc: 'voce', vcs: 'voces', tb: 'tambem', tbm: 'tambem', pq: 'porque', td: 'tudo', mt: 'muito', mto: 'muito', hj: 'hoje', blz: 'beleza', tmj: 'tamo junto', flw: 'falou', sla: 'sei la', msm: 'mesmo', q: 'que', pra: 'para', ta: 'esta', to: 'estou', tou: 'estou', tava: 'estava', ne: 'ne', dnv: 'de novo', obg: 'obrigado', vlw: 'valeu' };
+  var ABREV = { vc: 'voce', vcs: 'voces', tb: 'tambem', tbm: 'tambem', pq: 'porque', td: 'tudo', mt: 'muito', mto: 'muito', hj: 'hoje', blz: 'beleza', tmj: 'tamo junto', flw: 'falou', sla: 'sei la', msm: 'mesmo', q: 'que', oq: 'o que', hr: 'hora', hrs: 'horas', pra: 'para', ta: 'esta', to: 'estou', tou: 'estou', tava: 'estava', ne: 'ne', dnv: 'de novo', obg: 'obrigado', vlw: 'valeu' };
   function sa(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
   function norm(t) {
     var n = sa(t).replace(/[^a-z0-9?\s]/g, ' ').replace(/([a-z])\1{2,}/g, '$1$1').replace(/\s+/g, ' ').trim();

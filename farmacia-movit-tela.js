@@ -9,7 +9,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
   // ---------- Mapa ----------
-  function criarMapa(caixa) {
+  function criarMapa(caixa, opcoes) {
     var z = 11, cx, cy, dados = { trechos: [], pontos: [] }, blocos = {};
     var camadaBlocos = el('<div class="mv-blocos"></div>');
     var svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -44,6 +44,7 @@
         var xy = tela(p.ponto).split(',');
         return '<circle class="mv-no mv-' + p.tipo + '" cx="' + xy[0] + '" cy="' + xy[1] + '" r="' + (p.tipo === 'parada' ? 3.5 : 7) + '"><title>' + esc(p.nome) + '</title></circle>';
       }).join('');
+      if (opcoes && opcoes.aoDesenhar) opcoes.aoDesenhar({ z: z, tela: function (p) { var m = mundo(p, z); return [m[0] - x0, m[1] - y0]; } });
     }
     function enquadrar(pts) {
       if (!pts.length) return centrar([-22.91, -43.30], 11);
@@ -84,7 +85,7 @@
     ['pointerup', 'pointercancel'].forEach(function (t) { caixa.addEventListener(t, function (e) { delete dedos[e.pointerId]; pinca = 0; }); });
     caixa.addEventListener('wheel', function (e) { e.preventDefault(); var r = caixa.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1 : -1, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
     if (root.ResizeObserver) new ResizeObserver(desenhar).observe(caixa);
-    return { mostrar: function (d) { dados = d; var pts = []; d.trechos.forEach(function (t) { pts = pts.concat(t.pontos); }); d.pontos.forEach(function (p) { pts.push(p.ponto); }); enquadrar(pts); }, zoom: zoom };
+    return { centrar: centrar, mostrar: function (d, extras) { dados = d; var pts = (extras || []).slice(); d.trechos.forEach(function (t) { pts = pts.concat(t.pontos); }); d.pontos.forEach(function (p) { pts.push(p.ponto); }); enquadrar(pts); }, zoom: zoom };
   }
 
   // ---------- Tela ----------
@@ -93,7 +94,7 @@
 
   function montar() {
     tela = el('<div id="movit-tela" class="mv-tela" role="dialog" aria-modal="true" aria-label="Rotas" data-no-tab-swipe="true" hidden>' +
-      '<header class="mv-topo"><button type="button" class="mv-voltar" aria-label="Voltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Rotas</h2></header>' +
+      '<header class="mv-topo"><button type="button" class="mv-voltar" aria-label="Voltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Rotas</h2><button type="button" class="mv-vivo" data-aovivo>Ônibus ao vivo</button></header>' +
       '<div class="mv-corpo"><div class="mv-painel">' +
       '<form class="mv-form" novalidate><div class="mv-campos">' +
       '<label><span>De</span><input id="mv-de" list="mv-estacoes" autocomplete="off" placeholder="Estação ou endereço"></label>' +
@@ -150,7 +151,7 @@
     });
   }
   function esconder() {
-    if (!tela || tela.hidden) return;
+    if (!tela || tela.hidden || (root.history.state && root.history.state.movit)) return;
     tela.hidden = true; doc.documentElement.classList.remove('mv-aberta'); pedido++;
     if (voltarPara && voltarPara.focus) voltarPara.focus({ preventScroll: true });
   }
@@ -244,5 +245,23 @@
     e.preventDefault();
     abrir({ de: b.getAttribute('data-movit-de') || '', para: b.getAttribute('data-movit-para') || '', gps: b.hasAttribute('data-movit-gps') });
   }, true); // na captura: a tela da FarmácIA não deixa o clique chegar ao documento
-  MV.abrir = abrir; MV.fechar = fechar;
+  // A tela ao vivo só é baixada quando alguém a abre; não pesa na abertura do app.
+  var carga = null;
+  function carregarAoVivo() {
+    if (root.FarmaAoVivo) return Promise.resolve();
+    return carga || (carga = new Promise(function (ok, erro) {
+      if (!doc.querySelector('link[href="farmacia-aovivo.css"]')) { var l = doc.createElement('link'); l.rel = 'stylesheet'; l.href = 'farmacia-aovivo.css'; doc.head.appendChild(l); }
+      var s = doc.createElement('script'); s.src = 'farmacia-aovivo.js';
+      s.onload = function () { ok(); }; s.onerror = function () { carga = null; s.remove(); erro(new Error('sem rede')); };
+      doc.body.appendChild(s);
+    }));
+  }
+  doc.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-aovivo]');
+    if (!b) return;
+    e.preventDefault();
+    var op = { linha: b.getAttribute('data-aovivo-linha') || '', modo: b.getAttribute('data-aovivo-modo') || '' };
+    carregarAoVivo().then(function () { root.FarmaAoVivo.abrir(op); }, function () { b.textContent = 'Sem internet para abrir o ao vivo'; });
+  }, true);
+  MV.abrir = abrir; MV.fechar = fechar; MV.criarMapa = criarMapa;
 })(window);
