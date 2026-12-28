@@ -169,9 +169,10 @@
     return { nome: nome, ponto: ponto, acessos: perto, estacao: false };
   }
   // Endereço → ponto, só quando o usuário manda calcular (política de uso do Nominatim: sem autocompletar).
-  var geoCache = {}, ultimaGeo = 0;
+  var geoCache = {}, ultimaGeo = 0, geoLido = false, CHAVE_GEO = 'farmacia_enderecos';
   function geocodificar(texto) {
     var k = norm(texto).trim();
+    if (!geoLido) { geoLido = true; try { geoCache = JSON.parse(root.localStorage.getItem(CHAVE_GEO)) || {}; } catch (_) {} }
     if (geoCache[k]) return Promise.resolve(geoCache[k]);
     var espera = Math.max(0, ultimaGeo + 1100 - Date.now());
     return new Promise(function (r) { setTimeout(r, espera); }).then(function () {
@@ -181,7 +182,11 @@
       return pegar(url, null, 12000);
     }).then(function (r) {
       if (!r || !r.length) return null;
-      return (geoCache[k] = { ponto: [Number(r[0].lat), Number(r[0].lon)], nome: String(r[0].display_name).split(',').slice(0, 2).join(',') });
+      var partes = String(r[0].display_name).split(',');
+      geoCache[k] = { ponto: [Number(r[0].lat), Number(r[0].lon)], nome: partes.slice(0, 2).join(','), completo: partes.slice(0, 4).join(',') };
+      var chaves = Object.keys(geoCache); if (chaves.length > 60) delete geoCache[chaves[0]];
+      try { root.localStorage.setItem(CHAVE_GEO, JSON.stringify(geoCache)); } catch (_) {}
+      return geoCache[k];
     });
   }
   function resolver(texto) {
@@ -304,27 +309,117 @@
     if (daqui) return resposta('Posso calcular a partir de onde você está.', botao('Calcular a partir daqui', '', daqui[1], true));
     return null;
   }
+  // ---------- Linhas de ônibus, tarifas e endereços (farmacia-onibus.js, carregado sob demanda) ----------
+  var cargaOnibus = null;
+  function onibus() {
+    if (root.FarmaOnibus) return Promise.resolve(root.FarmaOnibus);
+    return cargaOnibus || (cargaOnibus = new Promise(function (ok, erro) {
+      var s = root.document.createElement('script'); s.src = 'farmacia-onibus.js';
+      s.onload = function () { ok(root.FarmaOnibus); }; s.onerror = function () { cargaOnibus = null; s.remove(); erro(new Error('sem rede')); };
+      root.document.body.appendChild(s);
+    }));
+  }
+  function depois(f) {
+    return { id: 'topic', html: '', chips: [], assincrono: function () {
+      return onibus().then(f).then(null, function () { return resposta('Preciso de internet para carregar essa parte. Tente de novo quando conectar.', ''); });
+    } };
+  }
+  var pendente = null, gps = null;   // destino aguardando a saída; localização tocada no botão
+  var ENDERECO = /\b(rua|r|avenida|av|estrada|travessa|alameda|largo|praca|praia|rodovia|shopping|hospital|ufrj|uerj|campus|universidade|faculdade|escola|colegio|aeroporto|rodoviaria|parque|igreja|estadio|museu|mercado|clinica|condominio|bairro|numero)\b|\d/;
+  var NAO_E_LUGAR = /^(?:o |a |meu |minha )?(casa|cama|banheiro|aula|trabalho|proximo periodo|periodo|frente|final|fim|inicio|ai|la|aqui|embora|dormir|estudar|la fora)\b/;
+  function destinoDe(n) {
+    var m = /^(?:me leva|me leve|leva eu|como (?:eu )?(?:chego|chegar|vou|ir)|rota|trajeto|caminho)(?: (?:ate|para|pro|pra|ao?|no|na|em))+ (.+)$/.exec(n);
+    var r = m ? { para: m[1] } : M.pedidoDeRota(n);
+    if (r && r.para) {
+      r.para = r.para.replace(/^(?:o|a|os|as) /, ''); if (r.de) r.de = r.de.replace(/^(?:o|a|os|as) /, '');
+      if (NAO_E_LUGAR.test(r.para)) return null;
+    }
+    return r;
+  }
+  function estacaoCerta(t) { var a = M.lugar(t); return a && !a.corrigido ? a : null; }
+  function perguntarSaida(para) {
+    pendente = para;
+    return resposta('Certo, destino: <b>' + esc(para) + '</b>. De onde você sai? Escreva o endereço (ex.: “estou na Rua do Catete 200”) ou uma estação.',
+      '<button type="button" class="mv-abrir" data-chat-gps="' + esc(para) + '">Usar minha localização</button>');
+  }
+  function conversaRota(n) {
+    var espera = pendente; pendente = null;
+    if (gps && /^rota da minha localizacao ate /.test(n)) { var ll = gps.ll, alvo = gps.para; gps = null; return depois(function (O) { return O.rota('', alvo, ll); }); }
+    if (n.split(' ').length > 24 || /\b(passageiro|gratuidade|pagante)\w*/.test(n)) return null;
+    var r = destinoDe(n);
+    if (r) {
+      var cp = estacaoCerta(r.para), cd = r.de ? estacaoCerta(r.de) : null;
+      if (r.de && cp && cd) return null;                      // estação a estação: cartão de sempre
+      if (r.de) return depois(function (O) { return O.rota(r.de, r.para); });
+      if (!cp && (ENDERECO.test(r.para) || r.para.split(' ').length <= 7)) return perguntarSaida(r.para);
+      if (cp) pendente = r.para;                              // o cartão de sempre pergunta a estação
+      return null;
+    }
+    if (espera) {
+      var dito = /^(?:eu )?(?:estou|to|saindo|partindo)(?: (?:no|na|em|do|da|de))? (.+)$/.exec(n);
+      var de = dito ? dito[1] : ENDERECO.test(n) ? n : null;
+      if (de && !(estacaoCerta(de) && estacaoCerta(espera))) return depois(function (O) { return O.rota(de, espera); });
+    }
+    return null;
+  }
+  function conversaLinha(n, r) {
+    if (n.split(' ').length > 18 || /\b(passageiro|gratuidade|pagante|empresa|consorcio|quantos onibus)\w*/.test(n)) return null;
+    var m = /\b(?:linha|onibus|busao|brt)\s+((?:sv|sp|sn|sr|lecd)?\d{1,4}[a-z]?)\b/.exec(n) || (/\b(quanto em quanto|frequencia|intervalo|passa\w*|que horas?|tarifa|passagem)\b/.test(n) && /\b(?:a|o|da|do) ((?:sv|sp|sn|sr|lecd)?\d{3,4})\b(?!\s*(?:h\b|horas?))/.exec(n)) ||
+      (/\b(quanto|frequencia|intervalo|passa\w*|que horas?)\b/.test(n) && /\b(?:a|o|da|do) (\d{2})\b(?!\s*(?:h\b|horas?|min))/.exec(n));
+    if (!m) return null;
+    var pede = /\b(de quanto em quanto|frequencia|intervalo|quanto tempo|demora)\b/.test(n) ? 'intervalo'
+      : /\b(quanto (?:e|custa|ta|sai)|preco|tarifa|passagem|valor|jae|riocard)\b/.test(n) ? 'tarifa'
+      : /\b(para de|parar de|termina|ultim[oa]|acaba)\b/.test(n) ? 'fim' : /\b(comeca|primeir[oa])\b/.test(n) ? 'inicio'
+      : /\b(na pista|passando|rodando|circulando)\b/.test(n) ? 'agora' : null;
+    var explicito = /\b(linha|onibus|busao)\b/.test(n);
+    // O que as fichas já respondem (BRT, metrô, VLT) continua com elas; só entram frequência, tarifa e ônibus comum.
+    if (r && !r.semLinha && pede !== 'intervalo' && pede !== 'tarifa') return null;
+    if (!r && !pede && !explicito) return null;
+    if (r && !r.semLinha && !/\b(brt|onibus|linha|\d{2,})\b/.test(n)) return null;
+    var num = m[1].toUpperCase(), dia = /\bdomingo\b/.test(n) ? 'domingo' : /\bsabado\b/.test(n) ? 'sabado' : '';
+    if (/^[1-4]$/.test(num)) return null;                     // metrô e VLT
+    return depois(function (O) { return O.carregar().then(function () { return O.textoLinha(num, pede, dia); }); });
+  }
+  function conversaTarifa(n) {
+    if (n.split(' ').length > 16 || /\b(passageiro|gratuidade|pagante|arrecad|quantos)\w*/.test(n)) return null;
+    var preco = /\b(quanto (?:e|custa|ta|sai|esta|fica)|preco|tarifa|valor)\b/.test(n), modo = /\b(metro|trem|brt|vlt|onibus|busao)\b/.exec(n);
+    var bui = /\b(tarifa social|bilhete unico|bui)\b/.test(n), cartao = /\b(jae|riocard|aceita\w*)\b/.test(n) && (modo || /\b(jae|riocard)\b/.test(n));
+    if (bui) return resposta('<b>Bilhete Único Intermunicipal (BUI)</b>: para quem mora no estado do Rio, tem CPF regular, idade de 5 a 64 anos e renda mensal individual de até R$ 3.205,20 (contam todos os rendimentos, inclusive vale-transporte e alimentação). Com o RioCard Mais no seu CPF, declare a renda e habilite. ' +
+      'Dá <b>Tarifa Social de R$ 5,00</b> no metrô e no trem e <b>metrô + trem por R$ 9,40</b>. ',
+      '<p><a href="https://site.riobilheteunico.com.br/bilhete-unico-intermunicipal" target="_blank" rel="noopener">Portal do Bilhete Único Intermunicipal</a></p>');
+    if (!(preco && (modo || /\bpassagem\b/.test(n))) && !cartao) return null;
+    var tabela = { brt: 'BRT: <b>R$ 5,00</b>. Jaé; RioCard só com BUI. Desde 17/11/2026 também débito por aproximação, sem integração.',
+      vlt: 'VLT: <b>R$ 5,00</b>. Jaé; RioCard só com BUI. Desde 17/11/2026 também débito por aproximação, sem integração.',
+      metro: 'Metrô: <b>R$ 7,90</b> (Tarifa Social R$ 5,00). Cartões de transporte: RioCard ou Jaé.',
+      trem: 'Trem: <b>R$ 7,60</b> (Tarifa Social R$ 5,00). Cartão de transporte: só RioCard.',
+      onibus: 'Ônibus municipal: <b>R$ 5,00</b> (executivos custam mais). Jaé; RioCard só com BUI.' };
+    var k = modo ? (modo[1] === 'busao' ? 'onibus' : modo[1]) : null;
+    var linhas = k ? [tabela[k]] : ['metro', 'trem', 'brt', 'vlt', 'onibus'].map(function (x) { return tabela[x]; });
+    return resposta(linhas.join('<br>') + '<br>Metrô + trem: <b>R$ 9,40</b> com BUI no RioCard.', '');
+  }
+
   // Fica na frente das fichas: trata o que é de mapa/localização e acrescenta "Ver no mapa" nas rotas que elas já montam.
   var anterior = T.responderCedo;
   T.responderCedo = function (raw) {
-    var meu = responder(raw); if (meu) return meu;
-    var r = anterior.call(T, raw);
+    var nr = norm(raw).replace(/[?!.,]+/g, ' ').replace(/\s+/g, ' ').trim();
+    // A saída pela localização vem antes do pedido genérico "daqui", que só abriria a tela de Rotas.
+    var meu = (/^rota da minha localizacao ate /.test(nr) && gps ? conversaRota(nr) : null) || responder(raw) || conversaRota(nr); if (meu) return meu;
+    var temNumero = /\d/.test(nr);
+    var r = temNumero ? null : conversaTarifa(nr); if (r) return r;
+    r = anterior.call(T, raw);
+    var linha = conversaLinha(nr, r); if (linha) return linha;
     if (r) {
       var m = /class="ft-ficha-card ft-quadro ft-estacao ft-rota"[^>]*aria-label="Rota de ([^"]*?) até ([^"]*)"/.exec(r.html);
       if (m) { var d = function (s) { return s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&'); }; return { id: r.id, html: r.html + botao('Ver no mapa e comparar tempos', d(m[1]), d(m[2])), chips: r.chips }; }
       return r;
     }
-    // Endereço ou lugar que não é estação: só oferece quando o pedido é claramente de deslocamento.
-    var n = norm(raw).replace(/[?!.]+/g, ' ').replace(/\s+/g, ' ').trim(), p = n.split(' ').length <= 20 && M.pedidoDeRota(n);
-    if (p && /\b(rua|avenida|av|praca|praia|shopping|hospital|ufrj|uerj|campus|aeroporto|rodoviaria|bairro|rota|copacabana|ipanema|leblon|tijuca)\b/.test(n))
-      return resposta('Esse lugar não é uma estação da minha base. Posso procurar o endereço no mapa.', botao('Abrir Rotas com esses lugares', p.de, p.para));
     return null;
   };
 
   var api = {
     carregarCoordenadas: carregarCoordenadas, definirCoordenadas: function (c) { coords = c; }, coordenada: function (modo, nome) { return coords[M.chaveNo(modo, nome)] || null; },
     estacoes: estacoes, casar: casar, lerOverpass: lerOverpass, lerGeoJson: lerGeoJson, resolver: resolver, deEstacao: deEstacao, dePonto: dePonto,
-    maisProximas: maisProximas, calcular: calcular, responder: responder, km: km
+    maisProximas: maisProximas, geocodificar: geocodificar, onibus: onibus, localizado: function (ll, para) { gps = { ll: ll, para: para }; }, calcular: calcular, responder: responder, km: km
   };
   root.FarmaMovit = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

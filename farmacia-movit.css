@@ -80,3 +80,8 @@ html.dark .mv-blocos img { filter: invert(1) hue-rotate(180deg) brightness(.85) 
 .mv-duas::before { background: linear-gradient(var(--mv-cor) 50%, var(--mv-fim) 50%); }
 .mv-duas .mv-parada:last-of-type::before { border-color: var(--mv-fim); }
 .mv-mapa .mv-zoom, .mv-mapa .mv-credito { z-index: 2; } /* sem isto os blocos do mapa cobrem os botões */
+/* Porta a porta: endereço encontrado para conferir e a tarifa do caminho. */
+.mv-achado { margin: .5rem 0 0; padding-left: .7rem; border-left: 3px solid var(--pa-primary); font-size: .86rem; }
+.mv-tarifa { margin-top: .8rem; padding-top: .7rem; border-top: 1px solid var(--pa-line); }
+.mv-tarifa p { margin: .15rem 0; }
+.mv-tarifa strong { font-size: 1.3rem; font-weight: 850; font-variant-numeric: tabular-nums; }

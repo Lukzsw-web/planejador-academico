@@ -2063,7 +2063,13 @@ window.FarmaEmentas = {"BMW103":["Visão integrada da anatomia, histologia e emb
         // Trens, metrô, VLT, quadro do corredor e linha 28 (farmacia-transporte-fichas.js): antes da conversa, que senão tomaria "extensão Guapimirim" por extensão universitária.
         try {
           var trilho = (!viaIA && !awaiting && !tema && !veioDeImagem && window.FarmaTransporteLinhas && window.FarmaTransporteLinhas.responderCedo) ? window.FarmaTransporteLinhas.responderCedo(q) : null;
-          if (trilho) { if (window.FarmaDialogo && window.FarmaDialogo.completar) window.FarmaDialogo.completar(q); finishNota(R(trilho.html, trilho.chips || [])); return; }
+          if (trilho) {
+            if (window.FarmaDialogo && window.FarmaDialogo.completar) window.FarmaDialogo.completar(q);
+            // Rota por endereço e linhas de ônibus carregam dados antes de responder; o "digitando" fica até lá.
+            if (trilho.assincrono) trilho.assincrono().then(function (rt) { finishNota(R(rt.html, rt.chips || [])); });
+            else finishNota(R(trilho.html, trilho.chips || []));
+            return;
+          }
         } catch (errT) { console.warn('FarmacIA trilhos:', errT); }
         // Memória das últimas 5 mensagens: "e a farmacodinâmica?" vira a pergunta completa (o balão do aluno não muda).
         try {

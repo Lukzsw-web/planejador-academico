@@ -6,6 +6,8 @@ on:
       - 'farmacia-movit*'
       - 'farmacia-aovivo*'
       - 'farmacia-horarios.test.js'
+      - 'farmacia-onibus*'
+      - 'transporte-onibus.json'
       - 'supabase/functions/veiculos-aovivo/**'
       - 'farmacia-transporte*.css'
       - 'index.html'
@@ -18,6 +20,8 @@ on:
       - 'farmacia-movit*'
       - 'farmacia-aovivo*'
       - 'farmacia-horarios.test.js'
+      - 'farmacia-onibus*'
+      - 'transporte-onibus.json'
       - 'supabase/functions/veiculos-aovivo/**'
       - 'supabase/functions/powerbi-jae-consultar/**'
       - '.github/workflows/test-transporte.yml'
@@ -45,3 +49,5 @@ jobs:
         run: node farmacia-aovivo.test.js
       - name: Testar horários em texto e apelidos
         run: node farmacia-horarios.test.js
+      - name: Testar ônibus, tarifas e rota por endereço
+        run: node farmacia-onibus.test.js

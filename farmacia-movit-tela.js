@@ -185,6 +185,20 @@
     if (!de || !para) return dizer('Preencha a origem e o destino.');
     var meu = ++pedido; dizer('Calculando…'); saida.innerHTML = '';
     var origem = de === MARCA_POS && posicao ? Promise.resolve(MV.dePonto(posicao, MARCA_POS)) : MV.resolver(de);
+    // Com as linhas de ônibus disponíveis, o cálculo é porta a porta; sem elas, só a rede de estações.
+    MV.onibus().then(function (O) {
+      var ll = de === MARCA_POS && posicao ? posicao : null;
+      return O.carregar().then(carregar).then(function () {
+        return Promise.all([ll ? { nome: MARCA_POS, ponto: ll, achado: null } : O.resolver(de), O.resolver(para)]);
+      }).then(function (r) {
+        if (meu !== pedido) return;
+        var erro = r[0].erro || r[1].erro;
+        if (erro) return dizer(erro);
+        mostrarPorta(O, O.calcular(r[0], r[1]));
+      });
+    }).then(null, function () { if (meu === pedido) somenteEstacoes(meu, de, para, origem); });
+  }
+  function somenteEstacoes(meu, de, para, origem) {
     Promise.all([origem, MV.resolver(para)]).then(function (r) {
       if (meu !== pedido) return;
       resultado = MV.calcular(r[0], r[1]);
@@ -196,6 +210,30 @@
       }
       mostrarOpcao(0);
     });
+  }
+
+  function mostrarPorta(O, r, i) {
+    if (r.erro) return dizer(r.erro);
+    dizer(''); i = i || 0;
+    var de = r.de, para = r.para, pontos = [{ ponto: de.ponto, nome: de.nome, tipo: 'voce' }, { ponto: para.ponto, nome: para.nome, tipo: 'destino' }];
+    if (r.aPe) {
+      saida.innerHTML = O.achados(r) + '<p class="mv-ape-texto">São cerca de <strong>' + r.aPe + ' min a pé</strong>. Não compensa pegar transporte.</p>';
+      return mapa.mostrar({ trechos: [{ aPe: true, pontos: [de.ponto, para.ponto] }], pontos: pontos });
+    }
+    var op = r.opcoes[i];
+    saida.innerHTML = O.achados(r) + '<div class="mv-opcoes" role="group" aria-label="Opções de caminho">' + r.opcoes.map(function (o, k) {
+      return '<button type="button" data-porta="' + k + '" aria-pressed="' + (k === i) + '"><strong>' + o.minutos + ' <small>min</small></strong><span>' + o.rotulo + (o.trocas ? ' · ' + o.trocas + (o.trocas === 1 ? ' troca' : ' trocas') : '') + '</span></button>';
+    }).join('') + '</div><p class="mv-aviso">' + esc(r.avisos.join(' ')) + '</p>' + O.linhaDoTempo(op) + O.blocoTarifa(op) +
+      '<p class="mv-nota">Estimativa pela programação, sem trânsito nem posição ao vivo. O desenho liga as paradas em linha reta. Dados: SMTR, Prefeitura do Rio e OpenStreetMap.</p>';
+    Array.prototype.forEach.call(saida.querySelectorAll('[data-porta]'), function (b) { b.onclick = function () { mostrarPorta(O, r, Number(b.getAttribute('data-porta'))); }; });
+    var trechos = [];
+    op.legs.forEach(function (l) {
+      trechos.push({ cor: l.cor, pontos: l.pontos });
+      l.pontos.forEach(function (c, k) { pontos.push({ ponto: c, nome: l.paradas[k], tipo: k === 0 || k === l.pontos.length - 1 ? 'ponta' : 'parada' }); });
+    });
+    trechos.unshift({ aPe: true, pontos: [de.ponto, trechos[0].pontos[0]] });
+    var u = trechos[trechos.length - 1].pontos; trechos.push({ aPe: true, pontos: [u[u.length - 1], para.ponto] });
+    mapa.mostrar({ trechos: trechos, pontos: pontos });
   }
 
   function linhaDoTempo(op) {
@@ -245,6 +283,21 @@
     e.preventDefault();
     abrir({ de: b.getAttribute('data-movit-de') || '', para: b.getAttribute('data-movit-para') || '', gps: b.hasAttribute('data-movit-gps') });
   }, true); // na captura: a tela da FarmácIA não deixa o clique chegar ao documento
+  // "Usar minha localização" no chat: pega a posição e devolve a pergunta à conversa.
+  doc.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-chat-gps]');
+    if (!b) return;
+    e.preventDefault();
+    var para = b.getAttribute('data-chat-gps');
+    function falhou() { b.textContent = 'Não consegui sua localização. Escreva o endereço.'; }
+    if (!root.navigator.geolocation) return falhou();
+    b.textContent = 'Procurando sua localização…';
+    root.navigator.geolocation.getCurrentPosition(function (pos) {
+      b.textContent = 'Usar minha localização';
+      MV.localizado([pos.coords.latitude, pos.coords.longitude], para);
+      if (root.FarmacIA) root.FarmacIA.ask('rota da minha localização até ' + para, 'Usar minha localização');
+    }, falhou, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+  }, true);
   // A tela ao vivo só é baixada quando alguém a abre; não pesa na abertura do app.
   var carga = null;
   function carregarAoVivo() {

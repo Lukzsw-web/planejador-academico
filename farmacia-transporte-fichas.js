@@ -1194,7 +1194,7 @@ function horarioDoSentido(l,de,para){
     return {id:'topic',html:p(b('L'+alvo)+' de onde?'),chips:modos.map(function(c){return {label:ROTULO_MODO[c],q:'Que horas a linha '+alvo+' do '+ROTULO_MODO[c]+' '+frase+'?'};})};
    }
    // Ônibus comum: não há horário cadastrado, mas há posição ao vivo.
-   if(num&&(/\b(linha|onibus)\b/.test(n)||num.length===3)){lembrar('onibus',null,q2);return {id:'topic',html:p('Não tenho o horário da linha '+b(num)+'. Dá para ver se há veículos dela na rua agora.')+botaoVivo(num),chips:[]};}
+   if(num&&(/\b(linha|onibus)\b/.test(n)||num.length===3)){lembrar('onibus',null,q2);return {id:'topic',semLinha:num,html:p('Não tenho o horário da linha '+b(num)+'. Dá para ver se há veículos dela na rua agora.')+botaoVivo(num),chips:[]};}
    return null;
   }
   // Estação ou terminal.
