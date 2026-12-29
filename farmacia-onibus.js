@@ -75,16 +75,64 @@
     return '<button type="button" class="mv-abrir" data-aovivo data-aovivo-linha="' + esc(l.n) + '" data-aovivo-modo="' + (l.c === 'b' ? 'brt' : 'onibus') + '">Ver a linha ' + esc(l.n) + ' ao vivo</button>';
   }
   function validade() { var v = dados.validade && dados.validade[1]; return v ? v.slice(6) + '/' + v.slice(4, 6) + '/' + v.slice(0, 4) : ''; }
+  // "Ponto Final: Jacaré :: Álvaro Seixas" vira "Jacaré · Álvaro Seixas" na tela.
+  function nomePonto(n) { return String(n).replace(/^Ponto Final:\s*/i, '').replace(/\s*::\s*/g, ' · '); }
+  // ---------- Ficha da linha (mesmo desenho das fichas de BRT, trem, metrô e VLT) ----------
+  var TIPOS_DIA = ['Seg–sex', 'Sábado', 'Dom e feriados'];
+  function ficha(l) {
+    var exec = l.c === 'e', cor = exec ? COR_EXECUTIVO : COR_ONIBUS;
+    var sentidos = l.d.map(function (d, k) {
+      var outro = l.d.length > 1 ? l.d[1 - k].h : null, titulo = outro ? outro + ' x ' + d.h : 'Circular · ' + d.h;
+      var itens = TIPOS_DIA.map(function (nome, s) {
+        var r = resumoDia(d.f[s]);
+        return '<li><b>' + nome + ':</b> ' + (r ? hm(r.ini) + '–' + hm(r.fim) + ' · ' + textoIntervalo(r) : 'não roda') + '</li>';
+      }).join('');
+      return '<section class="ft-ficha-direction" aria-label="' + esc(titulo) + '"><h3>' + esc(titulo) + '</h3><p class="ft-ficha-ref">Sai de ' + esc(nomePonto(dados.paradas[d.p[0]][0])) + '</p><ul>' + itens + '</ul></section>';
+    }).join('');
+    var sanfonas = l.d.map(function (d, k) {
+      return '<details class="ft-ficha-stops" data-mv-linha="' + esc(l.n) + '" data-mv-sentido="' + k + '"><summary><span>Pontos para ' + esc(d.h) + '</span><b>' + d.p.length + '</b></summary></details>';
+    }).join('');
+    return '<article class="ft-ficha-card ft-trilho ft-onibus" data-ft-cor="' + cor.slice(1).toUpperCase() + '" style="--ficha-accent:' + cor + ';--ficha-number-ink:#fff;--ficha-orange:' + cor + '" aria-label="' + esc('Ônibus, linha ' + l.n) + '">' +
+      '<header class="ft-ficha-top"><div class="ft-ficha-heading"><span>FUNCIONAMENTO</span></div></header>' +
+      '<div class="ft-ficha-corridor">' + esc(l.l) + '</div>' +
+      '<div class="ft-ficha-layout"><div class="ft-ficha-number"><span>' + (exec ? 'Executivo' : 'Linha') + '</span><strong' + (l.n.length > 4 ? ' class="is-longo"' : '') + '>' + esc(l.n) + '</strong><span>' + esc(l.o || '') + '</span></div>' +
+      '<div class="ft-ficha-directions">' + sentidos + '</div></div>' +
+      '<p class="ft-ficha-sub">Tarifa ' + reais(tarifaLinha(l)) + '. ' + esc(pagamento('onibus')) + '</p>' + sanfonas +
+      '<p class="ft-ficha-sub">Programação da SMTR válida até ' + validade() + '. Toque em um ponto para ver no mapa.</p></article>';
+  }
+  // Outros transportes a até 250 m do ponto.
+  function vizinhanca(rede, ll) {
+    var vistos = {};
+    perto(rede, ll, 0.25).forEach(function (x) { var m = rede.nos[x.i].modo; if (m) vistos[ROTULO[m]] = true; });
+    return Object.keys(vistos);
+  }
+  // As listas de pontos são montadas quando a ficha entra na tela: a conversa guardada fica leve.
+  function preencher(det) {
+    var l = achar(det.getAttribute('data-mv-linha')), d = l && l.d[Number(det.getAttribute('data-mv-sentido'))];
+    if (!d || det.querySelector('ol')) return;
+    var rede = montarRede();
+    var itens = d.p.map(function (i, k) {
+      var x = dados.paradas[i], ints = vizinhanca(rede, [x[1], x[2]]);
+      return '<li' + (k === 0 || k === d.p.length - 1 ? ' class="is-end"' : '') + '>' + botaoPonto(x[0], [x[1], x[2]], 'ft-parada') +
+        (ints.length ? '<span class="ft-int"><span class="ft-sr">Integração: </span>' + ints.map(function (n) { return '<span class="ft-int-texto">' + n + '</span>'; }).join('') + '</span>' : '') + '</li>';
+    }).join('');
+    det.insertAdjacentHTML('beforeend', '<p class="ft-ficha-stops-dir">' + esc(nomePonto(dados.paradas[d.p[0]][0])) + ' → ' + esc(nomePonto(dados.paradas[d.p[d.p.length - 1]][0])) + '</p><ol>' + itens + '</ol>');
+  }
+  function botaoPonto(nome, ll, classe) {
+    return '<button type="button" class="' + classe + '" data-mv-ponto="' + ll[0].toFixed(5) + ',' + ll[1].toFixed(5) + '" aria-expanded="false">' + esc(nomePonto(nome)) + '</button>';
+  }
+
   // pede: 'fim' | 'inicio' | 'agora' | 'intervalo' | 'tarifa' | null (ficha)
   function textoLinha(num, pede, dia) {
     var l = achar(num);
     if (!l) return { id: 'topic', html: p('Não encontrei a linha <b>' + esc(num) + '</b> na programação de ônibus e BRT do município.'), chips: [] };
     var t = momento(), servico = dia === 'domingo' ? 2 : dia === 'sabado' ? 1 : t.servico;
     var nomeDia = ['dia útil', 'sábado', 'domingo ou feriado'][servico];
+    if (!pede && l.c !== 'b') return { id: 'topic', html: ficha(l) + botaoVivo(l), chips: [] };
     var cab = p('<b>Linha ' + esc(l.n) + '</b> · ' + (l.c === 'b' ? 'BRT' : l.c === 'e' ? 'Executivo' : 'Ônibus') + ' · ' + reais(tarifaLinha(l))) + p(esc(l.l), 'mv-sentido');
     if (pede === 'tarifa') return { id: 'topic', html: cab + p(pagamento(l.c === 'b' ? 'brt' : 'onibus')), chips: [] };
     var corpo = l.d.map(function (d) {
-      var r = resumoDia(d.f[servico]), de = dados.paradas[d.p[0]][0], txt;
+      var r = resumoDia(d.f[servico]), de = nomePonto(dados.paradas[d.p[0]][0]), txt;
       if (pede === 'agora') { var iv = intervaloAgora(d, t); txt = iv ? '<b>na pista</b>' + (d.f[t.servico].some(function (j) { return j[2]; }) ? ', a cada ' + iv + ' min' : '') : '<b>fora do horário</b>'; }
       else if (!r) txt = 'não roda em ' + nomeDia;
       else if (pede === 'fim') txt = 'última saída ' + (r.min ? 'até <b>' + hm(r.fim) + '</b>' : 'às <b>' + hm(r.fim) + '</b>');
@@ -95,7 +143,7 @@
     }).join('');
     var quando = pede === 'agora' ? 'Agora (' + t.hora + ', ' + t.nome + '), pela programação:' : 'Em ' + nomeDia + ':';
     var paradas = !pede ? l.d.map(function (d) {
-      return '<details><summary>' + d.p.length + ' paradas para ' + esc(d.h) + '</summary>' + p(d.p.map(function (i) { return esc(dados.paradas[i][0]); }).join(' · '), 'mv-sentido') + '</details>';
+      return '<details><summary>' + d.p.length + ' paradas para ' + esc(d.h) + '</summary>' + p(d.p.map(function (i) { return esc(nomePonto(dados.paradas[i][0])); }).join('; '), 'mv-sentido') + '</details>';
     }).join('') : '';
     return { id: 'topic', html: cab + p(quando) + corpo + paradas + p('Programação da SMTR válida até ' + validade() + '.', 'mv-nota') + botaoVivo(l), chips: [] };
   }
@@ -306,8 +354,8 @@
     op.legs.forEach(function (l, i) {
       var sobe = l.paradas[0], desce = l.paradas[l.paradas.length - 1], meio = l.paradas.length - 2;
       if (i) { var antes = op.legs[i - 1].paradas; if (antes[antes.length - 1] !== sobe) h += '<li class="mv-caminhada">A pé até <strong>' + esc(sobe) + '</strong></li>'; }
-      h += '<li class="mv-perna" style="--mv-cor:' + l.cor + '"><p class="mv-pegue">' + esc(l.nome) + '</p><p class="mv-sentido">Sentido ' + esc(String(l.sentido).replace(/^Terminal /, '')) + '</p><p class="mv-parada">' + esc(sobe) + '</p>' +
-        '<p class="mv-sentido">' + (meio > 0 ? meio + (meio === 1 ? ' parada' : ' paradas') + ' no caminho' : 'Próxima parada') + '</p><p class="mv-parada">' + esc(desce) + '</p></li>';
+      h += '<li class="mv-perna" style="--mv-cor:' + l.cor + '"><p class="mv-pegue">' + esc(l.nome) + '</p><p class="mv-sentido">Sentido ' + esc(String(l.sentido).replace(/^Terminal /, '')) + '</p><p class="mv-parada">' + botaoPonto(sobe, l.pontos[0], 'mv-pt') + '</p>' +
+        '<p class="mv-sentido">' + (meio > 0 ? meio + (meio === 1 ? ' parada' : ' paradas') + ' no caminho' : 'Próxima parada') + '</p><p class="mv-parada">' + botaoPonto(desce, l.pontos[l.pontos.length - 1], 'mv-pt') + '</p></li>';
     });
     if (op.andarFim) h += '<li class="mv-caminhada">' + op.andarFim + ' min a pé até o destino</li>';
     return '<ol class="mv-tempo">' + h + '</ol>';
@@ -342,7 +390,7 @@
     }, function () { return { id: 'topic', html: p('Não consegui carregar as linhas de ônibus. Abra o app com internet uma vez e tente de novo.'), chips: [] }; });
   }
 
-  var api = { usar: usar, carregar: carregar, achar: achar, textoLinha: textoLinha, tarifaDe: tarifaDe, calcular: calcular, resolver: resolver, rota: rota, linhaDoTempo: linhaDoTempo, blocoTarifa: blocoTarifa, achados: achados, pagamento: pagamento };
+  var api = { preencher: preencher, ficha: function (n) { var l = achar(n); return l ? ficha(l) : null; }, usar: usar, carregar: carregar, achar: achar, textoLinha: textoLinha, tarifaDe: tarifaDe, calcular: calcular, resolver: resolver, rota: rota, linhaDoTempo: linhaDoTempo, blocoTarifa: blocoTarifa, achados: achados, pagamento: pagamento };
   root.FarmaOnibus = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : global);

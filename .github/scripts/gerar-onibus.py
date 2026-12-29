@@ -5,7 +5,7 @@ Fonte: https://dados.mobilidade.rio/gtfs/schedule (data.rio, CC BY 4.0).
 
 Formato (compacto de propósito):
   paradas: [[nome, lat, lon]]
-  linhas:  [{n: número, l: nome, t: tarifa, c: 'b' BRT | 'o' ônibus | 'e' executivo,
+  linhas:  [{n: número, l: nome, t: tarifa, o: consórcio, c: 'b' BRT | 'o' ônibus | 'e' executivo,
              d: [{h: destino, p: [índices de parada], m: [minutos desde o início],
                   f: [dia útil, sábado, domingo/feriado] -> [[início, fim, intervalo]] em minutos}]}]
   Intervalo 0 = partida única. Horários acima de 1440 são da madrugada seguinte.
@@ -23,6 +23,7 @@ def main(zip_path, saida):
 
     rotas = {r['route_id']: r for r in ler('routes')}
     viagens = {t['trip_id']: t for t in ler('trips')}
+    consorcios = {a['agency_id']: a['agency_name'].strip() for a in ler('agency')}
     precos = {f['fare_id']: float(f['price']) for f in ler('fare_attributes')}
     tarifa = {r['route_id']: precos[r['fare_id']] for r in ler('fare_rules') if r['fare_id'] in precos}
     frequencias = collections.defaultdict(list)
@@ -82,7 +83,7 @@ def main(zip_path, saida):
             continue
         classe = 'b' if r['route_type'] == '702' else 'e' if r['route_type'] == '200' else 'o'
         linhas.append({'n': r['route_short_name'].strip(), 'l': r['route_long_name'].strip(),
-                       't': tarifa.get(rid), 'c': classe, 'd': direcoes})
+                       't': tarifa.get(rid), 'c': classe, 'o': consorcios.get(r['agency_id'], ''), 'd': direcoes})
 
     info = next(ler('feed_info'))
     dados = {'fonte': 'GTFS SMTR-Rio (data.rio, CC BY 4.0)', 'validade': [info['feed_start_date'], info['feed_end_date']],

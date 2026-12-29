@@ -64,4 +64,12 @@ teste('conversa: linhas e preços', () => {
   const conta = conversa('quanto é 20% de 500?'); assert.ok(!conta || !conta.assincrono, 'conta não é linha de ônibus');
   assert.ok(!conversa('que horas a linha 46 para de passar?').assincrono, 'BRT continua com as fichas');
 });
+teste('ficha da linha: um quadro e uma lista por sentido, pontos clicáveis', () => {
+  const h = O.textoLinha('474').html;
+  assert.strictEqual((h.match(/ft-ficha-direction"/g) || []).length, 2);
+  assert.strictEqual((h.match(/data-mv-sentido=/g) || []).length, 2);
+  assert.match(h, /data-aovivo-linha="474"/);
+  assert.ok(!/Ponto Final:|::/.test(h), 'nome de ponto sem o formato bruto do GTFS');
+  assert.ok(conversa('ficha da linha 2342').assincrono);
+});
 console.log(n + ' testes passaram');

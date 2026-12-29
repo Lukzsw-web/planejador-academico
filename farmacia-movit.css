@@ -85,3 +85,6 @@ html.dark .mv-blocos img { filter: invert(1) hue-rotate(180deg) brightness(.85) 
 .mv-tarifa { margin-top: .8rem; padding-top: .7rem; border-top: 1px solid var(--pa-line); }
 .mv-tarifa p { margin: .15rem 0; }
 .mv-tarifa strong { font-size: 1.3rem; font-weight: 850; font-variant-numeric: tabular-nums; }
+.mv-mapa.mv-mapinha { flex: 0 0 100%; width: 100%; height: 190px; min-height: 190px; margin: .4rem 0; border: 1px solid var(--pa-line); border-radius: 10px; }
+button.mv-pt { appearance: none; min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+button.mv-pt:focus-visible { outline: 2px solid var(--pa-primary); outline-offset: 2px; }

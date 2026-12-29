@@ -364,14 +364,15 @@
   }
   function conversaLinha(n, r) {
     if (n.split(' ').length > 18 || /\b(passageiro|gratuidade|pagante|empresa|consorcio|quantos onibus)\w*/.test(n)) return null;
-    var m = /\b(?:linha|onibus|busao|brt)\s+((?:sv|sp|sn|sr|lecd)?\d{1,4}[a-z]?)\b/.exec(n) || (/\b(quanto em quanto|frequencia|intervalo|passa\w*|que horas?|tarifa|passagem)\b/.test(n) && /\b(?:a|o|da|do) ((?:sv|sp|sn|sr|lecd)?\d{3,4})\b(?!\s*(?:h\b|horas?))/.exec(n)) ||
+    var fichaDe = /^(?:(?:a )?ficha(?: tecnica)? (?:da|do|de) (?:(?:linha|onibus) )?)?((?:sv|sp|sn|sr|lecd)?\d{3,4})$/.exec(n);
+    var m = fichaDe || /\bficha(?: tecnica)? (?:da |do |de )?((?:sv|sp|sn|sr|lecd)?\d{2,4})\b/.exec(n) || /\b(?:linha|onibus|busao|brt)\s+((?:sv|sp|sn|sr|lecd)?\d{1,4}[a-z]?)\b/.exec(n) || (/\b(quanto em quanto|frequencia|intervalo|passa\w*|que horas?|tarifa|passagem)\b/.test(n) && /\b(?:a|o|da|do) ((?:sv|sp|sn|sr|lecd)?\d{3,4})\b(?!\s*(?:h\b|horas?))/.exec(n)) ||
       (/\b(quanto|frequencia|intervalo|passa\w*|que horas?)\b/.test(n) && /\b(?:a|o|da|do) (\d{2})\b(?!\s*(?:h\b|horas?|min))/.exec(n));
     if (!m) return null;
     var pede = /\b(de quanto em quanto|frequencia|intervalo|quanto tempo|demora)\b/.test(n) ? 'intervalo'
       : /\b(quanto (?:e|custa|ta|sai)|preco|tarifa|passagem|valor|jae|riocard)\b/.test(n) ? 'tarifa'
       : /\b(para de|parar de|termina|ultim[oa]|acaba)\b/.test(n) ? 'fim' : /\b(comeca|primeir[oa])\b/.test(n) ? 'inicio'
       : /\b(na pista|passando|rodando|circulando)\b/.test(n) ? 'agora' : null;
-    var explicito = /\b(linha|onibus|busao)\b/.test(n);
+    var explicito = !!fichaDe || /\b(linha|onibus|busao|ficha)\b/.test(n);
     // O que as fichas já respondem (BRT, metrô, VLT) continua com elas; só entram frequência, tarifa e ônibus comum.
     if (r && !r.semLinha && pede !== 'intervalo' && pede !== 'tarifa') return null;
     if (!r && !pede && !explicito) return null;

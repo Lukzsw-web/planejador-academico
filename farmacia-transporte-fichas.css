@@ -275,3 +275,25 @@ html.dark #modal-farmacia .ft-ficha-card .ft-grupo>h3{color:#202124}
 /* Aviso em caixa vermelha */
 #modal-farmacia .ft-alerta{margin:10px 0 0;padding:11px 13px;border-radius:6px;background:#B8101F;color:#fff;font-size:clamp(12.5px,2.6vw,15px);line-height:1.45;text-align:center}
 #modal-farmacia .ft-alerta strong{font-weight:900;text-transform:uppercase}
+
+/* Ônibus comuns e executivos */
+#modal-farmacia .ft-ficha-card[data-ft-cor="5B4B8A"]{--ficha-accent:#5B4B8A;--ficha-orange:#5B4B8A;--ficha-number-ink:#fff}
+#modal-farmacia .ft-ficha-card[data-ft-cor="35546B"]{--ficha-accent:#35546B;--ficha-orange:#35546B;--ficha-number-ink:#fff}
+#modal-farmacia .ft-onibus .ft-ficha-corridor{font-size:clamp(18px,4.6vw,30px)}
+#modal-farmacia .ft-onibus .ft-ficha-number strong.is-longo{font-size:clamp(24px,6vw,40px)}
+#modal-farmacia .ft-onibus .ft-ficha-stops ol li:after{background:#fff}
+#modal-farmacia .ft-onibus .ft-ficha-stops ol li.is-end:after{background:var(--ficha-accent)}
+#modal-farmacia .ft-onibus .ft-ficha-direction{flex:1 0 auto;min-height:0}
+#modal-farmacia .ft-onibus .ft-ficha-direction .ft-ficha-ref{margin:0 0 6px;font-size:11px;line-height:1.35}
+#modal-farmacia .ft-onibus .ft-ficha-direction li+li{margin-top:5px}
+#modal-farmacia .ft-onibus .ft-ficha-direction li b{display:block}
+/* Ponto com o mapa aberto: a bolinha continua na altura do nome. */
+#modal-farmacia .ft-ficha-stops ol li.tem-mapa{align-content:flex-start}
+#modal-farmacia .ft-ficha-stops ol li.tem-mapa:after{top:17px}
+#modal-farmacia .ft-ficha-stops ol li.tem-mapa:first-child:before{top:17px}
+#modal-farmacia .ft-ficha-stops ol li.tem-mapa:last-child:before{bottom:auto;height:17px}
+/* O balão do chat herda o tamanho nos parágrafos; na ficha de ônibus vale o da ficha. */
+#modal-farmacia .ft-onibus p.ft-ficha-sub{font-size:12.5px;line-height:1.45}
+#modal-farmacia .ft-onibus p.ft-ficha-stops-dir{font-size:12px;line-height:1.4}
+/* Canto escuro inteiro, sem passar por trás da tarifa nem da lista de pontos. */
+#modal-farmacia .ft-ficha-card.ft-onibus:before{inset:0 auto auto 0;width:96px;height:96px;background:linear-gradient(135deg,#333 0 50%,transparent 50%)}

@@ -283,6 +283,42 @@
     e.preventDefault();
     abrir({ de: b.getAttribute('data-movit-de') || '', para: b.getAttribute('data-movit-para') || '', gps: b.hasAttribute('data-movit-gps') });
   }, true); // na captura: a tela da FarmácIA não deixa o clique chegar ao documento
+  // Fichas de ônibus: as listas de pontos são preenchidas quando entram na tela (resposta nova ou conversa reaberta).
+  var VAZIA = 'details[data-mv-linha]:not([data-mv-pronta])';
+  function preencherFichas() {
+    var vazias = doc.querySelectorAll(VAZIA);
+    if (!vazias.length) return;
+    Array.prototype.forEach.call(vazias, function (d) { d.setAttribute('data-mv-pronta', ''); });
+    function liberar() { Array.prototype.forEach.call(vazias, function (d) { if (!d.querySelector('ol')) d.removeAttribute('data-mv-pronta'); }); }
+    MV.onibus().then(function (O) {
+      return O.carregar().then(function () { return MV.carregarCoordenadas().then(null, function () {}); })
+        .then(function () { Array.prototype.forEach.call(vazias, O.preencher); });
+    }).then(null, liberar);
+  }
+  if (root.MutationObserver) {
+    new root.MutationObserver(function (lista) {
+      if (lista.some(function (m) { return Array.prototype.some.call(m.addedNodes, function (no) { return no.nodeType === 1 && (no.matches(VAZIA) || no.querySelector(VAZIA)); }); })) preencherFichas();
+    }).observe(doc.body || doc.documentElement, { childList: true, subtree: true });
+  }
+  // Toque no nome de um ponto de embarque ou desembarque: mapa logo abaixo do nome.
+  doc.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-mv-ponto]');
+    if (!b) return;
+    e.preventDefault();
+    var casa = b.closest('li') || b.parentNode, nome = b.textContent;
+    // Nas rotas há dois pontos por trecho: o mapa fica junto do nome tocado.
+    var alvo = b.closest('.mv-perna') ? b.parentNode : casa;
+    var aberto = alvo.nextElementSibling && alvo.tagName === 'P' ? alvo.nextElementSibling : alvo.querySelector('.mv-mapinha');
+    if (aberto && aberto.classList.contains('mv-mapinha')) { aberto.remove(); b.setAttribute('aria-expanded', 'false'); if (casa.tagName === 'LI' && !casa.querySelector('.mv-mapinha')) casa.classList.remove('tem-mapa'); return; }
+    var caixa = doc.createElement('div');
+    caixa.className = 'mv-mapa mv-mapinha';
+    caixa.setAttribute('aria-label', 'Mapa do ponto ' + nome);
+    if (alvo.tagName === 'P') alvo.parentNode.insertBefore(caixa, alvo.nextSibling); else alvo.appendChild(caixa);
+    b.setAttribute('aria-expanded', 'true');
+    if (casa.tagName === 'LI') casa.classList.add('tem-mapa');
+    var ll = b.getAttribute('data-mv-ponto').split(',').map(Number);
+    criarMapa(caixa).mostrar({ trechos: [], pontos: [{ ponto: ll, nome: nome, tipo: 'destino' }] });
+  }, true);
   // "Usar minha localização" no chat: pega a posição e devolve a pergunta à conversa.
   doc.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-chat-gps]');
